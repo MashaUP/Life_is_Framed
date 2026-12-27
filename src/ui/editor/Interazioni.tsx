@@ -17,6 +17,7 @@ import { Anteprima, paginaContorno } from './anteprime.tsx';
 import { CONTORNI_PRONTI, ContornoEditor, Sezione } from './controlli.tsx';
 import { ElencoAzioni } from './Proprieta.tsx';
 import { useEditore, usePagina, useStato, type Editore } from './stato.ts';
+import { eNomeDato, t, tn } from '../../nucleo/lingue.ts';
 
 export function componi(ed: Editore, id: Id, d: DatiInterazione, nome: string, gruppo?: string): void {
   ed.modifica(nome, (p) => { const s = trova(p, id); return s?.tipo === 'soggetto' ? ed.risistema(componiInterazione(p, id, d, ed.opzioniInterazione(s))) : p; }, gruppo ? `${gruppo}:${id}` : null);
@@ -25,7 +26,7 @@ export function componi(ed: Editore, id: Id, d: DatiInterazione, nome: string, g
 export function interazioneVeloce(ed: Editore, id: Id, categoria?: CategoriaSoggetto): void {
   const s = trova(ed.pagina, id); if (s?.tipo !== 'soggetto') return;
   const c = categoria ?? s.categoria, k = SUGGERITE[c].slice(0, c === 'animale' ? 3 : 2), g = glifiPer(k.length, true), l = ed.stato.progetto.lingua;
-  componi(ed, id, { categoria: c, ...(/^Soggetto \d+$/.test(s.nome) ? { nome: NOMI_CATEGORIE[c] } : {}), azioni: k.map((v, i): Azione => ({ id: nuovoId(), glifo: g[i]!, testo: testoAzione(v, l), verbo: v, icona: null })) }, 'Aggiungi nome e azioni');
+  componi(ed, id, { categoria: c, ...(eNomeDato(s.nome, 'Soggetto {1}') ? { nome: NOMI_CATEGORIE[c] } : {}), azioni: k.map((v, i): Azione => ({ id: nuovoId(), glifo: g[i]!, testo: testoAzione(v, l), verbo: v, icona: null })) }, 'Aggiungi nome e azioni');
 }
 
 export function ContorniPronti({ s }: { s: ElSoggetto }): ReactElement {
@@ -61,7 +62,7 @@ export function PannelloSoggetto({ id }: { id: Id }): ReactElement | null {
         <button type="button" className="gettone" onClick={() => { ed.scegli([id]); ed.apri('soggetti', true); ed.usa('pennello'); }}>Correggi la selezione</button>
         <button type="button" className="gettone" disabled={!s.maschera} onClick={() => void scontorna()}><Scissors size={14} />Fanne un adesivo</button>
         <button type="button" className="gettone" onClick={() => void salvaModello()}><BookmarkPlus size={14} />Salva l’interazione</button>
-        {modelli.length > 0 && <select className="gettone" aria-label="Applica un’interazione salvata" value="" onChange={(x) => { const m = modelli.find((v) => v.id === x.target.value); if (m) su({ categoria: m.dati.categoria, contorno: m.dati.contorno, azioni: m.dati.azioni.map((z) => ({ ...z, id: nuovoId() })), disposizione: m.dati.disposizione, lingua: m.dati.lingua ?? lingua, glifo: m.dati.glifo, ...(s.descrizione ? {} : { descrizione: m.dati.descrizione }), ...(/^Soggetto \d+$/.test(s.nome) ? { nome: m.dati.nome } : {}) }, `Applica «${m.nome}»`); }}><option value="">Applica una salvata…</option>{modelli.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>}
+        {modelli.length > 0 && <select className="gettone" aria-label="Applica un’interazione salvata" value="" onChange={(x) => { const m = modelli.find((v) => v.id === x.target.value); if (m) su({ categoria: m.dati.categoria, contorno: m.dati.contorno, azioni: m.dati.azioni.map((z) => ({ ...z, id: nuovoId() })), disposizione: m.dati.disposizione, lingua: m.dati.lingua ?? lingua, glifo: m.dati.glifo, ...(s.descrizione ? {} : { descrizione: m.dati.descrizione }), ...(eNomeDato(s.nome, 'Soggetto {1}') ? { nome: m.dati.nome } : {}) }, `Applica «${m.nome}»`); }}><option value="">Applica una salvata…</option>{modelli.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>}
       </div>
     </div>
   );
@@ -77,7 +78,7 @@ export function PanInterazioni(): ReactElement {
       <ul className="elenco-soggetti">{l.map((s, i) => { const n = azioniDi(p, s)?.azioni.length ?? 0, on = scelti.includes(s.id) || attivo?.id === s.id; return (
         <li key={s.id} className={on ? 'attivo' : undefined}>
           <button type="button" className="pi mini" aria-label={vede(s) ? `Nascondi «${s.nome}»` : `Mostra «${s.nome}»`} onClick={() => alterna(s)}>{vede(s) ? <Eye size={17} /> : <EyeOff size={17} />}</button>
-          <button type="button" className="nome" onClick={() => { ed.scegli([s.id]); ed.imposta({ scheda: 'proprieta' }); }}><strong className="taglia">{s.nome}</strong><span className="minuto">{NOMI_CATEGORIE[s.categoria]}{n ? `, ${n} ${n === 1 ? 'azione' : 'azioni'}` : s.maschera ? ', senza azioni' : ', da selezionare'}</span></button>
+          <button type="button" className="nome" onClick={() => { ed.scegli([s.id]); ed.imposta({ scheda: 'proprieta' }); }}><strong className="taglia">{s.nome}</strong><span className="minuto">{NOMI_CATEGORIE[s.categoria]}{n ? `, ${tn(n, '{1} azione', '{1} azioni')}` : s.maschera ? `, ${t('senza azioni')}` : `, ${t('da selezionare')}`}</span></button>
           <button type="button" className="pi mini" aria-label={`Porta avanti «${s.nome}»`} disabled={!i} onClick={() => ed.modifica('Porta avanti', (q) => spostaLivello(q, s.id, l[i - 1]!.id))}><ChevronUp size={16} /></button>
           <button type="button" className="pi mini" aria-label={`Porta indietro «${s.nome}»`} disabled={i === l.length - 1} onClick={() => ed.modifica('Porta indietro', (q) => spostaLivello(q, l[i + 1]!.id, s.id))}><ChevronDown size={16} /></button>
           <button type="button" className="pi mini" aria-label={`Elimina «${s.nome}»`} onClick={() => ed.elimina([s.id])}><Trash2 size={16} /></button>

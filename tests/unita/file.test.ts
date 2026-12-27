@@ -1,3 +1,4 @@
+import './finto.ts';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -6,6 +7,8 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { crc32, creaZip, leggiZip } from '../../src/dati/zip.ts';
 import { creaPdf } from '../../src/esporta/pdf.ts';
+import { disponi } from '../../src/esporta/rendi.ts';
+import { foglioPer, perStampa, scriviPunti } from '../../src/esporta/stampa.ts';
 import { integrita, togliPosizione } from '../../src/immagini/controllo.ts';
 import { dataScatto } from '../../src/immagini/exif.ts';
 
@@ -41,6 +44,7 @@ function conData(testoData: string, piccolo: boolean): Uint8Array {
 }
 describe('data di scatto', () => {
   it('letta dai metadati, in entrambi gli ordini di byte', () => { assert.equal(dataScatto(conData('2015:10:07 18:42:00', true)).slice(0, 10), '2015-10-07'); assert.equal(dataScatto(conData('2015:10:07 18:42:00', false)).slice(0, 10), '2015-10-07'); });
+  it('con l’ora, se c’è ed è possibile', () => { assert.equal(dataScatto(conData('2015:10:07 18:42:00', true)), '2015-10-07T18:42'); assert.equal(dataScatto(conData('2015:10:07 29:42:00', false)), '2015-10-07'); assert.equal(dataScatto(conData('2015:10:07 --:--:--', true)), '2015-10-07'); });
   it('dati assurdi o mancanti: nessuna data, nessun errore', () => { assert.equal(dataScatto(conData('0000:00:00 00:00:00', true)), ''); assert.equal(dataScatto(new Uint8Array(30)), ''); assert.equal(dataScatto(conData('2015:10:07 18:42:00', true).slice(0, 25)), ''); });
   it('la posizione non viene mai letta', () => { const s = readFileSync(new URL('../../src/immagini/exif.ts', import.meta.url), 'utf8'); assert.doesNotMatch(s, /0x8825|GPS(?!.*mai)/); });
 });
@@ -58,4 +62,22 @@ describe('file immagine in arrivo', () => {
   it('riconosce foto intere, a metà e rovinate', () => { assert.equal(integrita(jpeg), 'intera'); assert.equal(integrita(jpeg.slice(0, 40000)), 'tagliata'); assert.equal(integrita(jpeg.slice(0, 500)), 'rotta'); assert.equal(integrita(png), 'intera'); assert.equal(integrita(png.slice(0, 9000)), 'tagliata'); assert.equal(integrita(png.slice(0, 40)), 'rotta'); assert.equal(integrita(testo('<svg/>')), 'intera'); });
   it('toglie le coordinate e lascia il resto dov’era', () => { for (const piccolo of [true, false]) { const b = conPosizione(piccolo), prima = b.slice(); assert.equal(togliPosizione(b), true); assert.equal(b.length, prima.length); assert.equal(Buffer.from(b).includes('GPSLatitude'), false); const g = b.subarray(2 + 4 + 6 + 26, 2 + 4 + 6 + 104); assert.ok(g.every((x) => x === 0), 'nessun numero delle coordinate è rimasto'); assert.deepEqual(b.slice(-60000), prima.slice(-60000), 'i pixel non cambiano'); } const c = jpeg.slice(); assert.equal(togliPosizione(c), false); assert.deepEqual(c, jpeg); });
   it('metadati a caso non fanno danni', () => { for (let i = 0; i < 200; i++) { const b = conPosizione(true); for (let j = 0; j < 12; j++) b[12 + ((i * 7 + j * 13) % 90)] = (i * 31 + j * 17) & 255; togliPosizione(b); integrita(b); dataScatto(b); } });
+});
+
+describe('stampa', () => {
+  const coricata = { w: 1440, h: 1080 }, inPiedi = { w: 1080, h: 1440 };
+  it('il foglio si gira come la pagina e ha i pixel giusti per i punti scelti', () => {
+    assert.deepEqual(foglioPer('foto10', coricata), { w: 150, h: 100 }); assert.deepEqual(foglioPer('foto10', inPiedi), { w: 100, h: 150 });
+    const p = perStampa({ w: 1, h: 1, stampa: { foglio: 'a4', punti: 300, margine: 0 } }, inPiedi); assert.deepEqual([p.w, p.h], [2480, 3508]); assert.deepEqual(perStampa({ w: 800, h: 600 }, inPiedi), { w: 800, h: 600 });
+  });
+  it('il margine resta vuoto, e «riempi» ritaglia dentro il margine', () => {
+    const o = (adatta: 'contieni' | 'riempi', margine: number): ReturnType<typeof disponi> => disponi(inPiedi, { w: 0, h: 1, adatta, stampa: { foglio: 'a4', punti: 300, margine } }, 1), c = o('contieni', 10), r = o('riempi', 10);
+    assert.equal(c.bordo, 118); assert.ok(c.x >= 118 && c.y >= 117.9 && c.x + inPiedi.w * c.k <= 2480 - 117.9 && c.y + inPiedi.h * c.k <= 3508 - 117.9); assert.equal(c.tagliata, 0);
+    assert.ok(r.x <= 118.1 && r.y <= 118.1 && r.tagliata > 0 && r.tagliata < 0.2); assert.ok(o('contieni', 60).bordo <= 2480 / 4, 'un margine enorme non mangia la pagina');
+  });
+  it('nel PDF il foglio ha i millimetri scelti', () => { const t = new TextDecoder('latin1').decode(unito(creaPdf([{ jpeg: new Uint8Array([1]), w: 10, h: 10, foglio: { w: 210, h: 297 } }], 'x'))); assert.match(t, /MediaBox \[0 0 595\.28 841\.89\]/); });
+  it('i punti per pollice si scrivono in JPEG e PNG senza toccare i pixel', async () => {
+    const jpg = new Uint8Array(readFileSync(new URL('../../public/demo/gatto.jpg', import.meta.url))), j = new Uint8Array(await (await scriviPunti(new Blob([jpg], { type: 'image/jpeg' }), 300)).arrayBuffer()); assert.deepEqual([...j.subarray(6, 10)], [0x4a, 0x46, 0x49, 0x46]); assert.equal(j[13], 1); assert.equal((j[14]! << 8) | j[15]!, 300); assert.deepEqual(j.subarray(-500), jpg.subarray(-500));
+    const png = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')), q = new Uint8Array(await (await scriviPunti(new Blob([png], { type: 'image/png' }), 300)).arrayBuffer()), v = new DataView(q.buffer); assert.equal(q.length, png.length + 21); assert.equal(String.fromCharCode(...q.subarray(37, 41)), 'pHYs'); assert.equal(v.getUint32(41), 11811); assert.equal(v.getUint32(50), crc32(q.subarray(37, 50))); assert.deepEqual(q.subarray(54), png.subarray(33));
+  });
 });

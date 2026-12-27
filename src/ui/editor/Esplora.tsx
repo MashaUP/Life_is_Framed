@@ -1,15 +1,17 @@
 // A tutto schermo: la scena come in un gioco. Si passa sui soggetti per scoprirli, oppure si guarda la storia con le sue transizioni.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as KeyDi, type ReactElement } from 'react';
-import { ChevronLeft, ChevronRight, Hand, Pause, Play, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Hand, Pause, Play, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { perEditor, quandoPronta } from '../../dati/risorse.ts';
-import { azioneSotto, sullaSagoma } from '../../disegno/misure.ts';
+import { azioneSotto, opzioneSotto, sullaPagina, sullaSagoma } from '../../disegno/misure.ts';
 import { disegnaPagina } from '../../disegno/pagina.ts';
-import { disegnaSequenza, programma, scenaA } from '../../esporta/sequenza.ts';
+import { bivio } from '../../esporta/sequenza.ts';
 import { azioniDi, nomeDi, soggetti } from '../../modelli/operazioni.ts';
 import { contieni } from '../../nucleo/geometria.ts';
-import type { Id, Pagina, Progetto } from '../../nucleo/tipi.ts';
+import type { Id, Pagina, Progetto, Punto } from '../../nucleo/tipi.ts';
 import { nativo } from '../../servizi/piattaforma.ts';
+import { useTieni } from '../puntatore.ts';
 import { conMovimento, useStabile } from '../usa.ts';
+import { Cinema } from './cinema.ts';
 
 export function Esplora({ progetto, indice, chiudi, storia }: { progetto: Progetto; indice: number; chiudi: () => void; /** Parte dalla storia invece che dalla singola scena. */ storia?: boolean }): ReactElement {
   const una = progetto.pagine[indice]!, esplorabile = soggetti(una).some((s) => s.maschera), [modo, setModo] = useState<'storia' | 'esplora'>(storia || !esplorabile ? 'storia' : 'esplora'), r = useRef<HTMLDivElement>(null);
@@ -25,13 +27,13 @@ export function Esplora({ progetto, indice, chiudi, storia }: { progetto: Proget
   useEffect(() => { document.addEventListener('indietro', indietro); return () => document.removeEventListener('indietro', indietro); }, [indietro]);
   return (
     <div ref={r} className="a-tutto-schermo" role="dialog" aria-modal="true" aria-label="Anteprima" tabIndex={-1} onKeyDown={tasto}>
-      {modo === 'esplora' ? <Scena p={una} /> : <Proiezione pagine={progetto.pagine} da={indice} />}
+      {modo === 'esplora' ? <Scena p={una} /> : <Proiezione progetto={progetto} da={indice} />}
       <div className="comandi-alti">{esplorabile && <div className="scelte"><button type="button" aria-pressed={modo === 'esplora'} onClick={() => setModo('esplora')}><Hand size={15} />Esplora</button><button type="button" aria-pressed={modo === 'storia'} onClick={() => setModo('storia')}><Play size={15} />Guarda</button></div>}<button type="button" className="pi" aria-label="Chiudi l’anteprima" onClick={chiudi}><X size={22} /></button></div>
     </div>
   );
 }
 
-function useTela(disegna: (g: CanvasRenderingContext2D, w: number, h: number) => void): [React.RefObject<HTMLCanvasElement | null>, () => void] {
+export function useTela(disegna: (g: CanvasRenderingContext2D, w: number, h: number) => void): [React.RefObject<HTMLCanvasElement | null>, () => void] {
   const r = useRef<HTMLCanvasElement>(null), f = useStabile(disegna), fai = useStabile(() => { const t = r.current; if (!t) return; const q = Math.min(2, devicePixelRatio || 1), w = Math.round(t.clientWidth * q), h = Math.round(t.clientHeight * q); if (w < 2) return; if (t.width !== w || t.height !== h) { t.width = w; t.height = h; } f(t.getContext('2d')!, w, h); });
   useEffect(() => { fai(); const o = new ResizeObserver(() => fai()), via = quandoPronta(() => fai()); if (r.current) o.observe(r.current); return () => { o.disconnect(); via(); }; }, [fai]);
   return [r, fai];
@@ -48,8 +50,9 @@ function Scena({ p }: { p: Pagina }): ReactElement {
     disegnaPagina(g, q, { k, risorse: perEditor, animato: conMovimento(), tempo: (performance.now() - t0.current) / 1000, finale: true, solo: (e) => (e.tipo === 'soggetto' ? e.id === attivo : e.id === pr?.id && parla ? false /* mentre si legge, le azioni si fanno da parte */ : e.soggetto ? e.soggetto === attivo || !l.some((s) => s.id === e.soggetto) : true) });
   });
   useEffect(() => { let id = 0, u = 0; const giro = (t: number): void => { if (t - u > 60) { u = t; fai(); } id = requestAnimationFrame(giro); }; id = requestAnimationFrame(giro); return () => cancelAnimationFrame(id); }, [fai]);
+  const punto = (e: { clientX: number; clientY: number }): Punto => { const t = tela.current!, c = t.getBoundingClientRect(), q = t.width / c.width, b = box.current; return { x: ((e.clientX - c.left) * q - b.x) / b.k, y: ((e.clientY - c.top) * q - b.y) / b.k }; }, tieni = useTieni((chi) => { setAttivo(chi); setScelta(0); setParla(null); });
   const dove = (e: { clientX: number; clientY: number }): { chi: Id | null; azione: number } => {
-    const t = tela.current!, c = t.getBoundingClientRect(), q = t.width / c.width, b = box.current, u = { x: ((e.clientX - c.left) * q - b.x) / b.k, y: ((e.clientY - c.top) * q - b.y) / b.k };
+    const u = punto(e);
     const i = pr && !parla ? azioneSotto(pr, u, 16) : -1; if (i >= 0) return { chi: attivo, azione: i };
     return { chi: [...l].reverse().find((s) => sullaSagoma(p, s, perEditor.maschera(s.maschera))(u))?.id ?? null, azione: 0 };
   };
@@ -65,7 +68,7 @@ function Scena({ p }: { p: Pagina }): ReactElement {
   const nome = a ? nomeDi(p, a)?.testo ?? a.nome : '';
   return (
     <>
-      <canvas ref={tela} className="tela-piena" style={{ cursor: attivo ? 'pointer' : 'default' }} onPointerMove={(e) => { if (e.pointerType === 'touch') return; const d = dove(e); if (d.chi !== attivo) { setAttivo(d.chi); setParla(null); } if (d.azione !== scelta) setScelta(d.azione); }} onClick={(e) => { const d = dove(e); if (parla && d.chi === attivo) { setParla(null); return; } if (d.chi !== attivo) setAttivo(d.chi); setScelta(d.azione); agisci(d.chi, d.azione); }} />
+      <canvas ref={tela} className="tela-piena" onPointerMove={(e) => { if (e.pointerType === 'touch') return; const d = dove(e); e.currentTarget.style.cursor = d.chi ? 'pointer' : 'default'; tieni(d.chi, attivo, punto(e), pr ? sullaPagina(pr, p) : null); if (d.chi === attivo && d.azione !== scelta) setScelta(d.azione); }} onClick={(e) => { const d = dove(e); if (parla && d.chi === attivo) { setParla(null); return; } if (d.chi !== attivo) setAttivo(d.chi); setScelta(d.azione); agisci(d.chi, d.azione); }} />
       <p className="nascosto" aria-live="polite">{nome ? `${nome}. ${pr?.azioni.map((x) => x.testo).join(', ') ?? ''}` : ''} {parla ?? ''}</p>
       {parla && <p className="voce-scena">{parla}</p>}
       <p className="conta-visti">{visti.size < l.length ? `${visti.size} di ${l.length} scoperti` : 'Hai scoperto tutto'}</p>
@@ -73,25 +76,34 @@ function Scena({ p }: { p: Pagina }): ReactElement {
   );
 }
 
-/** Le scene una dopo l'altra, con transizioni, battute e animazioni. */
-function Proiezione({ pagine, da }: { pagine: readonly Pagina[]; da: number }): ReactElement {
-  const { scene, durata } = useMemo(() => programma(pagine), [pagine]), [suona, setSuona] = useState(conMovimento), t = useRef(scene[da]?.inizio ?? 0), [ora, setOra] = useState(t.current);
-  const [tela, fai] = useTela((g, w, h) => disegnaSequenza(g, w, h, scene, t.current, perEditor, { animato: true, finale: true }));
-  useEffect(() => {
-    if (!suona) return; let id = 0, u = performance.now();
-    const giro = (n: number): void => { const dt = n - u; if (dt > 30) { u = n; t.current += dt / 1000; if (t.current >= durata) t.current = pagine.length > 1 ? 0 : t.current; fai(); setOra(t.current % Math.max(durata, 0.01)); } id = requestAnimationFrame(giro); };
-    id = requestAnimationFrame(giro); return () => cancelAnimationFrame(id);
-  }, [suona, durata, fai, pagine.length]);
-  const vai = (x: number): void => { t.current = Math.max(0, Math.min(durata - 0.01, x)); setOra(t.current); fai(); }, i = scenaA(scene, ora), salta = (d: number): void => vai(scene[(i + d + scene.length) % scene.length]!.inizio);
-  const tasto = useStabile((e: KeyboardEvent): void => { if (e.key === ' ' && !(e.target as HTMLElement).closest?.('button')) { e.preventDefault(); setSuona(!suona); } else if (e.key === 'ArrowRight') salta(1); else if (e.key === 'ArrowLeft') salta(-1); });
+/** Le scene una dopo l'altra, con passaggi, battute, animazioni e suoni. Davanti a una scelta che porta altrove, la storia aspetta. */
+function Proiezione({ progetto, da }: { progetto: Progetto; da: number }): ReactElement {
+  const [, ridisegna] = useState(0), dillo = useStabile(() => ridisegna((x) => x + 1)), [c] = useState(() => new Cinema(progetto, { bivi: true, giro: true, cambiato: dillo })), box = useRef({ x: 0, y: 0, k: 1 });
+  const [tela, fai] = useTela((g, w, h) => { c.disegna(g, w, h); const p = c.scene[c.indice]!.pagina, r = contieni(p.w, p.h, w, h); box.current = { x: r.x, y: r.y, k: r.w / p.w }; });
+  useEffect(() => { c.vai(c.scene[da]?.inizio ?? 0); if (conMovimento()) c.parti(); return () => c.chiudi(); }, [c, da]);
+  useEffect(() => { c.aggiorna(progetto); }, [c, progetto]);
+  useEffect(() => { const via = (): void => { if (document.hidden) c.ferma(); }; document.addEventListener('visibilitychange', via); return () => { document.removeEventListener('visibilitychange', via); }; }, [c]);
+  useEffect(() => { let id = 0, u = performance.now(), detto = 0; const giro = (n: number): void => { const dt = n - u; if (dt > 30) { u = n; if (c.suona) { c.passo(dt / 1000); fai(); if (n - detto > 90) { detto = n; dillo(); } } } id = requestAnimationFrame(giro); }; id = requestAnimationFrame(giro); return () => cancelAnimationFrame(id); }, [c, fai, dillo]);
+  const { scene, attesa } = c, i = c.indice, sc = attesa === null ? undefined : bivio(scene[attesa]!.pagina), vai = (x: number): void => { c.vai(x); fai(); }, salta = (d: number): void => vai(scene[(i + d + scene.length) % scene.length]!.inizio), alterna = (): void => { if (c.suona) c.ferma(); else c.parti(); fai(); };
+  const accendi = (k: number): void => { if (c.accendi(k)) { fai(); dillo(); } }, scegli = (k: number): void => { c.scegli(k); fai(); };
+  const sotto = (e: { clientX: number; clientY: number }): number => { const t = tela.current!, q = t.getBoundingClientRect(), z = t.width / q.width, b = box.current; return sc ? opzioneSotto(sc, { x: ((e.clientX - q.left) * z - b.x) / b.k, y: ((e.clientY - q.top) * z - b.y) / b.k }) : -1; };
+  const tasto = useStabile((e: KeyboardEvent): void => {
+    const comando = !!(e.target as HTMLElement).closest?.('button');
+    if (sc && !comando) { const n = sc.opzioni.length, k = sc.opzioni.findIndex((o) => o.glifo?.valore.toLowerCase() === e.key.toLowerCase()); if (k >= 0) { e.preventDefault(); scegli(k); return; } if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) { e.preventDefault(); accendi((c.accesa + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : c.accesa < 0 ? n : n - 1)) % n); return; } if ((e.key === 'Enter' || e.key === ' ') && c.accesa >= 0) { e.preventDefault(); scegli(c.accesa); return; } }
+    if (e.key === ' ' && !comando) { e.preventDefault(); alterna(); } else if (e.key === 'ArrowRight') salta(1); else if (e.key === 'ArrowLeft') salta(-1);
+  });
   useEffect(() => { document.addEventListener('keydown', tasto); return () => document.removeEventListener('keydown', tasto); }, [tasto]);
   return (
     <>
-      <canvas ref={tela} className="tela-piena" onClick={() => setSuona(!suona)} />
+      <canvas ref={tela} className="tela-piena" style={sc ? { cursor: c.accesa >= 0 ? 'pointer' : 'default' } : undefined} onPointerMove={(e) => { if (sc && e.pointerType !== 'touch') accendi(sotto(e)); }} onClick={(e) => { if (sc) { const k = sotto(e); if (k >= 0) scegli(k); } else alterna(); }} />
+      {sc && <div className="nascosto" role="group" aria-label={sc.domanda || 'Che cosa scegli?'}>{sc.opzioni.map((o, k) => <button key={o.id} type="button" onFocus={() => accendi(k)} onClick={() => scegli(k)}>{o.testo}</button>)}</div>}
+      {sc && <p className="conta-visti" role="status">Scegli per andare avanti</p>}
+      {c.finita && scene.length > 1 && <div className="fine-storia"><button type="button" className="p primo" onClick={() => { c.vai(0); c.parti(); }}><RotateCcw size={17} />Ricomincia</button></div>}
       <div className="comandi-bassi">
-        <button type="button" className="pi" aria-label={suona ? 'Pausa' : 'Riproduci'} onClick={() => setSuona(!suona)}>{suona ? <Pause size={20} /> : <Play size={20} />}</button>
+        <button type="button" className="pi" aria-label={c.suona ? 'Pausa' : 'Riproduci'} onClick={alterna}>{c.suona ? <Pause size={20} /> : <Play size={20} />}</button>
+        {c.haSuoni && <button type="button" className="pi" aria-label={c.muta ? 'Rimetti l’audio' : 'Togli l’audio'} aria-pressed={c.muta} onClick={() => c.silenzia(!c.muta)}>{c.muta ? <VolumeX size={20} /> : <Volume2 size={20} />}</button>}
         {scene.length > 1 && <><button type="button" className="pi" aria-label="Scena precedente" onClick={() => salta(-1)}><ChevronLeft size={20} /></button>
-          <div className="tempo" role="group" aria-label="Scene">{scene.map((s, n) => <button key={s.pagina.id} type="button" style={{ flexGrow: s.durata }} aria-label={`Vai a «${s.pagina.nome}»`} aria-current={n === i ? 'true' : undefined} onClick={() => vai(s.inizio)}><i style={{ width: `${n < i ? 100 : n > i ? 0 : Math.min(100, ((ora - s.inizio) / s.durata) * 100)}%` }} /></button>)}</div>
+          <div className="tempo" role="group" aria-label="Scene">{scene.map((s, n) => <button key={s.pagina.id} type="button" className={s.pagina.capitolo && n ? 'capo' : undefined} style={{ flexGrow: s.durata }} title={s.pagina.capitolo?.titolo || undefined} aria-label={`Vai a «${s.pagina.nome}»`} aria-current={n === i ? 'true' : undefined} onClick={() => vai(s.inizio)}><i style={{ width: `${n < i ? 100 : n > i ? 0 : Math.min(100, ((c.t - s.inizio) / s.durata) * 100)}%` }} /></button>)}</div>
           <button type="button" className="pi" aria-label="Scena successiva" onClick={() => salta(1)}><ChevronRight size={20} /></button></>}
       </div>
     </>

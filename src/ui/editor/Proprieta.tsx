@@ -1,6 +1,7 @@
 // Pannello delle proprietà: mostra solo ciò che ha senso per l'elemento scelto.
 import type { ReactElement } from 'react';
-import { ArrowDown, ArrowUp, Crop, FlipHorizontal2, ImagePlus, Plus, RotateCw, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Crop, FlipHorizontal2, ImagePlus, Plus, RotateCw, SlidersHorizontal, Trash2, UserPlus, UserRound } from 'lucide-react';
+import { comeParla, conNome, nuovoPersonaggio, salvaPersonaggio } from '../../dati/personaggi.ts';
 import { azione, AZIONI, NOMI_LINGUE, SUGGERITE, testoAzione } from '../../modelli/azioni.ts';
 import { disegno } from '../../modelli/disegni.ts';
 import { traduci } from '../../modelli/operazioni.ts';
@@ -8,11 +9,15 @@ import { conFoto, giraRitaglio, modificaRitaglio, specchiaFoto } from '../../mod
 import { nuovoId } from '../../nucleo/id.ts';
 import type { Azione, Battuta, ElAdesivo, ElCapitolo, ElConfronto, ElDialogo, ElDisegno, ElEtichetta, ElFoto, ElFreccia, ElFumetto, ElGlifo, ElHud, ElMirino, ElNota, ElOverlay, ElPrompt, ElScelta, ElTesto, Elemento, Glifo, Id, Lingua, Opzione } from '../../nucleo/tipi.ts';
 import { corniceBase, NOMI_EFFETTI } from '../../nucleo/valori.ts';
-import { Area, Campo, Colori, Cursore, Foto, Levetta, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
+import { avvisa, segnalaErrore } from '../avvisi.tsx';
+import { vai } from '../percorso.ts';
+import { usePersonaggi } from '../personaggi.ts';
+import { Area, Campo, Colori, Cursore, Foto, Levetta, Menu, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
 import { Allinea, FrecciaEditor, GlifoEditor, Posizione, ScegliDisegno, ScegliGlifo, Sezione, StileTestoEditor } from './controlli.tsx';
-import { useEditore, usePagina, useScelti, type Editore } from './stato.ts';
+import { useEditore, usePagina, useScelti, useStato, type Editore } from './stato.ts';
 import { PannelloSoggetto } from './Interazioni.tsx';
 import { AzioniStile } from './Stile.tsx';
+import { t, tn } from '../../nucleo/lingue.ts';
 
 type Su<T> = (x: Partial<T>, gruppo?: string, nome?: string) => void;
 
@@ -125,7 +130,7 @@ function PPrompt({ e, su, ed }: P<ElPrompt>): ReactElement {
 function PEtichetta({ e, su, ed }: P<ElEtichetta>): ReactElement {
   return (
     <>
-      <Sezione titolo="Etichetta">
+      <Sezione titolo={t('Etichetta¦nome')}>
         <Campo nome="Testo"><Area value={e.testo} data-principale onChange={(x) => su({ testo: x.target.value }, 'testo')} /></Campo>
         <Campo nome="Descrizione"><Area value={e.descrizione} placeholder="Facoltativa" onChange={(x) => su({ descrizione: x.target.value }, 'descrizione')} /></Campo>
         <Campo nome="Stato"><Testo value={e.stato} list="stati" placeholder="Nuovo, visto, importante…" onChange={(x) => su({ stato: x.target.value }, 'stato')} /></Campo><datalist id="stati">{['Nuovo', 'Visto', 'Importante', 'Preferito'].map((v) => <option key={v} value={v} />)}</datalist>
@@ -161,13 +166,14 @@ function PTesto({ e, su, ed }: P<ElTesto>): ReactElement {
 
 function PDialogo({ e, su, ed }: P<ElDialogo>): ReactElement {
   const messaggi = e.aspetto === 'messaggi', ritratti = e.mostraRitratto && e.aspetto === 'riquadro', nomi = e.battute.some((b) => b.chi.trim()); // ogni aspetto mostra solo i comandi che lo cambiano
-  const una = (id: Id, x: Partial<Battuta>, g?: string): void => su({ battute: e.battute.map((b) => (b.id === id ? { ...b, ...x } : b)) }, g, 'Battuta'), chi = [...new Set(e.battute.map((b) => b.chi).filter(Boolean))];
+  const una = (id: Id, x: Partial<Battuta>, g?: string): void => su({ battute: e.battute.map((b) => (b.id === id ? { ...b, ...x } : b)) }, g, 'Battuta'), cast = usePersonaggi() ?? [], chi = [...new Set([...e.battute.map((b) => b.chi), ...cast.map((p) => p.nome)].filter(Boolean))];
   return (
     <>
       <Sezione titolo="Battute">
         {e.battute.map((b, i) => (
           <div key={b.id} className={`battuta${e.attiva === i ? ' attiva' : ''}`}>
-            <div className="riga"><Testo value={b.chi} list="chi-parla" placeholder="Chi parla" aria-label={`Chi dice la battuta ${i + 1}`} onChange={(x) => una(b.id, { chi: x.target.value }, `chi-${b.id}`)} />
+            <div className="riga"><Testo value={b.chi} list="chi-parla" placeholder="Chi parla" aria-label={`Chi dice la battuta ${i + 1}`} onChange={(x) => { const p = conNome(cast, x.target.value); una(b.id, p ? comeParla(p) : { chi: x.target.value }, `chi-${b.id}`); }} />
+              <Menu className="pi mini" etichetta={`Scegli chi dice la battuta ${i + 1}`} voci={[...cast.map((p) => ({ nome: p.nome, icona: <UserRound size={16} />, fai: () => una(b.id, comeParla(p)) })), ...(cast.length ? [null] : []), { nome: b.chi.trim() && !conNome(cast, b.chi) ? `Aggiungi «${b.chi.trim()}» ai personaggi` : 'I tuoi personaggi', icona: <UserPlus size={16} />, fai: () => { if (b.chi.trim() && !conNome(cast, b.chi)) void salvaPersonaggio(nuovoPersonaggio({ nome: b.chi.trim(), colore: b.colore, ritratto: b.ritratto })).then(() => avvisa(`«${b.chi.trim()}» è tra i personaggi`), (z: unknown) => segnalaErrore(z)); else vai('/studio/personaggi'); } }]}><UserRound size={16} /></Menu>
               <input type="color" className="colore-piccolo" aria-label="Colore del nome" title="Colore del nome" value={b.colore || e.stileNome.colore} onChange={(x) => una(b.id, { colore: x.target.value }, `col-${b.id}`)} />
               <button type="button" className="pi mini" aria-label="Sposta su" disabled={!i} onClick={() => { const v = [...e.battute]; [v[i - 1], v[i]] = [v[i]!, v[i - 1]!]; su({ battute: v }); }}><ArrowUp size={16} /></button>
               <button type="button" className="pi mini" aria-label="Elimina la battuta" disabled={e.battute.length < 2} onClick={() => su({ battute: e.battute.filter((x) => x.id !== b.id), attiva: Math.min(e.attiva, e.battute.length - 2) })}><Trash2 size={16} /></button></div>
@@ -194,6 +200,7 @@ function PDialogo({ e, su, ed }: P<ElDialogo>): ReactElement {
 }
 
 function PScelta({ e, su, ed }: P<ElScelta>): ReactElement {
+  const pagine = useStato((s) => s.progetto.pagine), qui = useStato((s) => s.indice), altre = pagine.map((p, i) => ({ p, i })).filter((x) => x.i !== qui);
   const una = (id: Id, x: Partial<Opzione>, g?: string): void => su({ opzioni: e.opzioni.map((o) => (o.id === id ? { ...o, ...x } : o)) }, g, 'Opzione');
   return (
     <>
@@ -204,14 +211,16 @@ function PScelta({ e, su, ed }: P<ElScelta>): ReactElement {
             <div className="riga">{o.glifo && <ScegliGlifo valore={o.glifo} cambia={(glifo) => una(o.id, { glifo })} etichetta={`Tasto dell’opzione ${i + 1}`} />}<Testo value={o.testo} aria-label={`Opzione ${i + 1}`} onChange={(x) => una(o.id, { testo: x.target.value }, `op-${o.id}`)} /><button type="button" className="pi mini" aria-label="Elimina l’opzione" disabled={e.opzioni.length < 3} onClick={() => su({ opzioni: e.opzioni.filter((x) => x.id !== o.id), scelta: e.scelta === i ? -1 : e.scelta > i ? e.scelta - 1 : e.scelta })}><Trash2 size={16} /></button></div>
             <Testo value={o.nota} placeholder="Nota sotto l’opzione (facoltativa)" aria-label={`Nota dell’opzione ${i + 1}`} onChange={(x) => una(o.id, { nota: x.target.value }, `no-${o.id}`)} />
             <ScegliDisegno valore={o.icona} nessuno cambia={(icona) => una(o.id, { icona })} />
+            {altre.length > 0 && <Campo nome="Porta a"><Tendina valore={o.vai ?? ''} voci={[{ v: '', nome: 'La prossima scena' }, ...altre.map(({ p, i: j }) => ({ v: p.id, nome: `${j + 1}. ${p.nome}` }))]} cambia={(v) => una(o.id, { vai: v || null })} /></Campo>}
           </div>
         ))}
+        {altre.length > 0 && e.opzioni.some((o) => o.vai) && <p className="minuto">Guardando la storia a tutto schermo ci si ferma qui e si sceglie. Nel video si segue l’opzione evidenziata.</p>}
         {e.opzioni.length < 6 && <button type="button" className="p" onClick={() => su({ opzioni: [...e.opzioni, { id: nuovoId(), testo: 'Nuova opzione', nota: '', glifo: { genere: 'lettera', valore: ['X', 'B', 'Y', 'A', 'L', 'R'].find((v) => !e.opzioni.some((o) => o.glifo?.valore === v)) ?? 'A' }, icona: null }], ...(e.opzioni.length >= 2 && e.disposizione === 'affiancate' ? { disposizione: 'lista' } : {}) }, undefined, 'Aggiungi un’opzione')}><Plus size={16} />Aggiungi un’opzione</button>}
         <Campo nome="Opzione evidenziata"><select className="testo" value={e.scelta} onChange={(x) => su({ scelta: Number(x.target.value) })}><option value={-1}>Nessuna</option>{e.opzioni.map((o, i) => <option key={o.id} value={i}>{o.testo || `Opzione ${i + 1}`}</option>)}</select></Campo>
       </Sezione>
       <Sezione titolo="Aspetto">
         <Campo nome="Disposizione"><Tendina valore={e.disposizione} voci={[{ v: 'affiancate', nome: 'Affiancate' }, { v: 'lista', nome: 'In elenco' }, ...(e.opzioni.length > 2 || e.disposizione === 'croce' ? [{ v: 'croce' as const, nome: 'A croce' }] : [])]} cambia={(disposizione) => su({ disposizione })} /></Campo>
-        <div className="due"><Cursore nome="Larghezza" valore={e.w} min={200} max={2000} passo={10} cambia={(w) => su({ w }, 'w')} /><Cursore nome="Spazio" valore={e.distanza * 100} min={40} max={260} base={100} unita="%" cambia={(v) => su({ distanza: v / 100 }, 'dist')} /></div>
+        <div className="due"><Cursore nome="Larghezza" valore={e.w} min={200} max={2000} passo={10} cambia={(w) => su({ w }, 'w')} /><Cursore nome="Distanza" valore={e.distanza * 100} min={40} max={260} base={100} unita="%" cambia={(v) => su({ distanza: v / 100 }, 'dist')} /></div>
         <Campo nome="Fondo"><Tendina valore={e.fondo} voci={{ nessuno: 'Nessuno', striscia: 'Striscia', riquadro: 'Riquadro', pennello: 'Pennellata' }} cambia={(fondo) => su({ fondo })} /></Campo>
         {e.fondo !== 'nessuno' && <><Colori nome="Colore del fondo" valore={e.coloreFondo} cambia={(coloreFondo) => su({ coloreFondo }, 'fondo')} /><Cursore nome="Opacità del fondo" valore={e.opacitaFondo * 100} min={0} max={100} unita="%" cambia={(v) => su({ opacitaFondo: v / 100 }, 'opf')} /></>}
         <Colori nome="Colore dell’opzione evidenziata" valore={e.coloreScelta} cambia={(coloreScelta) => su({ coloreScelta }, 'cscelta')} />
@@ -241,7 +250,7 @@ function PAdesivo({ e, su }: { e: ElAdesivo; su: Su<ElAdesivo> }): ReactElement 
 
 function PDisegno({ e, su, ed }: P<ElDisegno>): ReactElement {
   const t = e.tratti.filter((x) => x.strumento !== 'gomma'), u = t[t.length - 1];
-  return <Sezione titolo="Disegno a mano"><p className="minuto">{t.length} {t.length === 1 ? 'tratto' : 'tratti'}</p><button type="button" className="p" onClick={() => ed.apri('disegna', true)}>Continua a disegnare</button>
+  return <Sezione titolo="Disegno a mano"><p className="minuto">{tn(t.length, '{1} tratto', '{1} tratti')}</p><button type="button" className="p" onClick={() => ed.apri('disegna', true)}>Continua a disegnare</button>
     {u && <><Colori nome="Colore di tutti i tratti" valore={t.every((x) => x.colore === u.colore) ? u.colore : null} cambia={(colore) => su({ tratti: e.tratti.map((x) => (x.strumento === 'gomma' ? x : { ...x, colore })) }, 'colore')} /><Cursore nome="Spessore dell’ultimo tratto" valore={u.spessore} min={1} max={90} cambia={(v) => su({ tratti: e.tratti.map((x) => (x === u ? { ...x, spessore: v } : x)) }, 'spessore')} />
       <div className="riga"><button type="button" className="p piccolo" onClick={() => su({ tratti: e.tratti.slice(0, -1) }, undefined, 'Togli l’ultimo tratto')} disabled={e.tratti.length < 2}>Togli l’ultimo tratto</button></div></>}</Sezione>;
 }
@@ -249,7 +258,7 @@ function PDisegno({ e, su, ed }: P<ElDisegno>): ReactElement {
 function PNota({ e, su, ed }: P<ElNota>): ReactElement {
   return (
     <>
-      <Sezione titolo="Biglietto">
+      <Sezione titolo={t('Biglietto¦foglietto')}>
         <Campo nome="Testo"><Area value={e.testo} data-principale onChange={(x) => su({ testo: x.target.value }, 'testo')} /></Campo>
         <Campo nome="Carta"><Tendina valore={e.carta} voci={{ strappata: 'Strappata', righe: 'A righe', quadretti: 'A quadretti', foglietto: 'Foglietto adesivo', liscia: 'Cartoncino', etichetta: 'Cartellino', nastro: 'Nastro' }} cambia={(carta) => su({ carta })} /></Campo>
         <Colori nome="Colore" valore={e.colore} cambia={(colore) => su({ colore }, 'colore')} />{!e.caselle && !!e.testo.trim() && <Allinea valore={e.allinea} cambia={(allinea) => su({ allinea })} />}

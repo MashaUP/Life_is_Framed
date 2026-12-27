@@ -13,7 +13,7 @@ import { FONT } from '../src/nucleo/font.ts';
 
 const RADICE = resolve(import.meta.dirname, '..'), legge = (f) => readFileSync(join(RADICE, f), 'utf8'), o = [], r = (...x) => o.push(...x), font = (k) => FONT.find((f) => f.chiave === k)?.nome ?? k;
 const contorni = [...legge('src/ui/editor/controlli.tsx').match(/CONTORNI_PRONTI[\s\S]*?\n\];/)[0].matchAll(/nome: '([^']+)'/g)].map((m) => m[1]);
-const comandi = [...legge('src/ui/editor/scorciatoie.ts').matchAll(/id: '[^']+', nome: '([^']+)', gruppo: '([^']+)', tasti: (?:'([^']*)'|"([^"]*)")/g)].map((m) => ({ nome: m[1], gruppo: m[2], tasti: m[3] ?? m[4] })), strumenti = [...legge('src/ui/editor/scorciatoie.ts').matchAll(/\bs\('[^']+', '([^']+)', '([^']+)'\)/g)].map((m) => ({ nome: m[1], gruppo: 'Strumenti', tasti: m[2] }));
+const comandi = [...legge('src/ui/editor/scorciatoie.ts').matchAll(/id: '[^']+', nome: (?:tt\()?'([^'¦]+)(?:¦[^']*)?'\)?, gruppo: '([^']+)', tasti: (?:'([^']*)'|"([^"]*)")/g)].map((m) => ({ nome: m[1], gruppo: m[2], tasti: m[3] ?? m[4] })), strumenti = [...legge('src/ui/editor/scorciatoie.ts').matchAll(/\bs\('[^']+', '([^']+)', '([^']+)'\)/g)].map((m) => ({ nome: m[1], gruppo: 'Strumenti', tasti: m[2] }));
 
 r('# Pezzi, atmosfere, temi e modelli', '', '> Scritto da `node scripts/catalogo.mjs` leggendo il codice. Non si modifica a mano.', '');
 r(`La Libreria ha **${COMPONENTI.length} pezzi**, ${contorni.length} contorni, ${PRESET.length} atmosfere, ${TEMI.length} temi, ${MODELLI.length} modelli e ${FONT.length} font. Tutto è disegnato dal codice dell'app: nessuna immagine viene da un gioco.`, '');

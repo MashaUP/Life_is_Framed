@@ -4,6 +4,7 @@ import { applica, fattore, inversa, per, ruota, scala, sposta, type Matrice } fr
 import { angolo } from '../nucleo/geometria.ts';
 import type { ElFoto, Elemento, Modo, Pagina, Tema } from '../nucleo/tipi.ts';
 import { corniceBase, creaAdesivo, creaNota, creaTesto, sfondoBase, stileDiario, stileGioco } from '../nucleo/valori.ts';
+import { t as tt } from '../nucleo/lingue.ts';
 
 const matrice = (f: Pick<ElFoto, 'x' | 'y' | 'rot' | 'scala' | 'w' | 'h'>): Matrice => per(sposta(f.x, f.y), per(ruota(f.rot), scala(f.scala * f.w, f.scala * f.h)));
 
@@ -64,7 +65,7 @@ export function cambiaModo(p: Pagina, modo: Modo, t: Tema, o: OpzioniModo = {}):
     extra.push(
       creaNota(t, { testo: 'Da ricordare!', x: w * 0.16, y: h * 0.87, w: 330, h: 116, rot: -4, nastro: true, stile: stileDiario(t, 46), automatico: true }),
       creaAdesivo(t, { nome: 'Rondine', disegno: 'rondine', x: w * 0.92, y: h * 0.1, w: 112, h: 112, colore: t.colore, spessore: 4, automatico: true }),
-      creaTesto(t, { testo: o.didascalia || 'ottobre', x: w * 0.88, y: h * 0.94, rot: -5, stile: { ...stileGioco(t, 46), font: t.fontDiario }, automatico: true }),
+      creaTesto(t, { testo: o.didascalia || tt('ottobre'), x: w * 0.88, y: h * 0.94, rot: -5, stile: { ...stileGioco(t, 46), font: t.fontDiario }, automatico: true }),
     );
   }
   return { ...p, modo, elementi: [...elementi, ...extra], sfondo: modo === 'diario' ? sfondoBase('carta', '#ddd2bd', '#5e78a8') : p.modo === 'diario' ? sfondoBase('colore', '#0e1428') : p.sfondo };

@@ -5,6 +5,7 @@ import { eApple } from '../../servizi/piattaforma.ts';
 import { cambiaPreferenze, preferenze, useStabile } from '../usa.ts';
 import { DI_MASCHERA, Editore, type Strumento } from './stato.ts';
 import { copia as copiaStile } from './Stile.tsx';
+import { t as tt } from '../../nucleo/lingue.ts';
 
 export interface Comando { id: string; nome: string; gruppo: 'Modifica' | 'Strumenti' | 'Vista' | 'Elementi'; tasti: string; fai: (ed: Editore, x: Esterni) => void }
 /** Ciò che la tastiera può chiedere all'interfaccia dell'editor. */
@@ -12,7 +13,7 @@ export interface Esterni { esporta: () => void; anteprima: () => void; incollaSt
 
 const s = (id: Strumento, nome: string, tasti: string): Comando => ({ id: `strumento-${id}`, nome, gruppo: 'Strumenti', tasti, fai: (ed) => { ed.usa(ed.stato.strumento === id && id !== 'seleziona' ? 'seleziona' : id); if (DI_MASCHERA.has(id) && !ed.telefono) ed.apri('soggetti', true); } });
 export const COMANDI: readonly Comando[] = [
-  { id: 'annulla', nome: 'Annulla', gruppo: 'Modifica', tasti: 'Ctrl+Z', fai: (ed) => ed.annulla() },
+  { id: 'annulla', nome: tt('Annulla¦passo'), gruppo: 'Modifica', tasti: 'Ctrl+Z', fai: (ed) => ed.annulla() },
   { id: 'ripeti', nome: 'Ripeti', gruppo: 'Modifica', tasti: 'Ctrl+Shift+Z', fai: (ed) => ed.ripeti() },
   { id: 'copia', nome: 'Copia', gruppo: 'Modifica', tasti: 'Ctrl+C', fai: (ed) => ed.copia() },
   { id: 'taglia', nome: 'Taglia', gruppo: 'Modifica', tasti: 'Ctrl+X', fai: (ed) => ed.copia(true) },
@@ -31,6 +32,7 @@ export const COMANDI: readonly Comando[] = [
   { id: 'dietro', nome: 'Porta indietro', gruppo: 'Elementi', tasti: 'Ctrl+[', fai: (ed) => ed.modifica('Porta indietro', (p) => riordina(p, ed.stato.scelti, 'indietro')) },
   { id: 'cima', nome: 'Porta davanti a tutto', gruppo: 'Elementi', tasti: 'Ctrl+Shift+]', fai: (ed) => ed.modifica('Porta davanti a tutto', (p) => riordina(p, ed.stato.scelti, 'cima')) },
   { id: 'fondo', nome: 'Porta dietro a tutto', gruppo: 'Elementi', tasti: 'Ctrl+Shift+[', fai: (ed) => ed.modifica('Porta dietro a tutto', (p) => riordina(p, ed.stato.scelti, 'fondo')) },
+  { id: 'scena-automatica', nome: 'Crea la scena da sola', gruppo: 'Elementi', tasti: 'Shift+A', fai: (ed) => void import('./Automatica.tsx').then((m) => m.scenaDaSola(ed, preferenze().scena)) },
   { id: 'raggruppa', nome: 'Raggruppa', gruppo: 'Elementi', tasti: 'Ctrl+G', fai: (ed) => { if (ed.stato.scelti.length > 1) ed.modifica('Raggruppa', (p) => raggruppa(p, ed.stato.scelti)); } },
   { id: 'separa', nome: 'Separa il gruppo', gruppo: 'Elementi', tasti: 'Ctrl+Shift+G', fai: (ed) => ed.modifica('Separa il gruppo', (p) => separaGruppo(p, ed.stato.scelti)) },
   { id: 'blocca', nome: 'Blocca o sblocca', gruppo: 'Elementi', tasti: 'Ctrl+L', fai: (ed) => { const v = !ed.sceltiEl.every((e) => e.bloccato); ed.cambia(v ? 'Blocca' : 'Sblocca', (e) => ({ ...e, bloccato: v })); } },
@@ -65,7 +67,7 @@ export function combinazione(e: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' |
   return [e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.altKey ? 'Alt' : '', e.shiftKey && !simbolo ? 'Shift' : '', k].filter(Boolean).join('+');
 }
 export const tastiDi = (c: Comando): string => preferenze().scorciatoie[c.id] ?? c.tasti;
-export const scritti = (t: string): string => (t ? (eApple ? t.replace('Ctrl+', '⌘').replace('Shift+', '⇧').replace('Alt+', '⌥') : t.replace('Shift', 'Maiusc').replace('Delete', 'Canc')) : 'Nessuna');
+export const scritti = (t: string): string => (t ? (eApple ? t.replace('Ctrl+', '⌘').replace('Shift+', '⇧').replace('Alt+', '⌥') : t.replace('Ctrl', tt('Ctrl')).replace('Shift', tt('Maiusc')).replace('Delete', tt('Canc'))) : 'Nessuna');
 export const comando = (id: string): Comando => COMANDI.find((c) => c.id === id)!;
 
 export function useTastiera(ed: Editore, x: Esterni): void {

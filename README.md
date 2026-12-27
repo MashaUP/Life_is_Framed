@@ -16,22 +16,25 @@ Tutte le schermate: [docs/SCHERMATE.md](docs/SCHERMATE.md).
 
 ## Che cosa fa
 
-- **Home.** Una scrivania da esplorare: ogni oggetto porta a un'area. Sotto, gli ultimi progetti e le novità di diario e collezione.
+- **Home.** Una scrivania da esplorare: ogni oggetto porta a un'area. Sotto, riquadri da scegliere e mettere in ordine.
+- **Scena automatica.** Un tasto riconosce le cose nella foto, le ritaglia e scrive nomi e azioni. Tutto sul dispositivo, tutto correggibile: i nomi che correggi li impara.
+- **Assistente.** Scrivi che cosa vuoi: prepara una bozza, la guardi, la applichi. Senza rete e senza motori esterni; se vuoi testi su misura ne colleghi uno tu. Si può spegnere.
 - **Editor.** Scegli un soggetto nella foto, e il contorno segue la sua sagoma vera. Poi nome, azioni, testi, adesivi, nastro, luce e atmosfera. Tre modalità: in gioco, diario, ibrido.
-- **Studio.** Dialoghi, scelte, stanze da esplorare, storie a più scene, storyboard, fumetti, titoli di capitolo, confronti nel tempo, mirino della fotocamera. Si parte da 35 modelli.
+- **Studio.** Dialoghi, scelte, stanze da esplorare, storie a più scene con suoni, camera e bivi, personaggi, storyboard, fumetti, titoli di capitolo, confronti nel tempo, mirino della fotocamera. Si parte da 42 modelli.
 - **Diario.** Cartoline, album, scrapbook, pagine personali, linea del tempo, luoghi su una mappa, muri di foto, ricordi di gioco, sfide senza scadenze.
-- **Libreria.** Più di 300 pezzi disegnati per l'app, contorni, atmosfere, temi, font, i tuoi adesivi e i tuoi modelli. Elenco completo: [docs/LIBRERIA.md](docs/LIBRERIA.md).
-- **Collezione.** I giochi che possiedi e quelli che hai giocato, segnati separatamente. Parte dalla serie Life is Strange, ma accetta qualsiasi gioco.
+- **Libreria.** Più di 400 pezzi disegnati per l'app, contorni, atmosfere, temi, font, 22 suoni composti dall'app, le tue foto, i tuoi suoni, moodboard, e pacchetti da scambiare. Elenco completo: [docs/LIBRERIA.md](docs/LIBRERIA.md).
+- **Collezione.** I giochi che possiedi e quelli che hai giocato, segnati separatamente. Parte dalla serie Life is Strange, ma accetta qualsiasi gioco, anche da una tabella CSV. I dati che mancano si possono cercare su Wikidata.
+- **Cinque lingue.** Italiano, inglese, francese, tedesco e spagnolo.
 
 ## La prima scena, in un minuto
 
 1. Nella Home premi **Importa una foto**.
-2. Trascina un riquadro intorno al soggetto: il bordo si trova da solo. Per correggere, tocca con «Sì, questo» o «No, questo», oppure usa pennello, gomma e lazo.
+2. Premi **Crea la scena da sola**, oppure trascina un riquadro intorno al soggetto: il bordo si trova da solo. Per correggere, tocca con «Sì, questo» o «No, questo», oppure usa pennello, gomma e lazo.
 3. Tocca **Persona**, **Animale**, **Oggetto** o **Luogo**: compaiono nome e azioni. Cambiali come vuoi.
 4. Aggiungi un dialogo, un adesivo, un'atmosfera. Tutto si sposta e si annulla.
-5. **Esporta** in PNG o JPEG, alla risoluzione della foto. Le storie anche in PDF, in un unico foglio o in video.
+5. **Esporta** in PNG o JPEG, alla risoluzione della foto o in centimetri per la stampa. Le storie anche in PDF, in un unico foglio, in video con l'audio o in GIF.
 
-Si salva da solo mentre lavori.
+Si salva da solo mentre lavori. Per vedere il resto: Home › **Impara facendo**, dieci lezioni da un minuto.
 
 ## Installarla
 
@@ -44,6 +47,8 @@ Sito e APK hanno archivi separati: per passare dall'uno all'altro usa il backup.
 ## Backup e aggiornamenti
 
 - **Backup:** Impostazioni › Dati e backup › «Fai un backup». Esce un file `.lifeframed` con progetti, foto, diario e collezione. «Ripristina» lo apre, dice che cosa contiene e aggiunge tutto senza creare doppioni.
+- **Solo una parte:** lì accanto, per esempio per portare la sola collezione su un altro dispositivo.
+- **Più computer:** con Chrome o Edge, «Scegli la cartella» li tiene uguali attraverso una cartella tua, anche di Drive o Dropbox. Senza account.
 - **Un solo progetto:** nel menu del progetto, «Salva come file».
 - **Aggiornamento:** «Cerca aggiornamento», in fondo alla Home o in Impostazioni › Informazioni. Il sito si ricarica con la versione nuova; l'APK si scarica e si installa sopra a quello vecchio. Progetti e collezione restano.
 
@@ -51,17 +56,20 @@ Il browser può cancellare i dati dei siti se il dispositivo è pieno o se svuot
 
 ## Privacy
 
-Non c'è un server: foto, testi e collezione stanno solo sul dispositivo. L'app legge da internet due piccoli file pubblici di questo repository, versione e link, e si può spegnere anche quello. La posizione GPS si toglie dalle foto quando le importi. I particolari sono in [SECURITY.md](SECURITY.md).
+L'app non ha un server: foto, testi e collezione stanno solo sul dispositivo. Legge da internet due piccoli file pubblici di questo repository, versione e link, e si può spegnere anche quello. La posizione GPS si toglie dalle foto quando le importi. A Wikidata va solo il titolo di un gioco, e solo quando premi «Cerca». Se colleghi l'assistente a un server tuo, riceve solo il testo che gli mandi, mai le foto. I particolari sono in [SECURITY.md](SECURITY.md).
 
 ## Se qualcosa non va
 
 | Problema | Che cosa fare |
 | --- | --- |
 | «Lo spazio del browser è finito» | Fai un backup, poi in Impostazioni › Dati e backup libera spazio o elimina progetti vecchi |
-| Una foto HEIC non si apre | Molti browser non leggono quel formato: esportala in JPEG dalla galleria |
+| Una foto HEIC non si apre | La prima volta serve la rete, per scaricare il lettore. Se non basta, esportala in JPEG dalla galleria |
 | L'app non si aggiorna | Impostazioni › Informazioni › «Cerca aggiornamento», poi «Ricarica e aggiorna» |
 | Dopo l'aggiornamento Android dice che l'app non è installata | L'APK nuovo ha una firma diversa. Fai un backup, disinstalla, installa, ripristina ([perché](docs/ANDROID.md#firma)) |
-| Il video non compare tra le esportazioni | Il browser non sa registrarlo: prova con Chrome o Edge |
+| Il video non compare tra le esportazioni | Il browser non sa farlo: prova con Chrome o Edge, oppure esporta una GIF |
+| Il video non si sente su un vecchio lettore | Nella finestra «Esporta» scegli «MP4, si apre ovunque», se c'è; altrimenti aprilo nel browser o con VLC |
+| L'assistente non capisce | Chiedi qualcosa di concreto, come «contorno bianco al gatto», o tocca un suggerimento. In Assistente › Come lavora si può collegare un motore |
+| «Registra» non funziona | Serve il permesso del microfono: nel browser dal lucchetto accanto all'indirizzo, su Android da Impostazioni › App › Life is Framed |
 | Altro | [Segnala un problema](https://github.com/MashaUP/Life_is_Framed/issues/new?template=bug.yml) con il report di Impostazioni › Informazioni |
 
 Che cosa manca ancora e che cosa non è stato provato: [docs/STATO.md](docs/STATO.md).
@@ -80,7 +88,7 @@ npm run apk           # APK, se c'è l'Android SDK
 npm run package       # dist/Life_is_Framed_GitHub.zip
 ```
 
-React, TypeScript, Vite, Canvas 2D, IndexedDB e Capacitor. A runtime entrano solo React e Capacitor, più ONNX Runtime se accendi la selezione automatica.
+React, TypeScript, Vite, Canvas 2D, IndexedDB e Capacitor. A runtime entrano solo React e Capacitor, più ONNX Runtime se accendi il riconoscimento automatico e libheif se apri una foto HEIC. Il server facoltativo per l'assistente è in [server/](server/LEGGIMI.md).
 
 | Documento | Contenuto |
 | --- | --- |
@@ -97,6 +105,6 @@ React, TypeScript, Vite, Canvas 2D, IndexedDB e Capacitor. A runtime entrano sol
 
 ## Licenza
 
-Codice e disegni con licenza [MIT](LICENSE). Font, icone, mappa, rete neurale e foto d'esempio hanno le loro: [docs/LICENZE.md](docs/LICENZE.md).
+Codice e disegni con licenza [MIT](LICENSE). Font, icone, mappa, reti neurali, lettore HEIC e foto d'esempio hanno le loro: [docs/LICENZE.md](docs/LICENZE.md).
 
 Life is Framed è un progetto di appassionati, ispirato alle avventure narrative e in particolare a Life is Strange. Non è affiliato, sponsorizzato o approvato da Square Enix, Dontnod Entertainment o Deck Nine. Non contiene immagini, loghi, musiche, font o testi presi dai giochi. Life is Strange è un marchio di Square Enix.

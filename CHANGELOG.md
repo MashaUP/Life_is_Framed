@@ -2,6 +2,119 @@
 
 Le versioni sono `x.y.z`: la prima cifra cambia se i dati vanno convertiti, la seconda con le funzioni nuove, la terza con le correzioni.
 
+## 1.3.0 — 27 dicembre 2026
+
+Funzioni nuove e correzioni. I progetti e i backup delle versioni precedenti si aprono senza conversioni: per questo cambia la seconda cifra.
+
+**Assistente**
+- Scrivi che cosa vuoi («rendila più cinematografica», «fanne una storia con una musica triste»): prepara i passi, li mostra in una bozza e li applica quando dici tu. Ogni cosa si annulla in un colpo.
+- Lavora con 56 strumenti dell'app e nient'altro. Non può eliminare, condividere o pubblicare. Si sceglie quanto fa da solo e che cosa può toccare, oppure si spegne.
+- Capisce le richieste senza rete, in cinque lingue: anche più cose insieme, con errori di battitura (dice sempre che cosa ha letto) e i seguiti come «ancora» o «un po' meno».
+- Sa anche di chi si parla: «seleziona il cane, la barca e il faro», «una corona sopra Briciola», «un fumetto «Ciao!» al gatto», «togli la foglia».
+- Facoltativi tre motori che scrivono testi su misura: quello dentro Chrome, Ollama sul proprio computer, un proprio server ([server/](server/LEGGIMI.md)). Ricevono solo testo, mai foto, e il server chiede prima di ogni invio.
+- Automazioni: «quando importo una foto, prepara la scena». Nove occasioni, otto già pronte, tutte spente finché non le scegli. Lavorano solo con l'app aperta.
+- Più foto insieme: le divide per giorno, propone un titolo e che cosa farne, e si annulla tutto.
+- Ctrl+K per andare ovunque o chiedere.
+
+**Storie**
+- Montaggio: scene e suoni su una linea del tempo, canzoni, rumori e la tua voce registrata, anche nell'app Android.
+- Ventidue suoni composti dall'app sul dispositivo: sei musiche, sette ambienti, nove effetti. Di musiche e ambienti se ne chiede un'altra versione quante volte si vuole. Sono originali e si possono pubblicare: di altri non c'è niente.
+- Camera che si avvicina, si allontana o scorre; elementi che compaiono uno alla volta; capitoli; scelte che portano a una scena diversa.
+- Personaggi: nome, volto e colore scelti una volta valgono in ogni dialogo, e si aggiornano dappertutto.
+- Video fotogramma per fotogramma, in MP4 o WebM: non si guarda più mentre si registra e si può cambiare finestra. Dove il browser non sa farlo resta la registrazione dal vivo. In più GIF animate e fotogrammi separati.
+- Modello «Fine del capitolo», con le scelte fatte.
+
+**Foto**
+- Si aprono anche le foto HEIC dell'iPhone. La prima volta scarica un lettore da 1,5 MB dall'app stessa.
+- Ingrandendo si vede il dettaglio dell'originale, non più l'anteprima sgranata.
+- «Raddrizza»: quattro angoli e un quadro fotografato di lato torna dritto. L'originale si riprende con un tocco.
+- «Annulla» funziona anche dopo aver chiuso il progetto o ricaricato l'app: gli ultimi 40 passi degli ultimi otto progetti, per un mese.
+- Impara i nomi che correggi: se «Gatto» diventa «Briciola», la cerca anche nelle foto dopo. Mai per le persone, e si spegne.
+- Formati per la stampa in centimetri veri, con margine e punti per pollice, più pagina di diario, albo a fumetti e storyboard.
+
+**Libreria**
+- Le tue foto e i tuoi suoni: dove li usi, etichette, preferiti, quelli che non usa nessuno.
+- Moodboard: foto, colori, frasi e disegni su una tavola, che poi diventa una pagina.
+- Pacchetti: i tuoi adesivi, temi e modelli in un file da dare ad altri. Chi lo apre guarda prima e sceglie. Dentro ci sono solo dati, mai programmi.
+- Elenco delle esportazioni, con «Rifai».
+
+**Home, Diario, Collezione, dati**
+- Più computer con gli stessi dati, attraverso una cartella tua (anche di Drive o Dropbox) e senza account. Solo con Chrome o Edge. Ciò che elimini su uno non sparisce dagli altri senza chiedere.
+- Home a riquadri: si scelgono e si mettono in ordine. Ispirazioni che cambiano ogni giorno.
+- Dieci lezioni da un minuto, sull'app vera, e tre esempi in più: una storia con due finali, una tavola a fumetti, una pagina di diario.
+- Linea del tempo con filtri. Nei luoghi, tutte le volte che ci sei stato. In ogni scheda, le altre cose che parlano della stessa.
+- Collezione a scaffale, statistiche per anno e per serie, importazione ed esportazione come tabella (CSV).
+- I dati di un gioco si possono cercare su Wikidata: parte solo il titolo, solo quando premi «Cerca», e scegli tu che cosa aggiungere.
+- Backup di una parte sola e controllo dell'archivio.
+
+**Corretti**
+- *Nella Home e in «Esplora» i pulsanti di un oggetto sparivano prima di riuscire a premerli.* Uscendo dall'oggetto tutto si spegneva, e i pulsanti stanno fuori. Ora l'ultimo oggetto resta acceso, e passando sopra a un altro per strada non cambia finché non ci si ferma.
+- *Aggiungendo un backup dopo aver aperto la Collezione, voti e partite dei giochi già in catalogo non arrivavano.* Le schede del catalogo nascono con la data di oggi e sembravano più nuove delle tue. Ora una scheda mai toccata non copre mai quella di un backup.
+- *Un tema personale non si vedeva finché non si ricaricava la pagina.* L'elenco si leggeva solo all'avvio; lo stesso per i font arrivati da un file. Ora si rilegge quando la Libreria cambia.
+- *Aprendo un backup dall'Editor, i dati si aggiungevano senza chiedere.* Ora si vede che cosa contiene e si conferma, come nelle Impostazioni.
+- *In un'altra lingua, modelli ed esempi avevano le azioni e qualche data in italiano.* Le azioni nascevano sempre nella lingua predefinita. Ora seguono quella scelta.
+- *In inglese, tedesco e spagnolo il pulsante per tornare indietro diceva «Cancel» invece di «Undo».* In italiano sono la stessa parola, e il dizionario ne teneva una sola. Ora le parole con due sensi hanno due voci.
+- *Un animale che l'app non conosce prendeva un nome sbagliato:* un procione diventava «Gatto». Se i due modelli non sono d'accordo, ora scrive «Animale».
+- *I video WebM non dicevano quanto duravano*, e in molti lettori non si poteva andare avanti e indietro. Il browser scrive la durata solo se la sa in partenza: ora la aggiunge l'app.
+- *Con la finestra stretta il nome di un'icona finiva fuori dallo schermo.* Si metteva di fianco, come nella barra laterale, anche quando le icone sono in fila in basso.
+- *Su schermi da 320 pixel la scheda di un gioco e le pagine di diario uscivano dal bordo*, e in francese due nomi della barra in basso si toccavano. Le caselle con la data non si stringevano, e ogni nome aveva lo stesso spazio.
+
+**Pubblicazione**
+- L'annuncio su Discord è un lavoro a parte: arriva anche se l'APK non si costruisce, e si può rimandare da solo.
+
+**Permessi nuovi**
+- Microfono, chiesto solo premendo «Registra». Nell'app Android sono due voci: registrare (`RECORD_AUDIO`) e regolare l'ingresso audio (`MODIFY_AUDIO_SETTINGS`), che serve al primo.
+- L'app può parlare con `www.wikidata.org`, solo quando premi «Cerca» in «Cerca online».
+- La cartella condivisa la scegli tu, e il browser chiede di nuovo il permesso quando serve.
+
+## 1.2.0 — 27 dicembre 2026
+
+Funzioni nuove, nessun dato da convertire: per questo cambia la seconda cifra.
+
+**Scena automatica**
+- «Crea la scena da sola»: riconosce le cose nella foto, le ritaglia una per una, disegna i contorni e scrive nomi e azioni. È un passo solo della cronologia: «Annulla» toglie tutto.
+- L'elenco «Trovato nella foto» mostra ciò che ha visto e quanto ne è sicura. Un tocco mette o toglie ogni cosa. Si scelgono quanti soggetti, quante azioni, e se scrivere i nomi.
+- Conosce circa 220 tra persone, animali, oggetti e luoghi, con il nome in cinque lingue. Delle persone dice solo «Qualcuno».
+- Gira sul dispositivo con tre piccole reti neurali. La prima volta chiede il permesso e scarica 30 MB dall'app stessa. La foto non esce mai.
+- Il lavoro si può interrompere, e non blocca più la pagina.
+
+**Lingue**
+- L'app è in italiano, inglese, francese, tedesco e spagnolo. Parte nella lingua del dispositivo e si cambia dalla Home o dalle Impostazioni.
+- Date, numeri, plurali e ordine alfabetico seguono la lingua.
+
+**Libreria e Studio**
+- 69 adesivi nuovi disegnati a gesso e 32 parole scritte a mano, tutti originali.
+- Sei impaginazioni che li usano: scarabocchi sulla foto, cielo disegnato, pagina scarabocchiata, playlist, diario di campo, muro scarabocchiato.
+
+**Corretti**
+- *Nella striscia delle scene il conteggio diceva «1 pagine».* Mancava la forma al singolare.
+
+## 1.1.0 — 27 dicembre 2026
+
+Funzioni nuove e correzioni, nessun dato da convertire: per questo cambia la seconda cifra.
+
+**Schermo intero**
+- *Che cosa succedeva:* su un monitor le pagine restavano in una colonna al centro, con due grandi vuoti ai lati e schede piccole.
+- *Perché:* il contenitore comune a tutte le pagine si fermava a 1240 pixel, e ogni griglia aveva misure sue.
+- *Adesso:* margini, spazi e larghezza delle schede sono in un posto solo e seguono la finestra. Più lo schermo è largo, più schede stanno in una riga. Testi e comandi crescono un po' sui monitor grandi. I limiti restano dove servono a leggere: paragrafi, quaderno, finestre.
+- Le pagine vuote hanno l'invito al centro dello spazio che resta. In Editor c'è anche qualcosa da cui partire.
+- La scheda di un gioco, le Impostazioni e le statistiche si dispongono su più colonne. La mappa riempie la finestra.
+- In una finestra bassa si raggiungono tutte le voci del menu.
+
+**Eliminare**
+- Un cestino accanto all'elemento scelto sulla foto, su ogni livello, su ogni progetto e su ogni voce della linea del tempo. Si può sempre tornare indietro con «Annulla».
+- «Seleziona» per eliminare o archiviare più cose insieme. I progetti archiviati spariscono dagli elenchi ma restano nella linea del tempo e nel backup.
+- Un progetto si elimina anche dal menu dell'editor, e si può segnare come finito.
+
+**Interfaccia**
+- Barra laterale che si stringe alle sole icone. I nomi dei comandi compaiono passandoci sopra o arrivandoci con la tastiera.
+- Densità compatta, standard o spaziosa, in Impostazioni.
+- Anche Diario › Pagine ha titolo e descrizione.
+
+**Corretti**
+- *Nella Home il nome di un oggetto finiva sotto le sue azioni* se la finestra era larga e bassa. Le azioni venivano messe al loro posto dopo il nome, senza più controllare. Ora il nome si sposta.
+- *Sui tablet il titolo della Home copriva le foto appese al muro.* La scena era troppo alta e il disegno veniva tagliato ai lati.
+
 ## 1.0.0 — 25 dicembre 2026
 
 Prima versione pubblica. Parte da 1.0.0 perché l'app è completa nelle sue sei aree e il formato dei dati è fissato: da qui in poi ogni cambiamento avrà la sua migrazione.

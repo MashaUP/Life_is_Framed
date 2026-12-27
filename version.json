@@ -1,11 +1,76 @@
 {
-  "version": "1.0.0",
-  "date": "2026-12-25",
+  "version": "1.3.0",
+  "date": "2026-12-27",
   "notes": [
-    "Prima versione: Home, Editor, Studio, Diario, Libreria e Collezione",
-    "Scegli un soggetto nella foto: contorno a mano, nome e azioni si dispongono da soli",
-    "35 modelli per scene di gioco, storie, storyboard, fumetti, album e pagine di diario",
-    "La tua collezione di giochi, con ciò che possiedi e ciò che hai giocato tenuti separati",
-    "Esporta in PNG, JPEG, PDF, ZIP e video. Tutto resta sul tuo dispositivo"
-  ]
+    "Assistente: scrivi che cosa vuoi, guardi la bozza e la applichi. Senza rete, e si può spegnere",
+    "Storie con musica e rumori composti dall'app, la tua voce, camera che si muove e scelte che portano altrove",
+    "Video in MP4 o WebM senza registrazione dal vivo, GIF animate e formati per la stampa",
+    "Personaggi con nome, volto e colore, uguali in ogni storia",
+    "Foto HEIC dell'iPhone, zoom nitido, «Raddrizza», e «Annulla» anche dopo aver chiuso il progetto",
+    "Automazioni, lavoro su più foto insieme e Ctrl+K per andare ovunque",
+    "Libreria: le tue foto, i tuoi suoni, moodboard e pacchetti da scambiare",
+    "Più computer con gli stessi dati, attraverso una cartella tua e senza account",
+    "Collezione a scaffale, statistiche, tabelle CSV e dati da Wikidata",
+    "Home a riquadri, idee ogni giorno, dieci lezioni da un minuto e sei esempi",
+    "Corretto: nella Home i pulsanti non spariscono più prima di premerli",
+    "Corretto: aggiungendo un backup arrivano anche i voti dei giochi già in catalogo"
+  ],
+  "translations": {
+    "en": [
+      "Assistant: write what you want, look at the draft and apply it. It works offline, and you can turn it off",
+      "Stories with music and sounds composed by the app, your own voice, a moving camera and choices that lead elsewhere",
+      "MP4 or WebM video with no live recording, animated GIFs and print sizes",
+      "Characters with a name, a face and a colour, the same in every story",
+      "HEIC photos from iPhone, sharp zoom, “Straighten”, and “Undo” even after closing the project",
+      "Automations, working on several photos at once, and Ctrl+K to go anywhere",
+      "Library: your photos, your sounds, moodboards and packs to share",
+      "Several computers with the same data, through a folder of yours and with no account",
+      "A shelf for your Collection, statistics, CSV tables and data from Wikidata",
+      "A Home made of boxes, ideas every day, ten one-minute lessons and six examples",
+      "Fixed: on the Home, buttons no longer vanish before you can press them",
+      "Fixed: when you add a backup, ratings of games already in the catalogue come along too"
+    ],
+    "fr": [
+      "Assistant : écris ce que tu veux, regarde le brouillon et applique-le. Il marche sans réseau et se désactive",
+      "Des histoires avec musique et sons composés par l’app, ta voix, une caméra qui bouge et des choix qui mènent ailleurs",
+      "Vidéo MP4 ou WebM sans enregistrement en direct, GIF animés et formats d’impression",
+      "Des personnages avec un nom, un visage et une couleur, les mêmes dans chaque histoire",
+      "Photos HEIC de l’iPhone, zoom net, « Redresser », et « Annuler » même après avoir fermé le projet",
+      "Automatisations, travail sur plusieurs photos à la fois et Ctrl+K pour aller partout",
+      "Bibliothèque : tes photos, tes sons, des moodboards et des packs à échanger",
+      "Plusieurs ordinateurs avec les mêmes données, grâce à un dossier à toi et sans compte",
+      "La Collection en étagère, des statistiques, des tableaux CSV et des données de Wikidata",
+      "Un accueil en blocs, des idées chaque jour, dix leçons d’une minute et six exemples",
+      "Corrigé : sur l’accueil, les boutons ne disparaissent plus avant qu’on les presse",
+      "Corrigé : en ajoutant une sauvegarde, les notes des jeux déjà au catalogue arrivent aussi"
+    ],
+    "de": [
+      "Assistent: Schreib, was du willst, sieh dir den Entwurf an und wende ihn an. Ohne Netz, und abschaltbar",
+      "Geschichten mit Musik und Geräuschen, die die App komponiert, deiner Stimme, bewegter Kamera und Entscheidungen, die woandershin führen",
+      "MP4- oder WebM-Video ohne Live-Aufnahme, animierte GIFs und Druckformate",
+      "Figuren mit Name, Gesicht und Farbe, in jeder Geschichte gleich",
+      "HEIC-Fotos vom iPhone, scharfer Zoom, „Geraderichten“ und „Rückgängig“ auch nach dem Schließen des Projekts",
+      "Automationen, Arbeiten an mehreren Fotos zugleich und Strg+K, um überall hinzukommen",
+      "Bibliothek: deine Fotos, deine Töne, Moodboards und Pakete zum Tauschen",
+      "Mehrere Computer mit denselben Daten, über einen eigenen Ordner und ohne Konto",
+      "Die Sammlung als Regal, Statistiken, CSV-Tabellen und Daten aus Wikidata",
+      "Eine Startseite aus Feldern, jeden Tag Ideen, zehn Lektionen von einer Minute und sechs Beispiele",
+      "Behoben: Auf der Startseite verschwinden die Tasten nicht mehr, bevor man sie drückt",
+      "Behoben: Beim Hinzufügen eines Backups kommen auch die Bewertungen der Spiele an, die schon im Katalog sind"
+    ],
+    "es": [
+      "Asistente: escribe lo que quieres, mira el borrador y aplícalo. Funciona sin red y se puede apagar",
+      "Historias con música y sonidos compuestos por la app, tu voz, una cámara que se mueve y elecciones que llevan a otra parte",
+      "Vídeo MP4 o WebM sin grabar en directo, GIF animados y formatos para imprimir",
+      "Personajes con nombre, cara y color, iguales en cada historia",
+      "Fotos HEIC del iPhone, zoom nítido, «Enderezar», y «Deshacer» incluso después de cerrar el proyecto",
+      "Automatizaciones, trabajo con varias fotos a la vez y Ctrl+K para ir a cualquier sitio",
+      "Biblioteca: tus fotos, tus sonidos, moodboards y paquetes para intercambiar",
+      "Varios ordenadores con los mismos datos, mediante una carpeta tuya y sin cuenta",
+      "La Colección en estantería, estadísticas, tablas CSV y datos de Wikidata",
+      "Un inicio por bloques, ideas cada día, diez lecciones de un minuto y seis ejemplos",
+      "Corregido: en el inicio los botones ya no desaparecen antes de pulsarlos",
+      "Corregido: al añadir una copia de seguridad llegan también las notas de los juegos que ya están en el catálogo"
+    ]
+  }
 }

@@ -1,6 +1,6 @@
 // Tele di servizio, memoria dei pezzi già disegnati e contesto comune a tutti i disegnatori.
 import type { Maschera } from '../maschere/maschera.ts';
-import type { Id, Pagina } from '../nucleo/tipi.ts';
+import type { Id, Pagina, Rett } from '../nucleo/tipi.ts';
 
 export type Tela = HTMLCanvasElement;
 export type Pennello = CanvasRenderingContext2D;
@@ -25,6 +25,12 @@ export interface Contesto {
   finale: boolean;
   /** Mentre si trascina un cursore: foto regolate a risoluzione ridotta, così l'anteprima segue il dito. */
   bozza?: boolean;
+  /** Guardando da vicino: la parte di pagina che si vede. Delle foto si prepara solo quel pezzo, alla sua misura vera. */
+  finestra?: Rett | undefined;
+  /** Dentro una storia: a che punto è la scena. Senza, tutto è già comparso e la camera è ferma. */
+  scena?: { t: number; durata: number } | undefined;
+  /** Sposta l'inquadratura della foto principale e di ciò che le sta attaccato. */
+  camera?: ((g: Pennello) => void) | undefined;
 }
 
 export function creaTela(w: number, h: number): { tela: Tela; g: Pennello } {

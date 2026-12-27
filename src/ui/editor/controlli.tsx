@@ -13,6 +13,7 @@ import { Campo, Colori, Cursore, Levetta, Scelte, Tendina } from '../comuni.tsx'
 import { chiediTesto } from '../avvisi.tsx';
 import { Disegno } from '../disegno.tsx';
 import { useEditore, usePagina, useScelti } from './stato.ts';
+import { t as tt } from '../../nucleo/lingue.ts';
 
 /** «chiusa» dice come parte. Se poi smette di valere (nasce una selezione, si accendono le opzioni avanzate) la sezione si apre da sola. */
 export function Sezione({ titolo, children, chiusa = false, azione }: { titolo: string; children: ReactNode; chiusa?: boolean; azione?: ReactNode }): ReactElement {
@@ -25,7 +26,7 @@ export function Sezione({ titolo, children, chiusa = false, azione }: { titolo: 
 
 export function ScegliFont({ valore, cambia }: { valore: string; cambia: (v: string) => void }): ReactElement {
   const gruppi = Object.keys(NOMI_GRUPPI) as GruppoFont[], tutti = tuttiIFont();
-  return <Campo nome="Carattere"><select className="testo" style={{ fontFamily: famigliaCss(valore), fontSize: '1.05rem' }} value={valore} onChange={(e) => cambia(e.target.value)}>{gruppi.map((g) => { const l = tutti.filter((f) => f.gruppo === g); return l.length ? <optgroup key={g} label={NOMI_GRUPPI[g]}>{l.map((f) => <option key={f.chiave} value={f.chiave} style={{ fontFamily: famigliaCss(f.chiave) }}>{f.nome}{f.peso === 700 || f.peso === 600 ? ' grassetto' : f.peso === 300 ? ' sottile' : ''}</option>)}</optgroup> : null; })}</select></Campo>;
+  return <Campo nome="Carattere"><select className="testo" style={{ fontFamily: famigliaCss(valore), fontSize: '1.05rem' }} value={valore} onChange={(e) => cambia(e.target.value)}>{gruppi.map((g) => { const l = tutti.filter((f) => f.gruppo === g); return l.length ? <optgroup key={g} label={NOMI_GRUPPI[g]}>{l.map((f) => <option key={f.chiave} value={f.chiave} style={{ fontFamily: famigliaCss(f.chiave) }}>{f.nome}{f.peso === 700 || f.peso === 600 ? ` ${tt('grassetto')}` : f.peso === 300 ? ` ${tt('sottile')}` : ''}</option>)}</optgroup> : null; })}</select></Campo>;
 }
 
 /** «senza» toglie i comandi che in quel pezzo non avrebbero effetto. */

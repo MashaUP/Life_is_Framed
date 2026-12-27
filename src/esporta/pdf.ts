@@ -1,6 +1,6 @@
 // PDF minimo: una pagina per immagine JPEG, senza librerie. Struttura PDF 1.4 con indice degli oggetti.
 
-export interface PaginaPdf { jpeg: Uint8Array; /** Pixel dell'immagine. */ w: number; h: number }
+export interface PaginaPdf { jpeg: Uint8Array; /** Pixel dell'immagine. */ w: number; h: number; /** Il foglio in millimetri; senza, il lato lungo è quello di un A4. */ foglio?: { w: number; h: number } }
 
 const enc = new TextEncoder();
 /** Testo dei metadati in UTF-16, così accenti e apostrofi arrivano interi. */
@@ -18,7 +18,7 @@ export function creaPdf(pagine: readonly PaginaPdf[], titolo: string, lato = 842
   oggetto(2, () => metti(`<< /Type /Pages /Count ${n} /Kids [${pagine.map((_, i) => `${foglio(i)} 0 R`).join(' ')}] >>`));
   oggetto(3, () => metti(`<< /Title ${stringa(titolo)} /Creator ${stringa('Life is Framed')} /Producer ${stringa('Life is Framed')} >>`));
   pagine.forEach((p, i) => {
-    const k = lato / Math.max(p.w, p.h), w = (p.w * k).toFixed(2), h = (p.h * k).toFixed(2), f = foglio(i), disegno = `q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`;
+    const k = lato / Math.max(p.w, p.h), mm = 72 / 25.4, w = (p.foglio ? p.foglio.w * mm : p.w * k).toFixed(2), h = (p.foglio ? p.foglio.h * mm : p.h * k).toFixed(2), f = foglio(i), disegno = `q ${w} 0 0 ${h} 0 0 cm /Im0 Do Q`;
     oggetto(f, () => metti(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Contents ${f + 1} 0 R /Resources << /XObject << /Im0 ${f + 2} 0 R >> >> >>`));
     oggetto(f + 1, () => metti(`<< /Length ${disegno.length} >>\nstream\n${disegno}\nendstream`));
     oggetto(f + 2, () => { metti(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`); metti(p.jpeg); metti('\nendstream'); });

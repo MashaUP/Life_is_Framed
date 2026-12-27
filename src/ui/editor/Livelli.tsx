@@ -1,10 +1,11 @@
 // Livelli: ordine, visibilità, blocco, nomi. In cima, i gruppi da accendere e spegnere tutti insieme.
 import { useRef, useState, type ReactElement } from 'react';
-import { ChevronDown, ChevronRight, Eye, EyeOff, GripVertical, Lock, LockOpen } from 'lucide-react';
+import { ChevronDown, ChevronRight, Eye, EyeOff, GripVertical, Lock, LockOpen, Trash2 } from 'lucide-react';
 import { spostaLivello } from '../../modelli/operazioni.ts';
 import type { ElSoggetto, Elemento, Id, TipoElemento } from '../../nucleo/tipi.ts';
 import { useEditore, usePagina, useStato } from './stato.ts';
 import { AnteprimaPagina } from './anteprime.tsx';
+import { linguaApp, t as tt } from '../../nucleo/lingue.ts';
 
 type Categoria = 'foto' | 'maschere' | 'contorni' | 'azioni' | 'nomi' | 'testi' | 'adesivi' | 'disegni' | 'cornici' | 'interfaccia' | 'effetti';
 const NOMI: Record<Categoria, string> = { foto: 'Foto', maschere: 'Selezioni', contorni: 'Contorni', azioni: 'Azioni', nomi: 'Nomi', testi: 'Testi', adesivi: 'Adesivi', disegni: 'Disegni', cornici: 'Cornici', interfaccia: 'Interfaccia', effetti: 'Effetti' };
@@ -42,9 +43,10 @@ export function Livelli(): ReactElement {
             <button type="button" className="presa" aria-label={`Sposta «${e.nome}»`} onPointerDown={trascina(e.id)} onKeyDown={(k) => { const i = l.indexOf(e); if (k.key === 'ArrowUp' && i > 0) { k.preventDefault(); ed.modifica('Porta avanti', (q) => spostaLivello(q, e.id, l[i - 1]!.id)); } else if (k.key === 'ArrowDown' && i < l.length - 1) { k.preventDefault(); ed.modifica('Porta indietro', (q) => spostaLivello(q, l[i + 1]!.id, e.id)); } }}><GripVertical size={15} /></button>
             {occhio(e)}
             {rinomina === e.id ? <input className="testo" autoFocus defaultValue={e.nome} aria-label="Nome del livello" onFocus={(x) => x.target.select()} onBlur={(x) => { setRinomina(null); const v = x.target.value.trim(); if (v && v !== e.nome) ed.cambia('Rinomina', (q) => ({ ...q, nome: v }), null, [e.id]); }} onKeyDown={(k) => { if (k.key === 'Enter') (k.target as HTMLElement).blur(); if (k.key === 'Escape') { setRinomina(null); } k.stopPropagation(); }} />
-              : <button type="button" className="nome-livello" onClick={(x) => ed.tocca(e.id, x.shiftKey || x.ctrlKey || x.metaKey)} onDoubleClick={() => setRinomina(e.id)} title="Doppio clic per rinominare"><span className="taglia">{e.nome || NOMI_TIPI[e.tipo]}</span><span className="minuto">{NOMI_TIPI[e.tipo]}{e.gruppo ? ', in gruppo' : ''}{e.dietro ? ', dietro' : ''}</span></button>}
+              : <button type="button" className="nome-livello" onClick={(x) => ed.tocca(e.id, x.shiftKey || x.ctrlKey || x.metaKey)} onDoubleClick={() => setRinomina(e.id)} title="Doppio clic per rinominare"><span className="taglia">{e.nome || NOMI_TIPI[e.tipo]}</span><span className="minuto">{NOMI_TIPI[e.tipo]}{e.gruppo ? ', in gruppo' : ''}{e.dietro ? `, ${tt('dietro')}` : ''}</span></button>}
             {(e.tipo === 'soggetto') && <button type="button" className="pi mini" aria-label={aperti.has(e.id) ? 'Chiudi' : 'Selezione e contorno'} aria-expanded={aperti.has(e.id)} onClick={() => { const n = new Set(aperti); if (n.has(e.id)) n.delete(e.id); else n.add(e.id); setAperti(n); }}>{aperti.has(e.id) ? <ChevronDown size={16} /> : <ChevronRight size={16} />}</button>}
             <button type="button" className="pi mini" aria-label={e.bloccato ? `Sblocca «${e.nome}»` : `Blocca «${e.nome}»`} aria-pressed={e.bloccato} onClick={() => ed.cambia(e.bloccato ? 'Sblocca' : 'Blocca', (q) => ({ ...q, bloccato: !e.bloccato }), null, [e.id])}>{e.bloccato ? <Lock size={15} /> : <LockOpen size={15} />}</button>
+            <button type="button" className="pi mini via" aria-label={`Elimina «${e.nome}»`} title="Elimina" onClick={() => ed.elimina([e.id])}><Trash2 size={15} /></button>
           </div>
           {e.tipo === 'soggetto' && aperti.has(e.id) && <SottoSoggetto s={e} />}
         </li>
@@ -67,7 +69,7 @@ export function Cronologia(): ReactElement {
   return (
     <div className="cronologia" data-passi={n}>
       {pagina && <AnteprimaPagina p={pagina} lato={260} alt="Com’era la pagina" />}
-      <ol reversed>{l.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => <li key={`${i}-${x.quando}`}><button type="button" aria-current={i === passo ? 'step' : undefined} className={i > passo ? 'futuro' : undefined} onMouseEnter={() => set(i)} onMouseLeave={() => set(null)} onFocus={() => set(i)} onBlur={() => set(null)} onClick={() => ed.vaiA(i)}><span className="taglia">{x.nome}</span><time className="minuto">{new Date(x.quando).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</time></button></li>)}</ol>
+      <ol reversed>{l.map((x, i) => ({ x, i })).reverse().map(({ x, i }) => <li key={`${i}-${x.quando}`}><button type="button" aria-current={i === passo ? 'step' : undefined} className={i > passo ? 'futuro' : undefined} onMouseEnter={() => set(i)} onMouseLeave={() => set(null)} onFocus={() => set(i)} onBlur={() => set(null)} onClick={() => ed.vaiA(i)}><span className="taglia">{x.nome}</span><time className="minuto">{new Date(x.quando).toLocaleTimeString(linguaApp(), { hour: '2-digit', minute: '2-digit' })}</time></button></li>)}</ol>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 // Progetti: salvataggio sicuro, versioni precedenti, copie, migrazioni e pulizia delle risorse che nessuno usa più.
 import { nuovoId } from '../nucleo/id.ts';
-import { SCHEMA_PROGETTO, type Elemento, type Id, type Pagina, type Progetto } from '../nucleo/tipi.ts';
+import { SCHEMA_PROGETTO, type Elemento, type Id, type Pagina, type Progetto, type TracciaAudio } from '../nucleo/tipi.ts';
 import { apri, metti, prendi, scorri, scrivi, traduciErrore, tutti, type Modifica, type VersioneProgetto } from './db.ts';
+import { chiaveCronologia } from './cronologia.ts';
 import { attendiScritture, dimentica } from './risorse.ts';
 
 export class ConflittoProgetto extends Error { constructor() { super('Questo progetto è stato modificato in un’altra scheda.'); } }
@@ -45,8 +46,12 @@ export async function conservaVersione(p: Progetto): Promise<void> {
 export const versioniDi = async (id: Id): Promise<VersioneProgetto[]> => (await tutti('versioni')).filter((x) => x.progettoId === id).sort((a, b) => b.quando - a.quando);
 
 /** Nuovi identificativi per pagine ed elementi, tenendo i collegamenti interni. */
-export function rinnova(pagine: readonly Pagina[]): Pagina[] {
-  return pagine.map((p) => ({ ...p, id: nuovoId(), elementi: rinnovaElementi(p.elementi) }));
+export const rinnova = (pagine: readonly Pagina[]): Pagina[] => rinnovaTutto({ pagine }).pagine;
+/** Come sopra, ma seguono anche i suoni legati alle scene. Le scelte che portano a una scena copiata portano alla copia. */
+export function rinnovaTutto<T extends { pagine: readonly Pagina[]; audio?: readonly TracciaAudio[] | undefined }>(x: T): { pagine: Pagina[]; audio?: TracciaAudio[] } {
+  const nuove = new Map(x.pagine.map((p) => [p.id, nuovoId()])), dove = (id: Id | null | undefined): Id | null => (id ? nuove.get(id) ?? id : null);
+  const pagine = x.pagine.map((p) => ({ ...p, id: nuove.get(p.id)!, ...(p.poi && p.poi !== 'fine' ? { poi: dove(p.poi)! } : {}), elementi: rinnovaElementi(p.elementi).map((e) => (e.tipo === 'scelta' && e.opzioni.some((o) => o.vai) ? { ...e, opzioni: e.opzioni.map((o) => (o.vai ? { ...o, vai: dove(o.vai) } : o)) } : e)) }));
+  return { pagine, ...(x.audio ? { audio: x.audio.map((a) => ({ ...a, id: nuovoId(), scena: dove(a.scena) })) } : {}) };
 }
 export function rinnovaElementi(el: readonly Elemento[]): Elemento[] {
   const m = new Map(el.map((e) => [e.id, nuovoId()])), gr = new Map<string, string>(), n = (id: Id | null): Id | null => (id ? m.get(id) ?? id : null);
@@ -57,24 +62,32 @@ export function rinnovaElementi(el: readonly Elemento[]): Elemento[] {
 export async function duplicaProgetto(id: Id): Promise<Progetto | null> {
   const p = await apriProgetto(id);
   if (!p) return null;
-  const ora = Date.now(), c: Progetto = { ...p, id: nuovoId(), titolo: `${p.titolo} (copia)`, creato: ora, modificato: ora, revisione: 0, pagine: rinnova(p.pagine), miniatura: p.miniatura };
+  const ora = Date.now(), c: Progetto = { ...p, id: nuovoId(), titolo: `${p.titolo} (copia)`, creato: ora, modificato: ora, revisione: 0, ...rinnovaTutto(p), miniatura: p.miniatura };
   await metti('progetti', c); notificaProgetti();
   return c;
 }
 
 /** Elimina un progetto con le sue versioni precedenti. Restituisce come rimettere tutto al suo posto. */
-export async function eliminaProgetto(id: Id): Promise<() => Promise<void>> {
-  const p = await prendi('progetti', id), v = await versioniDi(id);
-  await scrivi([{ t: 'progetti', togli: id }, ...v.map((x): Modifica => ({ t: 'versioni', togli: x.id }))]);
-  notificaProgetti();
-  return async () => { await scrivi([...(p ? [{ t: 'progetti', metti: p } as Modifica] : []), ...v.map((x): Modifica => ({ t: 'versioni', metti: x }))]); notificaProgetti(); };
+export const eliminaProgetto = (id: Id): Promise<() => Promise<void>> => eliminaInsieme([{ t: 'progetti', id }]);
+/** Elimina più cose in un passo solo: progetti (con le loro versioni), pagine di diario, ricordi. Restituisce come rimetterle. */
+export async function eliminaInsieme(l: readonly { t: 'progetti' | 'diario' | 'ricordi' | 'ricordiGioco'; id: Id }[]): Promise<() => Promise<void>> {
+  const via: Modifica[] = [], rimetti: Modifica[] = [];
+  for (const { t, id } of l) {
+    const x = await prendi(t, id); if (!x) continue; via.push({ t, togli: id } as Modifica); rimetti.push({ t, metti: x } as Modifica);
+    if (t === 'progetti') via.push({ t: 'valori', togli: chiaveCronologia(id) });
+    if (t === 'progetti') for (const v of await versioniDi(id)) { via.push({ t: 'versioni', togli: v.id }); rimetti.push({ t: 'versioni', metti: v }); }
+  }
+  await scrivi(via); notificaProgetti();
+  return async () => { await scrivi(rimetti); notificaProgetti(); };
 }
+/** I progetti sul tavolo: quelli archiviati si vedono solo chiedendoli. */
+export const attivi = (l: readonly Progetto[] | undefined): Progetto[] => (l ?? []).filter((p) => !p.archiviato);
 
 // ── Risorse usate ───────────────────────────────────────────────────────────────────────────────────────────
 
 /** Raccoglie ogni identificativo di risorsa citato in un dato, ovunque sia. */
 export function citate(v: unknown, dentro: Set<string>): void {
-  if (typeof v === 'string') { if (/^(?:foto|maschera|adesivo|miniatura|font|copertina|istantanea)-[a-z0-9-]{6,}$/.test(v)) dentro.add(v); return; }
+  if (typeof v === 'string') { if (/^(?:foto|audio|maschera|adesivo|miniatura|font|copertina|istantanea)-[a-z0-9-]{6,}$/.test(v)) dentro.add(v); return; }
   if (Array.isArray(v)) { for (const x of v) citate(x, dentro); return; }
   if (v && typeof v === 'object' && !(v instanceof Blob)) for (const x of Object.values(v)) citate(x, dentro);
 }
@@ -83,7 +96,7 @@ export function risorseDi(pagine: readonly Pagina[]): { immagini: Id[]; maschere
   const s = new Set<string>();
   citate(pagine.map((p) => p.elementi), s);
   const t = [...s];
-  return { immagini: t.filter((x) => !x.startsWith('maschera-') && !x.startsWith('font-')), maschere: t.filter((x) => x.startsWith('maschera-')) };
+  return { immagini: t.filter((x) => !/^(maschera|font|audio)-/.test(x)), maschere: t.filter((x) => x.startsWith('maschera-')) };
 }
 
 // ── Foto che nessuno usa più ────────────────────────────────────────────────────────────────────────────────
@@ -113,7 +126,7 @@ async function pulisci(eta: number): Promise<{ tolte: number; byte: number }> {
   for (const t of ['progetti', 'versioni', 'diario', 'ricordi', 'luoghi', 'giochi', 'ricordiGioco', 'libreria', 'valori'] as const) await scorri(t, (v) => citate(v, usate));
   const via: string[] = [], ora = Date.now();
   let byte = 0;
-  await scorri('risorse', (r) => { if (!usate.has(r.id) && ora - r.creato > eta) { via.push(r.id); byte += r.byte; } });
+  await scorri('risorse', (r) => { if (!usate.has(r.id) && !r.tieni && ora - r.creato > eta) { via.push(r.id); byte += r.byte; } });
   for (let i = 0; i < via.length; i += 200) await scrivi(via.slice(i, i + 200).map((id): Modifica => ({ t: 'risorse', togli: id })));
   via.forEach(dimentica);
   return { tolte: via.length, byte };

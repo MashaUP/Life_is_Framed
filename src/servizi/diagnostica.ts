@@ -20,6 +20,11 @@ export function ascoltaErrori(): void {
 const altre: (() => string)[] = [];
 /** Una riga in più nel report, scritta da chi conosce il proprio pezzo. */
 export const nelReport = (f: () => string): void => { altre.push(f); };
+/** Le righe di cartella condivisa e seconda copia: mai nomi. Stanno qui perché il report resta in italiano in tutte le lingue. */
+export const rigaCopia = (accesa: boolean, x: { errore: string; quando: number; byte: number }): string => `Seconda copia: ${!accesa ? 'spenta' : x.errore ? `non riuscita (${x.errore})` : x.quando ? `${new Date(x.quando).toISOString()}, ${(x.byte / 1e6).toFixed(1)} MB` : 'non ancora fatta'}`;
+export const rigaCartella = (x: { collegata: 'no' | 'si' | 'chiede'; errore: string; altri: readonly unknown[] }): string => `Cartella condivisa: ${x.collegata === 'no' ? 'nessuna' : x.collegata === 'chiede' ? 'aspetta il permesso' : x.errore ? `intoppo (${x.errore})` : `${x.altri.length} altri dispositivi`}`;
+/** Del motore si scrive solo quale: mai l'indirizzo, il codice o ciò che si è chiesto. */
+export const rigaApp = (lingua: string, acceso: boolean, motore: string): string => `Lingua dell'app: ${lingua} · Assistente: ${acceso ? `acceso, motore ${/^[a-z-]{1,20}$/.test(motore) ? motore : 'interno'}` : 'spento'}`;
 
 export async function report(): Promise<string> {
   const righe: string[] = [`Life is Framed ${VERSIONE}`, `Data: ${new Date().toISOString()}`, `Dove: ${nativo ? 'app Android' : installata() ? 'PWA installata' : 'browser'}`, `Browser: ${navigator.userAgent}`, `Schermo: ${innerWidth}×${innerHeight} @${devicePixelRatio}`, `Lingua: ${navigator.language} · In rete: ${navigator.onLine ? 'sì' : 'no'}`];

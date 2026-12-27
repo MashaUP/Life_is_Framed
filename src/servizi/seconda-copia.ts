@@ -6,7 +6,7 @@ import { anteprima, manifesto, raccogli, type DatiArchivio, type Manifesto } fro
 import { ascolta, chiavi, prendi, tutti, type NomeTabella } from '../dati/db.ts';
 import type { Risorsa } from '../nucleo/tipi.ts';
 import { VERSIONE } from './aggiornamenti.ts';
-import { annota, nelReport } from './diagnostica.ts';
+import { annota, nelReport, rigaCopia } from './diagnostica.ts';
 import { nativo } from './piattaforma.ts';
 import { scriviNativo } from './salva.ts';
 
@@ -83,7 +83,7 @@ interface Opzioni { accesa: () => boolean; /** Mostra che cosa c'è nella copia 
 export async function avviaSecondaCopia(o: Opzioni): Promise<void> {
   if (!nativo) return;
   accesa = o.accesa;
-  nelReport(() => `Seconda copia: ${!accesa() ? 'spenta' : stato.errore ? `non riuscita (${stato.errore})` : stato.quando ? `${new Date(stato.quando).toISOString()}, ${(stato.byte / 1e6).toFixed(1)} MB` : 'non ancora fatta'}`);
+  nelReport(() => rigaCopia(accesa(), stato));
   const l = await elenco(CARTELLA), posti = ([0, 1] as const).filter((n) => l.has(file(n)));
   if (posti.length) {
     const vuoto = await archivioVuoto();

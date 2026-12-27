@@ -1,6 +1,6 @@
 # Schermate
 
-Quarantadue schermate vere dell'app, riprese dallo script `node scripts/schermate.mjs` con contenuti inventati e le [foto d'esempio](LICENZE.md#immagini-desempio). Quelle «sul telefono» sono il sito a misura di telefono: l'APK non è ancora stato provato.
+Cinquantatré schermate vere dell'app, riprese dallo script `node scripts/schermate.mjs` con contenuti inventati e le [foto d'esempio](LICENZE.md#immagini-desempio). Quelle «sul telefono» sono il sito a misura di telefono: l'APK non è ancora stato provato.
 
 ## Home ed editor
 
@@ -54,3 +54,14 @@ Quarantadue schermate vere dell'app, riprese dallo script `node scripts/schermat
 | --- | --- |
 | ![Esportazione](schermate/39-esporta.jpg)<br>39. Esportazione | ![Sostegno Ko-fi](schermate/40-sostegno.jpg)<br>40. Sostegno Ko-fi |
 | ![Impostazioni](schermate/41-impostazioni.jpg)<br>41. Impostazioni | ![L'app sul telefono](schermate/42-app-telefono.jpg)<br>42. L'app sul telefono |
+
+## Assistente, montaggio e scambio
+
+| | |
+| --- | --- |
+| ![L'assistente mostra una bozza prima di applicarla](schermate/43-assistente.jpg)<br>43. L'assistente mostra una bozza prima di applicarla | ![Montaggio di una storia con due suoni dell'app](schermate/44-montaggio.jpg)<br>44. Montaggio di una storia con due suoni dell'app |
+| ![Automazioni](schermate/45-automazioni.jpg)<br>45. Automazioni | ![Moodboard](schermate/46-moodboard.jpg)<br>46. Moodboard |
+| ![Un pacchetto da dare ad altri](schermate/47-pacchetti.jpg)<br>47. Un pacchetto da dare ad altri | ![Collezione a scaffale](schermate/48-scaffale.jpg)<br>48. Collezione a scaffale |
+| ![Lezioni sull'app vera](schermate/49-lezioni.jpg)<br>49. Lezioni sull'app vera | ![Esportazione per la stampa](schermate/50-stampa.jpg)<br>50. Esportazione per la stampa |
+| ![I personaggi delle storie](schermate/51-personaggi.jpg)<br>51. I personaggi delle storie | ![I suoni che compone l'app](schermate/52-suoni-dell-app.jpg)<br>52. I suoni che compone l'app |
+| ![Una scelta che porta a due finali](schermate/53-due-finali.jpg)<br>53. Una scelta che porta a due finali |  |

@@ -23,7 +23,7 @@ export class ErroreArchivio extends Error {
 export function traduciErrore(e: unknown): ErroreArchivio {
   if (e instanceof ErroreArchivio) return e;
   const nome = (e as { name?: string } | null)?.name ?? '', testo = (e as { message?: string } | null)?.message ?? String(e);
-  if (nome === 'QuotaExceededError' || /quota|storage.*full|disk/i.test(testo)) return new ErroreArchivio('pieno', 'Lo spazio del browser è finito. Elimina qualche progetto o foto da Impostazioni › Spazio, oppure fai un backup e libera memoria.');
+  if (nome === 'QuotaExceededError' || /quota|storage.*full|disk/i.test(testo)) return new ErroreArchivio('pieno', 'Lo spazio del browser è finito. Elimina qualche progetto o foto da Impostazioni › Spazio occupato, oppure fai un backup e libera memoria.');
   if (nome === 'SecurityError' || nome === 'InvalidStateError') return new ErroreArchivio('negato', 'Il browser non permette di salvare dati su questo dispositivo. Succede nella navigazione privata o con i cookie bloccati.');
   return new ErroreArchivio('altro', `Salvataggio non riuscito: ${testo}`);
 }
@@ -113,8 +113,22 @@ export async function scrivi(m: readonly Modifica[]): Promise<void> {
 export const metti = <T extends NomeTabella>(t: T, v: Tabelle[T]): Promise<void> => scrivi([{ t, metti: v } as Modifica]);
 export const togli = (t: NomeTabella, id: string): Promise<void> => scrivi([{ t, togli: id } as Modifica]);
 
+/** Legge una riga, la cambia e la riscrive in una transazione sola: due modifiche ravvicinate, anche da due schede, non si cancellano a vicenda. Restituendo `undefined` resta com'è. */
+export async function aggiorna<T extends NomeTabella>(t: T, id: string, f: (v: Tabelle[T] | undefined) => Tabelle[T] | undefined): Promise<void> {
+  const db = await apri(); let scritta = false;
+  await new Promise<void>((si, no) => {
+    let x: IDBTransaction, guasto: unknown; try { x = db.transaction(t, 'readwrite'); } catch (e) { no(traduciErrore(e)); return; }
+    const s = x.objectStore(t), r = s.get(id) as IDBRequest<Tabelle[T] | undefined>;
+    r.onsuccess = () => { try { const n = f(r.result); if (n !== undefined) { s.put(n); scritta = true; } } catch (e) { guasto = e; x.abort(); } };
+    x.oncomplete = () => si();
+    x.onabort = () => no(guasto ?? traduciErrore(x.error));
+  });
+  if (scritta) avvisa(t, true);
+}
+
 export async function leggiValore<T>(id: string, base: T): Promise<T> { const v = await prendi('valori', id); return v ? (v.valore as T) : base; }
 export const scriviValore = (id: string, valore: unknown): Promise<void> => metti('valori', { id, valore });
+export const aggiornaValore = (id: string, f: (v: unknown) => unknown): Promise<void> => aggiorna('valori', id, (v) => ({ id, valore: f(v?.valore) }));
 
 /** Cancella tutto l'archivio (Impostazioni › Cancella tutti i dati). */
 export async function svuotaTutto(): Promise<void> {

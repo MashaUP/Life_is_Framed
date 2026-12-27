@@ -1,6 +1,7 @@
 // Catalogo dei pezzi pronti: ciò che si trascina sulla scena. Lo usano i cassetti dell'editor e la Libreria.
 // Ogni voce crea elementi normali, tutti modificabili uno per uno.
 import { nuovoId } from '../nucleo/id.ts';
+import { linguaApp, t as tt } from '../nucleo/lingue.ts';
 import type { Elemento, ElFreccia, ElNota, Glifo, Tema, TipoCarta, TipoCornice, Lingua } from '../nucleo/tipi.ts';
 import {
   creaAdesivo, creaCapitolo, creaDialogo, creaEtichetta, creaFreccia, creaFumetto, creaGlifo, creaHud, creaMirino, creaNota, creaOverlay, creaPrompt, creaScelta, creaTesto, NOMI_EFFETTI, NOMI_HUD, stileDiario, stileGioco, stileTesto,
@@ -20,7 +21,7 @@ const b = (chi: string, testo: string, lato: 'sinistra' | 'destra' = 'sinistra',
 const L = (valore: string): Glifo => ({ genere: 'lettera', valore });
 
 const azioni: Componente[] = [
-  ...AZIONI.map((a) => c(`azione:${a.chiave}`, a.testi.it, 'azioni', (t, l) => [creaPrompt(t, { nome: testoAzione(a.chiave, l), chiavi: [a.chiave], disposizione: 'riga', lingua: l })], { sezione: 'Una sola azione', tag: Object.values(a.testi).join(' ') })),
+  ...AZIONI.map((a) => c(`azione:${a.chiave}`, a.testi[linguaApp()], 'azioni', (t, l) => [creaPrompt(t, { nome: testoAzione(a.chiave, l), chiavi: [a.chiave], disposizione: 'riga', lingua: l })], { sezione: 'Una sola azione', tag: Object.values(a.testi).join(' ') })),
   c('azioni:croce-2', 'Due azioni a croce', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'parla'], lingua: l })], { sezione: 'Più azioni' }),
   c('azioni:croce-3', 'Tre azioni a croce', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'accarezza', 'parla'], lingua: l })], { sezione: 'Più azioni' }),
   c('azioni:croce-4', 'Quattro azioni a croce', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'usa', 'scatta', 'lascia'], lingua: l })], { sezione: 'Più azioni' }),
@@ -87,6 +88,16 @@ const FRECCE: readonly [string, string, Partial<ElFreccia['stile']>, Partial<ElF
   ['curva', 'Freccia curva', { curva: 0.5 }, {}], ['dritta', 'Freccia dritta', { curva: 0 }, { da: { x: -110, y: 0 }, a: { x: 110, y: 0 } }], ['tratteggiata', 'Tratteggiata', { tratteggio: true, curva: 0.35 }, {}], ['piena', 'Punta piena', { punta: 'piena', curva: 0.2, spessore: 6 }, {}],
   ['doppia', 'Due punte', { puntaInizio: 'aperta', curva: 0.3 }, {}], ['linea', 'Linea con punto', { punta: 'punto', curva: 0.12 }, {}], ['cerchio', 'Linea con cerchio', { punta: 'cerchio', curva: 0.25 }, {}], ['mano', 'Molto incerta', { tremolio: 70, curva: 0.7, spessore: 5 }, {}],
 ];
+// Parole da attaccare come adesivi: chiave, testo, carattere, grandezza, inclinazione, colore (vuoto = quello del tema)
+const SCRITTE: readonly [string, string, 'diario' | 'marcatore' | 'gioco' | 'macchina' | 'fumetto', number, number, string?][] = [
+  ['wow', tt('wow!'), 'marcatore', 92, -8, '#f4c95d'], ['no', tt('NO.'), 'marcatore', 104, 5, '#e0474f'], ['si', tt('sì!'), 'diario', 104, -6, '#7fc58a'], ['boh', tt('boh'), 'diario', 88, 4], ['ricorda', tt('ricorda!'), 'diario', 78, -4, '#ffb98a'], ['mai-piu', tt('mai più'), 'marcatore', 74, 3], ['ancora', tt('ancora'), 'diario', 84, -3],
+  ['noi', tt('noi due'), 'diario', 80, -5, '#ff94a4'], ['amici', tt('amici veri'), 'diario', 72, 3], ['famiglia', tt('casa'), 'diario', 88, -2], ['qui', tt('sono qui'), 'gioco', 66, 2], ['ti-vedo', tt('ti vedo'), 'gioco', 64, -3], ['mi-manchi', tt('mi manchi'), 'diario', 74, -4, '#a5a8ff'], ['per-sempre', tt('per sempre'), 'diario', 76, 2],
+  ['estate', tt('estate'), 'diario', 96, -5, '#f4c95d'], ['inverno', tt('inverno'), 'diario', 88, 3, '#8fb7e8'], ['notte', tt('tardi, di notte'), 'gioco', 58, -2], ['oggi', tt('oggi'), 'marcatore', 86, -3], ['un-giorno', tt('un giorno…'), 'diario', 78, 3], ['quel-giorno', tt('quel giorno lì'), 'diario', 68, -3], ['prima', tt('prima'), 'macchina', 60, 0], ['dopo', tt('dopo'), 'macchina', 60, 0],
+  ['ascolta', tt('ascolta'), 'gioco', 66, -4], ['respira', tt('respira'), 'diario', 82, 2, '#8fe3bb'], ['corri', tt('corri!'), 'fumetto', 96, -7, '#ffb98a'], ['aspetta', tt('aspetta…'), 'gioco', 64, 2], ['importante', tt('IMPORTANTE'), 'marcatore', 60, -3, '#e0474f'], ['segreto', tt('segreto'), 'macchina', 58, 4], ['continua', tt('continua…'), 'diario', 74, -2], ['fine', tt('fine'), 'diario', 96, 0], ['grazie', tt('grazie'), 'diario', 84, -4, '#ff94a4'], ['che-giornata', tt('che giornata!'), 'diario', 70, 3],
+];
+const CARATTERI = { diario: '', marcatore: 'permanent-marker-400', gioco: '', macchina: 'special-elite-400', fumetto: 'bangers-400' } as const;
+const scritte: Componente[] = SCRITTE.map(([k, testo, come, lato, rot, colore]) => c(`scritta:${k}`, testo.charAt(0).toLocaleUpperCase() + testo.slice(1), 'adesivi', (t) => [creaTesto(t, { nome: testo, testo, rot, stile: { ...stileGioco(t, lato), ...(come === 'diario' ? { font: t.fontDiario } : CARATTERI[come] ? { font: CARATTERI[come] } : {}), ...(colore ? { colore } : {}) } })], { sezione: 'Parole scritte a mano', tag: 'scritta parola testo' }));
+
 const frecce: Componente[] = [
   ...FRECCE.map(([k, nome, s, x]) => c(`freccia:${k}`, nome, 'frecce', (t) => { const f = creaFreccia(t, { nome, ...x }); return [{ ...f, stile: { ...f.stile, ...s } }]; })),
   c('freccia:mossa', 'Freccia che si muove', 'frecce', (t) => [creaFreccia(t, { nome: 'Freccia animata', anima: 'galleggia' })], { tag: 'animata' }),
@@ -116,7 +127,7 @@ export const COMPONENTI: readonly Componente[] = [
   c('capitolo:luogo', 'Nome del luogo', 'capitoli', (t) => [creaCapitolo(t, 'luogo')]), c('capitolo:diario', 'Apertura da diario', 'capitoli', (t) => [creaCapitolo(t, 'diario')], { chiaro: true }),
   ...carta,
   ...DISEGNI.map((d) => c(`adesivo:${d.chiave}`, d.nome, 'adesivi', (t) => { const r = d.rapporto ?? 1; return [creaAdesivo(t, { nome: d.nome, disegno: d.chiave, w: r >= 1 ? 160 * Math.min(1.8, r) : 160 * r, h: r >= 1 ? (160 * Math.min(1.8, r)) / r : 160 })]; }, { sezione: NOMI_CATEGORIE_DISEGNI[d.categoria], ...(d.tag ? { tag: d.tag } : {}) })),
-  ...frecce, ...fumetti,
+  ...scritte, ...frecce, ...fumetti,
   ...(Object.keys(NOMI_EFFETTI) as (keyof typeof NOMI_EFFETTI)[]).map((k) => c(`effetto:${k}`, NOMI_EFFETTI[k], 'effetti', () => [creaOverlay(k)])),
   ...cornici,
 ];

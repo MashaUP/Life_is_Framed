@@ -169,10 +169,12 @@ export function componiInterazione(p: Pagina, id: Id, d: DatiInterazione, o: Opz
 
 export const inModello = (p: Pagina, s: ElSoggetto): ModelloInterazione => { const a = azioniDi(p, s); return { categoria: s.categoria, nome: s.nome, descrizione: s.descrizione, azioni: a?.azioni ?? [], disposizione: a?.disposizione ?? 'croce', lingua: a?.lingua ?? 'it', contorno: s.contorno, glifo: a?.glifo ?? { aspetto: 'pieno', colore: '#ffffff', coloreSegno: '#14161f', dimensione: 60 } }; };
 export const traduci = (e: ElPrompt, lingua: Lingua): ElPrompt => ({ ...e, lingua, azioni: e.azioni.map((a) => (a.verbo ? { ...a, testo: testoAzione(a.verbo, lingua) } : a)) });
+/** Le pagine di un modello o di un esempio, con le azioni nella lingua scelta. */
+export const azioniIn = (pp: readonly Pagina[], l: Lingua): Pagina[] => pp.map((p) => (p.elementi.some((e) => e.tipo === 'prompt' && e.lingua !== l) ? { ...p, elementi: p.elementi.map((e) => (e.tipo === 'prompt' && e.lingua !== l ? traduci(e, l) : e)) } : p));
 
 const TESTI: ReadonlySet<Elemento['tipo']> = new Set<Elemento['tipo']>(['etichetta', 'prompt', 'dialogo', 'scelta', 'hud', 'testo', 'nota', 'capitolo', 'glifo', 'fumetto', 'adesivo']);
 /** Quanta parte dell'elemento è coperta da altri testi o da soggetti che non sono il suo. */
-function coperto(p: Pagina, e: Elemento, misura: Misura): number {
+export function coperto(p: Pagina, e: Elemento, misura: Misura): number {
   const r = misura(e, p), a = Math.max(1, r.w * r.h), fuori = 1 - comune(r, { x: 0, y: 0, w: p.w, h: p.h }) / a;
   return fuori * 2 + p.elementi.reduce((s, x) => (x.id === e.id || !x.visibile || x.id === e.soggetto ? s : TESTI.has(x.tipo) ? s + comune(r, misura(x, p)) / a : x.tipo === 'soggetto' && x.categoria !== 'luogo' && e.tipo !== 'etichetta' ? s + (comune(r, misura(x, p)) / a) * 0.4 : s), 0);
 }

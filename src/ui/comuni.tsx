@@ -1,13 +1,15 @@
 // Controlli condivisi da tutte le aree: finestre, cursori, scelte, colori, etichette, immagini.
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ImageOff, Plus, Search, Star, X } from 'lucide-react';
+import { Camera, ImageOff, Plus, Search, Star, X } from 'lucide-react';
 import { importaImmagine } from '../dati/risorse.ts';
 import { limita } from '../nucleo/geometria.ts';
 import type { Id, TipoRisorsa } from '../nucleo/tipi.ts';
+import { nativo } from '../servizi/piattaforma.ts';
 import { avvisa, segnalaErrore } from './avvisi.tsx';
 import { Disegno } from './disegno.tsx';
-import { segnaColore, useIndirizzo, useModale, usePreferenze, useTrattieniFoto } from './usa.ts';
+import { segnaColore, useColonne, useIndirizzo, useModale, usePreferenze, useSchermo, useTrattieniFoto } from './usa.ts';
+import { linguaApp, t } from '../nucleo/lingue.ts';
 
 // ── Finestre e menu ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -111,13 +113,13 @@ export function Colori({ nome, valore, cambia, fine, nessuno }: { nome: string; 
 }
 
 export function Stelle({ valore, cambia, lato = 22, nome = 'Voto' }: { valore: number; cambia?: (v: number) => void; lato?: number; nome?: string }): ReactElement {
-  const una = (i: number): ReactElement => { const q = limita(valore - i, 0, 1) * 100; return <span key={i} style={{ position: 'relative', display: 'inline-block', width: lato, height: lato }}><Star size={lato} color="var(--bruma-su)" fill="var(--notte-giu)" /><span style={{ position: 'absolute', inset: 0, width: `${q}%`, overflow: 'hidden' }}><Star size={lato} color="var(--tramonto)" fill="var(--tramonto)" /></span></span>; };
-  if (!cambia) return <span role="img" aria-label={valore ? `${nome}: ${valore.toLocaleString('it')} su 5` : 'Senza voto'} style={{ display: 'inline-flex', gap: 2 }}>{[0, 1, 2, 3, 4].map(una)}</span>;
+  const una = (i: number): ReactElement => { const q = limita(valore - i, 0, 1) * 100; return <span key={i} style={{ position: 'relative', display: 'inline-block', width: `${lato / 16}rem`, height: `${lato / 16}rem` }}><Star size={lato} color="var(--bruma-su)" fill="var(--notte-giu)" /><span style={{ position: 'absolute', inset: 0, width: `${q}%`, overflow: 'hidden' }}><Star size={lato} color="var(--tramonto)" fill="var(--tramonto)" /></span></span>; };
+  if (!cambia) return <span role="img" aria-label={valore ? `${nome}: ${valore.toLocaleString(linguaApp())} su 5` : 'Senza voto'} style={{ display: 'inline-flex', gap: 2 }}>{[0, 1, 2, 3, 4].map(una)}</span>;
   return (
     <span className="riga" style={{ gap: 4 }}>
       <span style={{ position: 'relative', display: 'inline-flex', gap: 2 }}>
         {[0, 1, 2, 3, 4].map(una)}
-        <input type="range" min={0} max={5} step={0.5} value={valore} aria-label={`${nome}, da 0 a 5`} aria-valuetext={valore ? `${valore.toLocaleString('it')} su 5` : 'Senza voto'} onChange={(e) => cambia(Number(e.target.value))} style={{ position: 'absolute', inset: 0, height: '100%', opacity: 0 }} />
+        <input type="range" min={0} max={5} step={0.5} value={valore} aria-label={`${nome}, da 0 a 5`} aria-valuetext={valore ? `${valore.toLocaleString(linguaApp())} su 5` : 'Senza voto'} onChange={(e) => cambia(Number(e.target.value))} style={{ position: 'absolute', inset: 0, height: '100%', opacity: 0 }} />
       </span>
       {valore > 0 && <button type="button" className="pi mini" aria-label="Togli il voto" onClick={() => cambia(0)}><X size={15} /></button>}
     </span>
@@ -147,7 +149,11 @@ export function Foto({ id, alt, intera, className, style }: { id: Id | null | un
   return u ? <img src={u} alt={alt} className={className} style={style} loading="lazy" draggable={false} /> : <span className={`senza ${className ?? ''}`} style={{ display: 'grid', placeItems: 'center', background: '#1b2442', color: 'var(--gesso-3)', ...style }} role="img" aria-label={u === null && id ? 'Immagine mancante' : alt}>{u === null && <ImageOff size={22} />}</span>;
 }
 
-export const FORMATI_FOTO = 'image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/svg+xml';
+/** Su iPhone e iPad le HEIC non si chiedono: così è il sistema a consegnarle già in JPEG. */
+const mela = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const FORMATI_FOTO = `image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,image/svg+xml${mela ? '' : ',image/heic,image/heif,.heic,.heif'}`;
+/** Le immagini tra i file trascinati o incollati. Di una HEIC molti sistemi non sanno dire il tipo: lo dice il nome. */
+export const immaginiTra = (f: Iterable<File> | null | undefined): File[] => [...(f ?? [])].filter((x) => x.type.startsWith('image/') || /\.(heic|heif|avif)$/i.test(x.name));
 export interface FotoLetta { id: Id; w: number; h: number; nome: string; scatto: string }
 /** Importa una o più immagini. Quelle che non si aprono si dicono una per una, le altre entrano lo stesso. */
 export async function leggiFoto(f: readonly File[], tipo: TipoRisorsa = 'foto'): Promise<FotoLetta[]> {
@@ -156,9 +162,9 @@ export async function leggiFoto(f: readonly File[], tipo: TipoRisorsa = 'foto'):
   return v;
 }
 
-/** Pulsante che apre la galleria o i file e importa le immagini scelte. */
-export function ScegliFoto({ children, dopo, piu, className = 'p', tipo = 'foto', etichetta }: { children: ReactNode; dopo: (r: FotoLetta[]) => void | Promise<void>; piu?: boolean; className?: string; tipo?: TipoRisorsa; etichetta?: string }): ReactElement {
-  const r = useRef<HTMLInputElement>(null), [occupato, set] = useState(false);
+/** Pulsante che apre la galleria o i file e importa le immagini scelte. Con «scatta», sui telefoni ce n'è un secondo che apre la fotocamera. */
+export function ScegliFoto({ children, dopo, piu, className = 'p', tipo = 'foto', etichetta, scatta }: { children: ReactNode; dopo: (r: FotoLetta[]) => void | Promise<void>; piu?: boolean; className?: string; tipo?: TipoRisorsa; etichetta?: string; scatta?: boolean | 'icona' }): ReactElement {
+  const r = useRef<HTMLInputElement>(null), [occupato, set] = useState(false), camera = useRef<HTMLInputElement>(null), dita = useSchermo('(pointer: coarse)') && !nativo; // nell'app Android la fotocamera si apre da sé: si scatta e si condivide qui
   const scelti = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
     const f = [...(e.target.files ?? [])]; e.target.value = '';
     if (!f.length) return;
@@ -166,7 +172,7 @@ export function ScegliFoto({ children, dopo, piu, className = 'p', tipo = 'foto'
     set(false);
     if (v.length) await dopo(v);
   };
-  return <><button type="button" className={className} aria-label={etichetta} title={etichetta} disabled={occupato} aria-busy={occupato} onClick={() => r.current?.click()}>{occupato ? 'Importo…' : children}</button><input ref={r} type="file" accept={FORMATI_FOTO} multiple={piu} hidden onChange={(e) => void scelti(e)} /></>;
+  return <><button type="button" className={className} aria-label={etichetta} title={etichetta} disabled={occupato} aria-busy={occupato} onClick={() => r.current?.click()}>{occupato ? 'Importo…' : children}</button><input ref={r} type="file" accept={FORMATI_FOTO} multiple={piu} hidden onChange={(e) => void scelti(e)} />{scatta && dita && <><button type="button" className={scatta === 'icona' ? 'pi' : 'p'} aria-label="Scatta una foto" title="Scatta una foto" disabled={occupato} onClick={() => camera.current?.click()}><Camera size={18} />{scatta !== 'icona' && 'Scatta'}</button><input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void scelti(e)} /></>}</>;
 }
 
 /** Fila di foto con aggiunta, ordine e rimozione. */
@@ -186,7 +192,12 @@ export function FilaFoto({ nome, foto, cambia, tipo = 'foto' }: { nome: string; 
 export function Invito({ disegno, titolo, children, azioni }: { disegno: string; titolo: string; children?: ReactNode; azioni?: ReactNode }): ReactElement {
   return <div className="invito"><Disegno chiave={disegno} lato={92} spessore={4} /><div className="mano">{titolo}</div>{children && <p>{children}</p>}{azioni && <div className="riga capo" style={{ justifyContent: 'center' }}>{azioni}</div>}</div>;
 }
+/** L'inizio di un elenco lungo: tante schede quante ne servono per riempire le righe, mai meno di «almeno». */
+export function Assaggio({ className, almeno, children }: { className: string; almeno: number; children: readonly ReactElement[] }): ReactElement {
+  const r = useRef<HTMLDivElement>(null), n = useColonne(r);
+  return <div ref={r} className={className}>{children.slice(0, Math.ceil(almeno / n) * n)}</div>;
+}
 export const Attesa = ({ testo = 'Un momento…' }: { testo?: string }): ReactElement => <div className="attesa"><span className="giro" /><span>{testo}</span></div>;
 
 export const peso = (b: number): string => (b < 1e6 ? `${Math.max(1, Math.round(b / 1e3))} KB` : b < 1e9 ? `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0).replace('.', ',')} MB` : `${(b / 1e9).toFixed(2).replace('.', ',')} GB`);
-export function fa(ms: number): string { const m = Math.round((Date.now() - ms) / 60000); if (m < 1) return 'adesso'; if (m < 60) return `${m} min fa`; const h = Math.round(m / 60); if (h < 24) return h === 1 ? "un'ora fa" : `${h} ore fa`; const g = Math.round(h / 24); if (g < 7) return g === 1 ? 'ieri' : `${g} giorni fa`; return new Date(ms).toLocaleDateString('it', { day: 'numeric', month: 'long', ...(new Date(ms).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); }
+export function fa(ms: number): string { const m = Math.round((Date.now() - ms) / 60000); if (m < 1) return t('adesso'); if (m < 60) return `${m} min fa`; const h = Math.round(m / 60); if (h < 24) return h === 1 ? 'un’ora fa' : `${h} ore fa`; const g = Math.round(h / 24); if (g < 7) return g === 1 ? t('ieri') : `${g} giorni fa`; return new Date(ms).toLocaleDateString(linguaApp(), { day: 'numeric', month: 'long', ...(new Date(ms).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); }

@@ -4,7 +4,7 @@ import { matriceDi } from '../disegno/contorno.ts';
 import { daFoto, girata } from '../disegno/foto.ts';
 import { limita } from '../nucleo/geometria.ts';
 import { applica, inversa, per, type Matrice } from '../nucleo/matrice.ts';
-import type { ElFoto, Elemento, Id, Pagina, Rett } from '../nucleo/tipi.ts';
+import type { ElFoto, Elemento, Id, Pagina, Progetto, Rett } from '../nucleo/tipi.ts';
 import { corniceBase, creaFoto, creaPagina, misuraPagina, regolazioniBase } from '../nucleo/valori.ts';
 import { fotoPrincipale } from './operazioni.ts';
 
@@ -101,4 +101,13 @@ export function senzaFoto(e: Elemento, vivi: ReadonlySet<Id> = new Set()): Eleme
   const n = { ...e, soggetto: e.soggetto && vivi.has(e.soggetto) ? e.soggetto : null, dietro: null } as Elemento;
   if (n.tipo === 'foto') return { ...n, risorsa: null, origine: { w: 0, h: 0 }, ritaglio: { x: 0, y: 0, w: 1, h: 1 }, giri: 0, specchio: false, regolazioni: { ...n.regolazioni, fuocoSoggetti: [] } };
   return n.tipo === 'confronto' ? { ...n, prima: null, dopo: null } : n;
+}
+
+/** Toglie delle scene e ciò che parlava di loro: i suoni legati, le scelte e i salti che ci portavano. */
+export function senzaScene(q: Progetto, via: ReadonlySet<Id>): Progetto {
+  const pagine = q.pagine.filter((p) => !via.has(p.id)).map((p): Pagina => {
+    let n = p; if (p.poi && via.has(p.poi)) { const { poi: _tolta, ...resto } = p; n = resto; }
+    return n.elementi.some((e) => e.tipo === 'scelta' && e.opzioni.some((o) => o.vai && via.has(o.vai))) ? { ...n, elementi: n.elementi.map((e) => (e.tipo === 'scelta' ? { ...e, opzioni: e.opzioni.map((o) => (o.vai && via.has(o.vai) ? { ...o, vai: null } : o)) } : e)) } : n;
+  });
+  return { ...q, pagine, ...(q.audio ? { audio: q.audio.filter((a) => !a.scena || !via.has(a.scena)) } : {}) };
 }

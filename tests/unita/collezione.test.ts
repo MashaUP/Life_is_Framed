@@ -1,7 +1,10 @@
 import './finto.ts';
 import assert from 'node:assert/strict';
+import type { Franchise } from '../../src/dati/tipi-dati.ts';
 import { describe, it } from 'node:test';
 import { componiFile, doppione, filtra, FILTRI_VUOTI, filtriAttivi, leggiFile, nuovaCopia, nuovoGioco, ordina, pianifica, possesso, semina, statistiche } from '../../src/dati/collezione.ts';
+import { collezioneInCsv, csvInCollezione, elencoIn } from '../../src/dati/collezione-csv.ts';
+import { leggiCsv, scriviCsv } from '../../src/dati/csv.ts';
 import { cercaLinea, componiLinea, dataLunga, nuovaVoce, nuovoRicordo, nuovoRicordoGioco, raggruppa } from '../../src/dati/ricordi.ts';
 import { CATALOGO, PIATTAFORME, VERSIONE_CATALOGO } from '../../src/modelli/catalogo.ts';
 import { creaProgetto } from '../../src/nucleo/valori.ts';
@@ -61,4 +64,30 @@ describe('linea del tempo', () => {
   it('in ordine, dal più recente, con anni e mesi', () => { const g = raggruppa(v); assert.deepEqual(g.map((x) => x.anno), ['2025', '2024', '2015']); assert.equal(g[1]!.quante, 3); assert.equal(g[1]!.mesi[0]!.mese, 8); assert.equal(v.find((x) => x.titolo === 'Senza data')!.stimata, true); assert.equal(v.find((x) => x.origine === 'gioco')!.titolo, 'Life is Strange'); });
   it('ricerca per testo, mese, origine ed etichetta', () => { const f = { testo: '', origini: [], tag: '', conFoto: false }; assert.equal(cercaLinea(v, { ...f, testo: 'genova' }).length, 1); assert.equal(cercaLinea(v, { ...f, testo: 'agosto 2024' }).length, 3); assert.equal(cercaLinea(v, { ...f, origini: ['diario', 'ricordo'] }).length, 2); assert.equal(cercaLinea(v, { ...f, tag: 'mare' }).length, 1); assert.equal(cercaLinea(v, { ...f, conFoto: true }).length, 0); });
   it('date scritte per esteso, anche parziali', () => { assert.equal(dataLunga('2015-10-07'), '7 ottobre 2015'); assert.equal(dataLunga('2015-10'), 'ottobre 2015'); assert.equal(dataLunga('2015'), '2015'); assert.equal(dataLunga(''), ''); });
+});
+
+describe('tabelle CSV', () => {
+  const f: Franchise = { id: 'fr-1', nome: 'Avventure', descrizione: '', colore: '#8fb7e8', predefinito: null, creato: 1, modificato: 1 };
+  const g = nuovoGioco('fr-1', { id: 'gioco-uno', titolo: 'Il faro; parte "due"', uscita: '2020-05', piattaforme: ['PC', 'Switch'], voto: 4.5, note: 'prima riga\nseconda riga', recensione: '=1+1', progresso: { stato: 'completato', inizio: '2020-06-01', fine: '2020-06-09', ultima: '', note: '' }, categorie: ['narrativi'], modificato: 5 }), h = nuovoGioco('fr-1', { id: 'gioco-due', titolo: 'Solo nei desideri', desiderato: true, modificato: 5 });
+  const c1 = nuovaCopia('gioco-uno', { formato: 'fisico', piattaforma: 'Switch', acquisto: '2020-05-30', prezzo: 29.9, negozio: 'Mercatino' }), c2 = nuovaCopia('gioco-uno', { formato: 'digitale', piattaforma: 'PC', negozio: 'GOG' }), d = { franchise: [f], giochi: [g, h], copie: [c1, c2] };
+  it('virgolette, separatori e a capo tornano com’erano', () => { const r = [['a', 'b;c', 'con "virgolette"'], ['', 'due\nrighe', ' spazi ']]; assert.deepEqual(leggiCsv(scriviCsv([['x', 'y', 'z'], ...r])), [['x', 'y', 'z'], ['a', 'b;c', 'con "virgolette"'], ['', 'due\nrighe', 'spazi']]); assert.deepEqual(leggiCsv('a,b\r\n1,"2,3"\r\n'), [['a', 'b'], ['1', '2,3']]); assert.deepEqual(leggiCsv('a\tb\n1\t2'), [['a', 'b'], ['1', '2']]); });
+  it('una cella che sembra una formula non viene eseguita da nessuno, e rileggendo è identica', () => { const t = scriviCsv([['x'], ['=SOMMA(A1)'], ['@ciao'], ['-5'], ["'=già"]]); assert.ok(t.includes("'=SOMMA(A1)")); assert.ok(!/(^|\n)-5'/.test(t) && t.includes('\n-5\r')); assert.deepEqual(leggiCsv(t).slice(1).map((r) => r[0]), ['=SOMMA(A1)', '@ciao', '-5', "'=già"]); });
+  it('le piattaforme si dividono come le scrive chiunque, ma «Xbox Series X|S» resta un nome solo', () => {
+    assert.deepEqual(elencoIn('PC | PlayStation 5 | Xbox Series X|S'), ['PC', 'PlayStation 5', 'Xbox Series X|S']); assert.deepEqual(elencoIn('PC, Xbox Series X/S; PS4'), ['PC', 'Xbox Series X|S', 'PS4']); assert.deepEqual(elencoIn('PC|PS4'), ['PC', 'PS4']); assert.deepEqual(elencoIn(''), []); assert.deepEqual(elencoIn('avventura, mistero', ['avventura, mistero']), ['avventura, mistero']);
+  });
+  it('una riga per copia, e rileggendo un gioco solo con le sue copie', () => {
+    const t = collezioneInCsv(d); assert.equal(leggiCsv(t).length, 4); const v = csvInCollezione(t, { franchise: [], giochi: [], copie: [] }, 'Altri giochi'); assert.equal(v.file.giochi.length, 2); assert.equal(v.file.copie.length, 2); assert.deepEqual(v.ignote, []);
+    const x = v.file.giochi.find((y) => y.titolo === g.titolo)!; for (const k of ['uscita', 'voto', 'note', 'recensione', 'categorie', 'piattaforme', 'progresso'] as const) assert.deepEqual(x[k], g[k], k); assert.equal(v.file.giochi[1]!.desiderato, true); assert.deepEqual(v.file.copie.map((c) => [c.formato, c.piattaforma, c.prezzo, c.acquisto, c.negozio]), [['fisico', 'Switch', 29.9, '2020-05-30', 'Mercatino'], ['digitale', 'PC', null, '', 'GOG']]);
+  });
+  it('sopra la collezione che c’è già non cambia niente: né schede, né copie doppie', () => { const p = pianifica(csvInCollezione(collezioneInCsv(d), d, 'x').file, { ...d, ricordi: [] }); assert.deepEqual([p.nuovi, p.uniti, p.copie.length, p.copieDoppie, p.franchise.length], [0, 0, 0, 2, 0]); });
+  it('una cella vuota non cancella: la scheda si completa e basta', () => { const v = csvInCollezione('Titolo;Serie;Voto;Note\nIl faro, parte due;;;\nSolo nei desideri;Avventure;3;bello', d, 'Altri'), x = v.file.giochi.find((y) => y.id === 'gioco-due')!; assert.equal(x.note, 'bello'); assert.equal(x.voto, 3); assert.equal(x.desiderato, true); assert.equal(v.senzaSerie, 1); });
+  it('capisce una tabella fatta da un altro servizio, in inglese', () => {
+    const v = csvInCollezione('Name,Platform,Status,Rating,Release Date,Purchase Date,Price,Boh\nOxenfree,PC,Beaten,9/10,2016,25/12/2019,$9.99,x\n"Night, in the Woods",Switch,Currently Playing,,02/21/2017,,"1.299,00 €",\nDesiderato,PC,Backlog,,,,,', { franchise: [], giochi: [], copie: [] }, 'Altri giochi'); assert.deepEqual(v.ignote, ['Boh']); assert.equal(v.senzaSerie, 3); assert.equal(v.file.franchise[0]!.nome, 'Altri giochi');
+    assert.deepEqual(v.file.giochi.map((x) => [x.titolo, x.progresso.stato, x.voto, x.uscita]), [['Oxenfree', 'completato', 4.5, '2016'], ['Night, in the Woods', 'in-corso', 0, '2017-02-21'], ['Desiderato', 'non-iniziato', 0, '']]); assert.deepEqual(v.file.copie.map((x) => [x.acquisto, x.prezzo, x.valuta]).slice(0, 2), [['2019-12-25', 9.99, 'USD'], ['', 1299, 'EUR']]);
+  });
+  it('voti su 10 e su 100 si riportano su 5', () => { const di = (r: string): number[] => csvInCollezione(`titolo;voto\n${r}`, { franchise: [], giochi: [], copie: [] }, 'x').file.giochi.map((x) => x.voto); assert.deepEqual(di('a;8\nb;10\nc;3'), [4, 5, 1.5]); assert.deepEqual(di('a;80\nb;45%'), [4, 2.5]); assert.deepEqual(di('a;4,5\nb;★★★'), [4.5, 3]); });
+  it('senza titoli, o vuota, lo dice', () => { assert.throws(() => csvInCollezione('', d, 'x'), /vuoto/); assert.throws(() => csvInCollezione('Platform,Status\nPC,Beaten', d, 'x'), /Titolo/); });
+  it('statistiche: arretrati, voti, serie, anni senza buchi', () => {
+    const s = statistiche([g, h, nuovoGioco('fr-2', { id: 'gioco-tre', titolo: 'Tre' })], [...d.copie, nuovaCopia('gioco-tre', { acquisto: '2023-01-01' })]); assert.deepEqual(s.arretrati.map((x) => x.id), ['gioco-tre']); assert.deepEqual(s.perVoto.map((x) => x.giochi.length), [0, 1, 0, 0, 0]); assert.deepEqual(s.perSerie.map((x) => [x.id, x.voci, x.posseduti]), [['fr-1', 2, 1], ['fr-2', 1, 1]]); assert.deepEqual(s.perAnno.map((x) => [x.anno, x.presi.length, x.finiti.length]), [[2020, 1, 1], [2021, 0, 0], [2022, 0, 0], [2023, 1, 0]]);
+  });
 });

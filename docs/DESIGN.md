@@ -62,7 +62,24 @@ Frasi brevi, dalla parte di chi usa l'app. I pulsanti dicono che cosa succede (�
 | Fino a 820 | Barra in basso | Foglio in alto, strumenti sotto, pannelli che salgono dal basso |
 | Oltre | Colonna a sinistra | Cassetti a sinistra, foglio al centro, proprietà a destra |
 
-Sul telefono l'interfaccia non copre mai la foto. Provato a otto misure, da 360×640 a 2560×1440.
+Sul telefono l'interfaccia non copre mai la foto.
+
+### Quanto spazio prende una pagina
+
+Tutto. Nessuna pagina ha una larghezza massima: ce l'hanno solo le cose da leggere.
+
+| Misura (in `src/stile/base.css`) | A che serve |
+| --- | --- |
+| `--lato`, `--tra`, `--righe` | Margini della pagina, spazio tra le schede, spazio tra le righe |
+| `--scheda`, `--tassello`, `--costa`, `--voce`, `--blocco` | Larghezza minima di anteprime, pezzi, copertine, schede di testo, gruppi di comandi |
+| `--lettura` | Righe da leggere: 68 caratteri |
+
+- **Una griglia sola** per tutte le raccolte, in `guscio.css`: ogni raccolta dice soltanto quanto è larga almeno una sua scheda. Il numero di colonne viene da sé.
+- **Poche schede si allargano**, invece di lasciare mezzo schermo vuoto.
+- **Il corpo del testo cresce** fino a un quarto in più tra 1536 e 2560 pixel, e con lui comandi, spazi e icone. Negli stili si scrivono pixel: `vite.config.ts` li converte in rem.
+- **La densità** scelta nelle Impostazioni moltiplica tutto insieme (`--denso`).
+
+Provato a dieci misure, da 360×640 a 2560×1440, più finestre basse e larghissime.
 
 ## Le scene
 

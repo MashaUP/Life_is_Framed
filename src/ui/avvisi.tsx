@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { programmaPulizia, trattieniFoto } from '../dati/progetti.ts';
 import { annota } from '../servizi/diagnostica.ts';
 import { useModale } from './usa.ts';
+import { t } from '../nucleo/lingue.ts';
 
 interface Avviso { id: number; testo: string; errore: boolean; azione?: { nome: string; fai: () => void } }
 let elenco: Avviso[] = [], conta = 0;
@@ -29,7 +30,7 @@ export async function eliminaPerOra(testo: string, togli: () => Promise<() => Pr
   const lascia = await trattieniFoto(); let rimesso: Promise<unknown> = Promise.resolve();
   try {
     const rimetti = await togli();
-    avvisa(testo, { dura: RIPENSAMENTO, azione: { nome: 'Annulla', fai: () => { rimesso = rimetti().catch((e: unknown) => segnalaErrore(e, 'Non sono riuscito ad annullare.')); } } });
+    avvisa(testo, { dura: RIPENSAMENTO, azione: { nome: t('Annulla¦passo'), fai: () => { rimesso = rimetti().catch((e: unknown) => segnalaErrore(e, 'Non sono riuscito ad annullare.')); } } });
   } catch (e) { lascia(); segnalaErrore(e, 'Non sono riuscito a eliminare.'); return false; }
   setTimeout(() => void rimesso.then(() => { lascia(); programmaPulizia(0, annota); }), RIPENSAMENTO + 300);
   return true;

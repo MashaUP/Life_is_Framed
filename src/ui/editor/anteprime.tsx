@@ -1,11 +1,12 @@
 // Anteprime dei pezzi pronti, dei modelli e delle pagine: disegnate dallo stesso motore, solo quando entrano nello schermo.
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from 'react';
 import { perEditor, quandoPronta } from '../../dati/risorse.ts';
 import { insieme } from '../../disegno/misure.ts';
 import { disegnaPagina } from '../../disegno/pagina.ts';
 import { creaTela } from '../../disegno/tela.ts';
 import { assicuraFont } from '../../esporta/rendi.ts';
 import type { Componente } from '../../modelli/componenti.ts';
+import { linguaApp } from '../../nucleo/lingue.ts';
 import type { ElFoto, Elemento, Lingua, Pagina, Regolazioni, Tema } from '../../nucleo/tipi.ts';
 import { corniceBase, creaAdesivo, creaEtichetta, creaFoto, creaNota, creaPagina, creaPrompt, creaSoggetto, regolazioniBase, sfondoBase, stileDiario } from '../../nucleo/valori.ts';
 import { vuota, riempiPoligono } from '../../maschere/maschera.ts';
@@ -19,7 +20,7 @@ export function useVicino<T extends Element>(): [React.RefObject<T | null>, bool
   return [r, v];
 }
 
-const memoria = new Map<string, string>(), attesa: (() => void)[] = [];
+const memoria = new Map<string, { lato: number; url: string }>(), attesa: (() => void)[] = [];
 let lavora = false;
 /** Una anteprima per volta, lasciando respirare l'interfaccia. */
 function incoda(f: () => void): void { attesa.push(f); if (!lavora) { lavora = true; const passo = (): void => { const t = performance.now(); while (attesa.length && performance.now() - t < 9) attesa.shift()!(); if (attesa.length) setTimeout(passo, 16); else lavora = false; }; setTimeout(passo, 16); } }
@@ -58,16 +59,18 @@ export function paginaContorno(t: Tema, contorno: Tema['contorno']): Pagina {
 }
 
 /** Come si presenta un tema: un nome, due azioni e un biglietto. */
-export const paginaTema = (t: Tema): Pagina => { const p = creaPagina({ w: 700, h: 340, sfondo: sfondoBase('sfumatura', '#35406f', '#8c6a78') }); return { ...p, elementi: [creaEtichetta(t, { testo: 'Marta', x: 150, y: 70, punta: { x: 60, y: 90 } }), creaPrompt(t, { chiavi: ['guarda', 'parla'], x: 440, y: 130 }), creaNota(t, { testo: 'da ricordare', x: 200, y: 262, w: 300, h: 84, stile: stileDiario(t, 42) })] }; };
+export const paginaTema = (t: Tema): Pagina => { const p = creaPagina({ w: 700, h: 340, sfondo: sfondoBase('sfumatura', '#35406f', '#8c6a78') }); return { ...p, elementi: [creaEtichetta(t, { testo: 'Marta', x: 150, y: 70, punta: { x: 60, y: 90 } }), creaPrompt(t, { chiavi: ['guarda', 'parla'], lingua: linguaApp(), x: 440, y: 130 }), creaNota(t, { testo: 'da ricordare', x: 210, y: 262, w: 340, h: 84, stile: stileDiario(t, 40) })] }; };
 /** Una foto con le sole regolazioni di un'atmosfera. */
 export const paginaPreset = (f: ElFoto, v: Partial<Regolazioni>): Pagina => { const r = f.w / f.h, w = r >= 1 ? 480 : 480 * r, h = w / r; return { ...creaPagina({ w, h, sfondo: sfondoBase('colore', '#1b2442') }), elementi: [{ ...f, x: w / 2, y: h / 2, w, h, rot: 0, scala: 1, cornice: { ...f.cornice, tipo: 'nessuna', nastri: 0, didascalia: '' }, regolazioni: regolazioniBase(v) }] }; };
 
-/** Disegna una pagina in un'immagine con lato massimo dato, passando dalla memoria se c'è una chiave. */
-export function Anteprima({ pagina, chiave, lato = 220, alt, className }: { pagina: () => Pagina; chiave: string; lato?: number; alt: string; className?: string }): ReactElement {
-  const [r, vicino] = useVicino<HTMLSpanElement>(), [url, set] = useState<string | null>(() => memoria.get(chiave) ?? null), [giro, rifai] = useState(0), k = useRef('');
+/** Disegna una pagina in un'immagine grande quanto il posto che ha (mai meno di «lato»), passando dalla memoria se c'è una chiave. */
+export function Anteprima({ pagina, chiave, lato: minimo = 220, alt, className, forma }: { pagina: () => Pagina; chiave: string; lato?: number; alt: string; className?: string; /** Larghezza su altezza: tiene il posto mentre si disegna */ forma?: number }): ReactElement {
+  const [r, vicino] = useVicino<HTMLSpanElement>(), [posto, setPosto] = useState(0), lato = Math.max(minimo, posto), [url, set] = useState<string | null>(() => memoria.get(chiave)?.url ?? null), [giro, rifai] = useState(0), k = useRef('');
+  // Sugli schermi grandi le schede si allargano: il disegno si rifà alla misura giusta, a scatti di 120 pixel e solo per crescere
+  useEffect(() => { const e = r.current; if (!e || !vicino) return; const o = new ResizeObserver(([x]) => { const w = x!.contentRect.width; if (w) setPosto((p) => Math.max(p, Math.min(1200, Math.ceil(w / 120) * 120))); }); o.observe(e); return () => o.disconnect(); }, [r, vicino]);
   useEffect(() => {
-    if (!vicino) return;
-    const pronta = memoria.get(chiave); if (pronta) { set(pronta); return; }
+    if (!vicino || !posto) return;
+    const pronta = memoria.get(chiave); if (pronta && pronta.lato >= lato) { set(pronta.url); return; }
     let vivo = true, completa = true; k.current = chiave;
     const p = pagina();
     void assicuraFont([p]).then(() => incoda(() => {
@@ -76,17 +79,17 @@ export function Anteprima({ pagina, chiave, lato = 220, alt, className }: { pagi
         const z = (lato * Math.min(2, devicePixelRatio || 1)) / Math.max(p.w, p.h), q = creaTela(p.w * z, p.h * z);
         disegnaPagina(q.g, p, { k: z, finale: true, risorse: { immagine: (id) => { const i = perEditor.immagine(id); if (id && !i) completa = false; return i; }, maschera: (id) => { if (id === 'maschera-esempio') return gatto(); const m = perEditor.maschera(id); if (id && !m) completa = false; return m; } } });
         const u = q.tela.toDataURL('image/webp', 0.86); q.tela.width = 0;
-        if (completa) { memoria.set(chiave, u); if (memoria.size > 500) memoria.delete(memoria.keys().next().value!); }
+        if (completa) { memoria.set(chiave, { lato, url: u }); if (memoria.size > 500) memoria.delete(memoria.keys().next().value!); }
         set(u);
       } catch { /* resta il riquadro vuoto */ }
     }));
     const via = quandoPronta(() => { if (!completa) { via(); rifai((n) => n + 1); } });
     return () => { vivo = false; via(); };
-  }, [chiave, vicino, lato, giro]); // eslint-disable-line react-hooks/exhaustive-deps -- la pagina dipende solo dalla chiave
-  return <span ref={r} className={`anteprima ${className ?? ''}`}>{url && <img src={url} alt={alt} draggable={false} />}</span>;
+  }, [chiave, vicino, posto, giro]); // eslint-disable-line react-hooks/exhaustive-deps -- la pagina dipende solo dalla chiave
+  return <span ref={r} className={`anteprima ${className ?? ''}`} style={forma ? { '--forma': forma } as CSSProperties : undefined}>{url && <img src={url} alt={alt} draggable={false} />}</span>;
 }
 
 export const AnteprimaComponente = ({ x, t, lingua, lato = 150 }: { x: Componente; t: Tema; lingua: Lingua; lato?: number }): ReactElement => <Anteprima chiave={`comp|${x.chiave}|${t.id}|${x.gruppo === 'azioni' ? lingua : ''}|${lato}|${t.id.length > 12 ? JSON.stringify(t).length : ''}`} pagina={() => paginaComponente(x, t, lingua)} lato={lato} alt="" />;
 /** Miniatura di una pagina di progetto. La chiave cambia quando la pagina cambia davvero. */
 const chiavi = new WeakMap<Pagina, string>(); let conta = 0;
-export function AnteprimaPagina({ p, lato = 200, alt }: { p: Pagina; lato?: number; alt: string }): ReactElement { let k = chiavi.get(p); if (!k) { k = `pag|${++conta}`; chiavi.set(p, k); } return <Anteprima chiave={`${k}|${lato}`} pagina={() => p} lato={lato} alt={alt} />; }
+export function AnteprimaPagina({ p, lato = 200, alt }: { p: Pagina; lato?: number; alt: string }): ReactElement { let k = chiavi.get(p); if (!k) { k = `pag|${++conta}`; chiavi.set(p, k); } return <Anteprima chiave={`${k}|${lato}`} pagina={() => p} lato={lato} alt={alt} forma={p.w / p.h} />; }

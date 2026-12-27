@@ -2,25 +2,25 @@
 import type { Id, Progetto } from '../nucleo/tipi.ts';
 import { nuovoId } from '../nucleo/id.ts';
 import type { Gioco, Luogo, Ricordo, RicordoGioco, VoceDiario } from './tipi-dati.ts';
+import { data, linguaApp } from '../nucleo/lingue.ts';
 
 export type OrigineRicordo = 'progetto' | 'diario' | 'ricordo' | 'gioco';
-export interface VoceLinea { origine: OrigineRicordo; id: Id; titolo: string; data: string; luogo: string; testo: string; foto: Id[]; tag: string[]; giocoId: Id | null; /** Vero se la data è stata dedotta (scatto o creazione) e non scritta a mano. */ stimata: boolean }
+export interface VoceLinea { origine: OrigineRicordo; id: Id; titolo: string; data: string; luogo: string; testo: string; foto: Id[]; tag: string[]; giocoId: Id | null; progettoId: Id | null; umore: string; /** Vero se la data è stata dedotta (scatto o creazione) e non scritta a mano. */ stimata: boolean }
 
 export const giorno = (ms: number): string => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const oggi = (): string => giorno(Date.now());
-export const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 
 /** «7 ottobre 2026», «ottobre 2026» o «2026» a seconda di quanto è precisa la data. */
-export function dataLunga(d: string): string { const [a, m, g] = d.split('-'); if (!a) return ''; if (!m) return a; const mese = MESI[Number(m) - 1] ?? ''; return g ? `${Number(g)} ${mese} ${a}` : `${mese} ${a}`; }
+export function dataLunga(d: string): string { const [a, m, g] = d.split('-'); if (!a) return ''; if (!m) return a; return data(new Date(Number(a), Number(m) - 1, Number(g) || 1), { ...(g ? { day: 'numeric' as const } : {}), month: 'long', year: 'numeric' }); }
 
 export function componiLinea(x: { progetti: readonly Progetto[]; diario: readonly VoceDiario[]; ricordi: readonly Ricordo[]; giochi: readonly RicordoGioco[]; titoli: ReadonlyMap<Id, string> }): VoceLinea[] {
   const v: VoceLinea[] = [
-    ...x.progetti.map((p): VoceLinea => ({ origine: 'progetto', id: p.id, titolo: p.titolo, data: p.data || giorno(p.creato), luogo: p.luogo, testo: p.descrizione, foto: p.miniatura ? [p.miniatura] : [], tag: p.tag, giocoId: p.giocoId, stimata: !p.data })),
-    ...x.diario.map((d): VoceLinea => ({ origine: 'diario', id: d.id, titolo: d.titolo || 'Senza titolo', data: d.data, luogo: d.luogo, testo: d.fogli.map((f) => f.testo).join(' ').slice(0, 400), foto: d.fogli.flatMap((f) => f.foto).slice(0, 4), tag: d.tag, giocoId: d.giocoId, stimata: false })),
-    ...x.ricordi.map((r): VoceLinea => ({ origine: 'ricordo', id: r.id, titolo: r.titolo, data: r.data, luogo: r.luogo, testo: r.descrizione || r.note, foto: r.foto.slice(0, 4), tag: r.tag, giocoId: r.giocoId, stimata: false })),
-    ...x.giochi.map((r): VoceLinea => ({ origine: 'gioco', id: r.id, titolo: r.titolo || (r.giocoId ? x.titoli.get(r.giocoId) ?? 'Ricordo di gioco' : 'Ricordo di gioco'), data: r.data || giorno(r.creato), luogo: '', testo: r.testo, foto: r.foto.slice(0, 4), tag: r.tag, giocoId: r.giocoId, stimata: !r.data })),
+    ...x.progetti.map((p): VoceLinea => ({ origine: 'progetto', id: p.id, titolo: p.titolo, data: p.data || giorno(p.creato), luogo: p.luogo, testo: p.descrizione, foto: p.miniatura ? [p.miniatura] : [], tag: p.tag, giocoId: p.giocoId, progettoId: p.id, umore: '', stimata: !p.data })),
+    ...x.diario.map((d): VoceLinea => ({ origine: 'diario', id: d.id, titolo: d.titolo || 'Senza titolo', data: d.data, luogo: d.luogo, testo: d.fogli.map((f) => f.testo).join(' ').slice(0, 400), foto: d.fogli.flatMap((f) => f.foto).slice(0, 4), tag: d.tag, giocoId: d.giocoId, progettoId: d.progettoId, umore: d.umore, stimata: false })),
+    ...x.ricordi.map((r): VoceLinea => ({ origine: 'ricordo', id: r.id, titolo: r.titolo, data: r.data, luogo: r.luogo, testo: r.descrizione || r.note, foto: r.foto.slice(0, 4), tag: r.tag, giocoId: r.giocoId, progettoId: r.progettoId ?? null, umore: r.umore ?? '', stimata: false })),
+    ...x.giochi.map((r): VoceLinea => ({ origine: 'gioco', id: r.id, titolo: r.titolo || (r.giocoId ? x.titoli.get(r.giocoId) ?? 'Ricordo di gioco' : 'Ricordo di gioco'), data: r.data || giorno(r.creato), luogo: '', testo: r.testo, foto: r.foto.slice(0, 4), tag: r.tag, giocoId: r.giocoId, progettoId: null, umore: '', stimata: !r.data })),
   ];
-  return v.sort((a, b) => b.data.localeCompare(a.data) || a.titolo.localeCompare(b.titolo, 'it'));
+  return v.sort((a, b) => b.data.localeCompare(a.data) || a.titolo.localeCompare(b.titolo, linguaApp()));
 }
 
 export interface GruppoLinea { anno: string; mesi: { mese: number; voci: VoceLinea[] }[]; quante: number }
@@ -30,10 +30,14 @@ export function raggruppa(v: readonly VoceLinea[]): GruppoLinea[] {
   return [...anni].map(([anno, m]) => ({ anno, quante: [...m.values()].reduce((s, l) => s + l.length, 0), mesi: [...m].sort((a, b) => b[0] - a[0]).map(([mese, voci]) => ({ mese, voci })) }));
 }
 
-const piatto = (s: string): string => s.toLocaleLowerCase('it').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-export function cercaLinea(v: readonly VoceLinea[], f: { testo: string; origini: readonly OrigineRicordo[]; tag: string; conFoto: boolean }): VoceLinea[] {
+const piatto = (s: string): string => s.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export interface FiltriLinea { testo: string; origini: readonly OrigineRicordo[]; tag: string; conFoto: boolean; anno?: string; /** Da 1 a 12; 0 = tutti. */ mese?: number; luogo?: string; giocoId?: Id | ''; progettoId?: Id | ''; umore?: string }
+export const FILTRI_LINEA: FiltriLinea = { testo: '', origini: [], tag: '', conFoto: false, anno: '', mese: 0, luogo: '', giocoId: '', progettoId: '', umore: '' };
+/** Quanti filtri sono accesi, oltre alla ricerca e al tipo che si vedono già. */
+export const quantiFiltri = (f: FiltriLinea): number => [f.tag, f.conFoto, f.anno, f.mese, f.luogo, f.giocoId, f.progettoId, f.umore].filter(Boolean).length;
+export function cercaLinea(v: readonly VoceLinea[], f: FiltriLinea): VoceLinea[] {
   const t = piatto(f.testo.trim());
-  return v.filter((x) => (!f.origini.length || f.origini.includes(x.origine)) && (!f.tag || x.tag.includes(f.tag)) && (!f.conFoto || x.foto.length > 0) && (!t || piatto(`${x.titolo} ${x.luogo} ${x.testo} ${x.tag.join(' ')} ${dataLunga(x.data)}`).includes(t)));
+  return v.filter((x) => (!f.origini.length || f.origini.includes(x.origine)) && (!f.tag || x.tag.includes(f.tag)) && (!f.conFoto || x.foto.length > 0) && (!f.anno || x.data.startsWith(f.anno)) && (!f.mese || Number(x.data.slice(5, 7)) === f.mese) && (!f.luogo || piatto(x.luogo) === piatto(f.luogo)) && (!f.giocoId || x.giocoId === f.giocoId) && (!f.progettoId || x.progettoId === f.progettoId) && (!f.umore || piatto(x.umore) === piatto(f.umore)) && (!t || piatto(`${x.titolo} ${x.luogo} ${x.testo} ${x.tag.join(' ')} ${x.umore} ${dataLunga(x.data)}`).includes(t)));
 }
 
 export const titoliGiochi = (g: readonly Gioco[]): Map<Id, string> => new Map(g.map((x) => [x.id, x.titolo]));
@@ -41,6 +45,8 @@ export const titoliGiochi = (g: readonly Gioco[]): Map<Id, string> => new Map(g.
 // ── Schede nuove ────────────────────────────────────────────────────────────────────────────────────────────
 
 export const nuovaVoce = (x: Partial<VoceDiario> = {}): VoceDiario => { const ora = Date.now(); return { id: nuovoId('diario'), titolo: '', data: oggi(), fogli: [{ id: nuovoId(), testo: '', foto: [] }], luogo: '', luogoId: null, tag: [], umore: '', decoro: 'rondine', giocoId: null, progettoId: null, preferito: false, creato: ora, modificato: ora, ...x }; };
-export const nuovoRicordo = (x: Partial<Ricordo> = {}): Ricordo => { const ora = Date.now(); return { id: nuovoId('ricordo'), titolo: '', data: oggi(), luogo: '', luogoId: null, descrizione: '', foto: [], note: '', tag: [], giocoId: null, creato: ora, modificato: ora, ...x }; };
-export const nuovoLuogo = (x: Partial<Luogo> = {}): Luogo => { const ora = Date.now(); return { id: nuovoId('luogo'), nome: '', descrizione: '', paese: '', citta: '', lat: null, lon: null, foto: [], visitato: '', note: '', tag: [], preferito: false, raccolta: '', creato: ora, modificato: ora, ...x }; };
+export const nuovoRicordo = (x: Partial<Ricordo> = {}): Ricordo => { const ora = Date.now(); return { id: nuovoId('ricordo'), titolo: '', data: oggi(), luogo: '', luogoId: null, descrizione: '', foto: [], note: '', tag: [], giocoId: null, umore: '', progettoId: null, creato: ora, modificato: ora, ...x }; };
+export const nuovoLuogo = (x: Partial<Luogo> = {}): Luogo => { const ora = Date.now(); return { id: nuovoId('luogo'), nome: '', descrizione: '', paese: '', citta: '', lat: null, lon: null, foto: [], visitato: '', note: '', tag: [], preferito: false, raccolta: '', visite: [], creato: ora, modificato: ora, ...x }; };
+/** Le volte in cui si è stati in un posto, dalla prima all'ultima. Le schede di prima avevano una data sola. */
+export const visiteDi = (l: Luogo): string[] => [...new Set([...(l.visite ?? []), l.visitato].filter((d) => /^\d{4}(-\d{2}(-\d{2})?)?$/.test(d)))].sort();
 export const nuovoRicordoGioco = (x: Partial<RicordoGioco> = {}): RicordoGioco => { const ora = Date.now(); return { id: nuovoId('rg'), giocoId: null, tipo: 'momento', titolo: '', testo: '', data: '', conChi: '', note: '', tag: [], voto: 0, foto: [], creato: ora, modificato: ora, ...x }; };

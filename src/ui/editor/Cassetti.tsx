@@ -1,4 +1,5 @@
 // I cassetti dell'editor: uno per ogni tipo di cosa che si può aggiungere o cambiare.
+import { segnala } from '../assistente/eventi.ts';
 import { useState, type ReactElement } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Aperture, BookHeart, Gamepad2, Image as Foto1, Lasso, LayoutPanelTop, MessageCircle, PanelTop, PencilLine, Plus, Shapes, Sparkles, Sticker, StickyNote, Type } from 'lucide-react';
 import { metti } from '../../dati/db.ts';
@@ -20,8 +21,10 @@ import { FrecciaEditor, Sezione } from './controlli.tsx';
 import { PanInterazioni } from './Interazioni.tsx';
 import { PanSelezione } from './Selezione.tsx';
 import { Aggiungi, TRANSIZIONI } from './Pagine.tsx';
+import { Prospettiva } from './Prospettiva.tsx';
 import { DaiRicordi } from './Ricordi.tsx';
 import { useEditore, usePagina, useStato, type Editore, type NomeCassetto } from './stato.ts';
+import { eNomeDato } from '../../nucleo/lingue.ts';
 
 export const CASSETTI: readonly { v: NomeCassetto; nome: string; icona: ReactElement; titolo: string }[] = [
   { v: 'soggetti', nome: 'Seleziona', icona: <Lasso size={21} />, titolo: 'Scegli il soggetto' },
@@ -89,19 +92,20 @@ export function aggiungiFoto(ed: Editore, v: { id: string; w: number; h: number;
   };
   // La data dello scatto entra nello stesso passo: un solo «Annulla» toglie tutto
   ed.modificaProgetto(v.length > 1 ? `Aggiungi ${v.length} foto` : 'Aggiungi una foto', (pr) => ({ ...pr, data: pr.data || (v[0]?.scatto.slice(0, 10) ?? ''), pagine: pr.pagine.map((q, i) => (i === ed.stato.indice ? metti(q) : q)) }));
+  segnala(v.length > 1 ? 'foto-molte' : 'foto', { foto: v, progettoId: ed.stato.progetto.id });
 }
 
 function PanFoto(): ReactElement {
   const ed = useEditore(), p = usePagina(), l = p.elementi.filter((e): e is ElFoto => e.tipo === 'foto'), scelti = useStato((s) => s.scelti), [ricordi, setRicordi] = useState(false);
   return <PanComponenti gruppi={CORNICI} sopra={<>
-    <ScegliFoto piu className="p primo" dopo={(v) => aggiungiFoto(ed, v)}><Plus size={17} />Aggiungi foto</ScegliFoto>
+    <ScegliFoto piu scatta className="p primo" dopo={(v) => aggiungiFoto(ed, v)}><Plus size={17} />Aggiungi foto</ScegliFoto>
     <button type="button" className="p" onClick={() => setRicordi(true)}><BookHeart size={17} />Dai tuoi ricordi…</button>{ricordi && <DaiRicordi chiudi={() => setRicordi(false)} />}
     {l.length > 0 && <div className="foto-pagina">{l.map((f) => <button key={f.id} type="button" aria-pressed={scelti.includes(f.id)} aria-label={f.nome} title={f.nome} onClick={() => ed.scegli([f.id])}>{f.risorsa ? <Foto id={f.risorsa} alt="" /> : <span className="senza-foto"><Plus size={18} /></span>}</button>)}</div>}
     <Strumentini /><h3 className="titoletto">Cornici</h3></>} />;
 }
 function Strumentini(): ReactElement | null {
-  const ed = useEditore(); useStato((s) => s.scelti); const f = ed.fotoAttiva; if (!f) return null;
-  return <div className="riga capo"><button type="button" className="p piccolo" onClick={() => { ed.scegli([f.id]); ed.usa('ritaglia'); }}>Ritaglia</button><ScegliFoto className="p piccolo" dopo={(v) => ed.cambia<ElFoto>('Sostituisci la foto', (q) => conFoto(q, v[0]!), null, [f.id])}>Sostituisci</ScegliFoto><button type="button" className="p piccolo" onClick={() => ed.apri('atmosfera', true)}>Luce e colore</button></div>;
+  const ed = useEditore(), [storta, setStorta] = useState<ElFoto | null>(null); useStato((s) => s.scelti); const f = ed.fotoAttiva; if (!f) return null;
+  return <div className="riga capo"><button type="button" className="p piccolo" onClick={() => { ed.scegli([f.id]); ed.usa('ritaglia'); }}>Ritaglia</button><button type="button" className="p piccolo" title="Mette dritto un quadro, un cartello, una pagina" onClick={() => setStorta(f)}>Raddrizza</button>{storta && <Prospettiva foto={storta} chiudi={() => setStorta(null)} />}<ScegliFoto className="p piccolo" dopo={(v) => ed.cambia<ElFoto>('Sostituisci la foto', (q) => conFoto(q, v[0]!), null, [f.id])}>Sostituisci</ScegliFoto><button type="button" className="p piccolo" onClick={() => ed.apri('atmosfera', true)}>Luce e colore</button></div>;
 }
 
 function PanEffetti(): ReactElement {
@@ -114,7 +118,7 @@ function PanEffetti(): ReactElement {
 // ── Pagina, modalità, tema ──────────────────────────────────────────────────────────────────────────────────
 
 export const MODI: readonly { v: Modo; nome: string; titolo: string }[] = [{ v: 'gioco', nome: 'In gioco', titolo: 'La foto a tutto campo, contorni bianchi e tasti' }, { v: 'diario', nome: 'Diario', titolo: 'La foto diventa un’istantanea su una pagina di quaderno' }, { v: 'ibrido', nome: 'Ibrido', titolo: 'Schermata di gioco con appunti a mano' }];
-export function cambiaModalita(ed: Editore, modo: Modo): void { const pr = ed.stato.progetto; ed.modifica(`Modalità ${MODI.find((m) => m.v === modo)!.nome.toLowerCase()}`, (p) => ed.risistema(cambiaModo(p, modo, ed.tema, { didascalia: pr.luogo || (pr.titolo !== 'Senza titolo' ? pr.titolo : '') }), true)); }
+export function cambiaModalita(ed: Editore, modo: Modo): void { const pr = ed.stato.progetto; ed.modifica(`Modalità ${MODI.find((m) => m.v === modo)!.nome.toLowerCase()}`, (p) => ed.risistema(cambiaModo(p, modo, ed.tema, { didascalia: pr.luogo || (eNomeDato(pr.titolo, 'Senza titolo') ? '' : pr.titolo) }), true)); }
 
 const SFONDI: Record<TipoSfondo, string> = { colore: 'Colore', sfumatura: 'Sfumatura', carta: 'Carta', quaderno: 'Quaderno a righe', sughero: 'Sughero', legno: 'Legno', muro: 'Parete', trasparente: 'Trasparente' };
 const PARTENZA: Record<TipoSfondo, [string, string]> = { colore: ['#0e1428', '#0e1428'], sfumatura: ['#2a3157', '#c98a72'], carta: ['#ddd2bd', '#5e78a8'], quaderno: ['#e4dac6', '#5e78a8'], sughero: ['#b98a5a', '#5e78a8'], legno: ['#7a5a40', '#5e78a8'], muro: ['#8f9fc0', '#5e78a8'], trasparente: ['#ffffff', '#ffffff'] };

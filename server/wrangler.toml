@@ -1,0 +1,28 @@
+# Come si installa: server/LEGGIMI.md
+name = "life-is-framed-assistente"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+# Niente registri: le richieste non si conservano da nessuna parte
+[observability]
+enabled = false
+
+[vars]
+# Le pagine che possono chiamarlo, divise da virgole. Metti l'indirizzo del tuo sito, senza barra finale
+ORIGINI = "https://mashaup.github.io"
+# Un altro modello di Workers AI, se vuoi
+# MODELLO = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+# Oppure un servizio compatibile con le API di OpenAI. La chiave va nei segreti (API_CHIAVE), mai qui
+# API_INDIRIZZO = "https://…/v1"
+# API_MODELLO = "…"
+
+[ai]
+binding = "AI"
+
+# Al massimo 20 richieste al minuto per ogni indirizzo di rete
+[[ratelimits]]
+name = "LIMITE"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 20
+  period = 60

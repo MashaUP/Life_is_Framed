@@ -1,6 +1,6 @@
 // Il piano di lavoro: disegna la pagina, i segni di selezione e traduce mouse, dita e penna in gesti.
 // Due tele: sotto la pagina vera (lo stesso disegnatore dell'esportazione), sopra solo gli aiuti, che non finiscono mai nell'immagine.
-import { perEditor, quandoPronta } from '../../dati/risorse.ts';
+import { guardaVicino, lasciaVicine, perEditor, perVicino, quandoPronta } from '../../dati/risorse.ts';
 import { matriceDi } from '../../disegno/contorno.ts';
 import { ingombro } from '../../disegno/elementi.ts';
 import { angoliPagina, insieme, sullaPagina, toccato } from '../../disegno/misure.ts';
@@ -14,6 +14,7 @@ import type { ElFoto, Elemento, Guida, Id, Pagina, Punto, Rett } from '../../nuc
 import { preferenze } from '../usa.ts';
 import { DI_MASCHERA, type Editore } from './stato.ts';
 import { Selettore } from './selettore.ts';
+import { t } from '../../nucleo/lingue.ts';
 import { Matita } from './matita.ts';
 import { Ritaglio } from './ritaglio.ts';
 
@@ -29,6 +30,9 @@ const ANGOLI: Record<string, [number, number]> = { nw: [0, 0], n: [0.5, 0], ne: 
 const OPPOSTO: Record<string, string> = { nw: 'se', n: 's', ne: 'sw', e: 'w', se: 'nw', s: 'n', sw: 'ne', w: 'e' };
 const LARGHI: ReadonlySet<string> = new Set(['testo', 'dialogo', 'scelta', 'capitolo', 'nota', 'fumetto', 'mirino', 'confronto', 'foto', 'hud']), ALTI: ReadonlySet<string> = new Set(['nota', 'fumetto', 'mirino', 'confronto', 'foto']);
 
+/** Effetti che copiano tutta la pagina: su un pezzo solo verrebbero diversi, quindi con loro non si ridisegna da vicino. */
+const DI_TUTTA = new Set(['riavvolgi', 'scie', 'distorsione', 'doppia']);
+
 let numero = 0;
 export const gestoNuovo = (nome: string): string => `!${nome}-${++numero}`;
 
@@ -36,6 +40,11 @@ export class Tavolo {
   readonly ed: Editore;
   readonly palco: HTMLElement;
   private readonly sotto: HTMLCanvasElement;
+  /** Sopra la pagina, quando si ingrandisce molto: solo ciò che si vede, nitido. */
+  private readonly lente = document.createElement('canvas');
+  private lenteDi: { p: Pagina; confronto: boolean; zoom: number; x: number; y: number; w: number; h: number } | null = null;
+  private attesaLente: ReturnType<typeof setTimeout> | undefined;
+  private costoLente = 0;
   readonly sopra: HTMLCanvasElement;
   readonly g: CanvasRenderingContext2D;
   w = 1; h = 1; dpr = 1;
@@ -58,20 +67,23 @@ export class Tavolo {
   private ultimoTocco = { quando: 0, x: 0, y: 0 };
   /** Millisecondi dell'ultimo disegno completo: finisce nel report delle prestazioni. */
   tempo = 0;
+  /** I comandi che seguono la selezione (duplica, elimina): li disegna l'editor, qui si dice solo dove. */
+  volante: HTMLElement | null = null;
   private readonly t0 = performance.now();
 
   constructor(ed: Editore, palco: HTMLElement, sotto: HTMLCanvasElement, sopra: HTMLCanvasElement) {
     this.ed = ed; this.palco = palco; this.sotto = sotto; this.sopra = sopra; this.g = sopra.getContext('2d')!;
+    this.lente.className = 'lente'; this.lente.hidden = true; this.lente.setAttribute('aria-hidden', 'true'); sotto.after(this.lente);
     this.selettore = new Selettore(this); this.matita = new Matita(this); this.ritaglio = new Ritaglio(this);
     const su = <K extends keyof HTMLElementEventMap>(n: K, f: (e: HTMLElementEventMap[K]) => void, o?: AddEventListenerOptions): void => { palco.addEventListener(n, f as EventListener, o); this.vie.push(() => palco.removeEventListener(n, f as EventListener, o)); };
     su('pointerdown', this.giu); su('pointermove', this.muove); su('pointerup', this.su); su('pointercancel', this.via); su('pointerleave', () => { this.puntatore.dentro = false; this.sfiorato = null; this.aggiorna(false); });
     su('wheel', this.rotella, { passive: false }); su('dblclick', this.doppio); su('contextmenu', (e) => e.preventDefault());
     const oss = new ResizeObserver(() => this.misura()); oss.observe(palco); this.vie.push(() => oss.disconnect());
-    this.vie.push(ed.iscrivi(() => this.cambiato()), quandoPronta(() => { this.selettore.arrivata(); this.aggiorna(); }));
+    this.vie.push(ed.iscrivi(() => this.cambiato()), quandoPronta(() => { this.selettore.arrivata(); this.lenteDi = null; this.aggiorna(); }));
     const font = (): void => this.aggiorna(); document.fonts.addEventListener('loadingdone', font); this.vie.push(() => document.fonts.removeEventListener('loadingdone', font));
     this.misura();
   }
-  distruggi(): void { cancelAnimationFrame(this.rAF); clearTimeout(this.attesaZoom); for (const f of this.vie) f(); this.sotto.width = 0; }
+  distruggi(): void { cancelAnimationFrame(this.rAF); clearTimeout(this.attesaZoom); clearTimeout(this.attesaLente); for (const f of this.vie) f(); this.sotto.width = 0; this.lente.width = 0; this.lente.remove(); lasciaVicine(); }
 
   // ── Vista ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -117,8 +129,31 @@ export class Tavolo {
       this.ultima = { p, k, gesto: s.gesto, anima: s.anima, confronto: s.confronto }; this.vuole.pagina = false; this.tempo = performance.now() - t;
       if (s.anima && siMuove(p)) setTimeout(() => this.aggiorna(), Math.max(16, 66 - this.tempo));
     }
-    this.vuole.sopra = false; this.aiuti();
+    this.vuole.sopra = false; this.guardaLente(); this.aiuti(); this.posaVolante();
   };
+
+  /** Oltre un certo ingrandimento la pagina intera non può essere nitida: non ci starebbe in memoria. Quando ci si ferma si ridisegna nitida la sola parte che si vede. */
+  private guardaLente(): void {
+    const s = this.ed.stato, p = this.ed.pagina, v = s.vista, d = this.lenteDi, serve = v.zoom * this.dpr > this.ultima.k * 1.15 && !s.anima && !s.gesto && !this.gesto && !this.pizzico && s.strumento !== 'ritaglia' && p.sfondo.tipo !== 'trasparente' && !p.elementi.some((e) => e.visibile && e.tipo === 'overlay' && DI_TUTTA.has(e.effetto));
+    if (serve && d && d.p === p && d.confronto === s.confronto && d.zoom === v.zoom && d.x === v.x && d.y === v.y && d.w === this.w && d.h === this.h) { this.lente.hidden = false; return; }
+    this.lente.hidden = true; clearTimeout(this.attesaLente); if (serve) this.attesaLente = setTimeout(() => this.disegnaLente(), Math.max(200, Math.min(1500, this.costoLente * 3)));
+  }
+  private disegnaLente(): void {
+    const s = this.ed.stato, p = this.ed.pagina, { zoom, x, y } = s.vista, t = performance.now(), dpr = Math.min(this.dpr, Math.sqrt(5e6 / (this.w * this.h))), k = zoom * dpr, W = Math.round(this.w * dpr), H = Math.round(this.h * dpr), c = this.lente, g = c.getContext('2d'); if (!g || this.gesto) return;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.style.width = `${this.w}px`; c.style.height = `${this.h}px`;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(x * dpr, y * dpr); guardaVicino();
+    const x0 = Math.max(0, -x / zoom), y0 = Math.max(0, -y / zoom), x1 = Math.min(p.w, (this.w - x) / zoom), y1 = Math.min(p.h, (this.h - y) / zoom); if (x1 <= x0 || y1 <= y0) return;
+    disegnaPagina(g, s.confronto ? soloOriginale(p) : p, { k, risorse: perVicino, finestra: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } });
+    this.costoLente = performance.now() - t; this.lenteDi = { p, confronto: s.confronto, zoom, x, y, w: this.w, h: this.h }; c.hidden = false;
+  }
+
+  /** Accanto all'angolo in alto a destra della selezione; se non c'è posto passa a sinistra, se no dentro. Mentre si trascina sparisce. */
+  private posaVolante(): void {
+    const b = this.volante; if (!b) return; const { ed } = this, s = ed.stato, l = ed.sceltiEl, si = s.strumento === 'seleziona' && !s.confronto && !s.occupato && !this.gesto && l.length > 0; b.hidden = !si; if (!si) return;
+    const p = ed.pagina, veri = l.filter((e) => e.tipo !== 'overlay'), q = (veri.length ? veri.flatMap((e) => angoliPagina(e, p)) : [{ x: 0, y: 0 }, { x: p.w, y: p.h }]).map((x) => this.aSchermo(x)), sx = Math.min(...q.map((x) => x.x)), dx = Math.max(...q.map((x) => x.x)), su = Math.min(...q.map((x) => x.y)), w = b.offsetWidth, h = b.offsetHeight, fuori = 16;
+    const x = dx + fuori + w <= this.w - 8 ? dx + fuori : sx - fuori - w >= 8 ? sx - fuori - w : Math.min(dx, this.w) - w - 12, y = limita(x > dx || x < sx ? su : su + 12, 8, this.h - h - 60);
+    b.style.transform = `translate(${Math.round(limita(x, 8, this.w - w - 8))}px, ${Math.round(y)}px)`;
+  }
 
   /** Prepara la tela di sopra in unità di schermo. */
   private aiuti(): void {
@@ -407,8 +442,8 @@ export class Tavolo {
 
   private trascinaGuida(x: Guida | null, asse: 'x' | 'y'): Gesto {
     const { ed } = this, g = gestoNuovo('guida'), prima = ed.pagina.guide, resto = prima.filter((y) => y !== x);
-    return { cursore: asse === 'x' ? 'col-resize' : 'row-resize', muovi: (q, e) => { let pos = asse === 'x' ? q.x : q.y; const meta = (asse === 'x' ? ed.pagina.w : ed.pagina.h) / 2; if (!e.altKey && Math.abs(pos - meta) < 6 / ed.stato.vista.zoom) pos = meta; ed.modifica('Guida', (p) => ({ ...p, guide: [...resto, { asse, pos: Math.round(pos) }] }), g); },
-      fine: (q) => { const v = asse === 'x' ? q.x : q.y, max = asse === 'x' ? ed.pagina.w : ed.pagina.h; if (v < 0 || v > max) ed.modifica('Togli la guida', (p) => ({ ...p, guide: resto }), g); }, annulla: () => ed.modifica('Guida', (p) => ({ ...p, guide: prima }), g) };
+    return { cursore: asse === 'x' ? 'col-resize' : 'row-resize', muovi: (q, e) => { let pos = asse === 'x' ? q.x : q.y; const meta = (asse === 'x' ? ed.pagina.w : ed.pagina.h) / 2; if (!e.altKey && Math.abs(pos - meta) < 6 / ed.stato.vista.zoom) pos = meta; ed.modifica(t('Guida¦riga'), (p) => ({ ...p, guide: [...resto, { asse, pos: Math.round(pos) }] }), g); },
+      fine: (q) => { const v = asse === 'x' ? q.x : q.y, max = asse === 'x' ? ed.pagina.w : ed.pagina.h; if (v < 0 || v > max) ed.modifica('Togli la guida', (p) => ({ ...p, guide: resto }), g); }, annulla: () => ed.modifica(t('Guida¦riga'), (p) => ({ ...p, guide: prima }), g) };
   }
 
   // ── Punto di fuoco ─────────────────────────────────────────────────────────────────────────────────────

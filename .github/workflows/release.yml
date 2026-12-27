@@ -1,5 +1,6 @@
 # Quando pubblichi una release «vx.y.z»: controlla che il tag sia la versione, rifà le prove, costruisce l'APK,
 # lo allega con il suo SHA-256 e lo annuncia su Discord. Rilanciarlo a mano sostituisce i file.
+# L'annuncio parte anche se l'APK non riesce: il sito è già aggiornato, e nel messaggio finisce solo ciò che c'è davvero.
 name: Release
 
 on:
@@ -16,6 +17,10 @@ on:
         default: false
       annuncia_discord:
         description: Annuncia anche su Discord
+        type: boolean
+        default: false
+      solo_annuncio:
+        description: "Manda solo l'annuncio: niente prove e niente APK"
         type: boolean
         default: false
 
@@ -47,13 +52,15 @@ jobs:
         run: |
           versione="$(node -p "require('./version.json').version")"
           if [ "$TAG" != "v$versione" ]; then echo "::error::Il tag è $TAG ma version.json dice $versione. Cancella la release e il tag, correggi e pubblica di nuovo."; exit 1; fi
-      - run: npm ci --no-audit --no-fund
       - name: Controlli, lint, tipi, unità
-        if: ${{ !inputs.salta_test }}
-        run: npm test
+        if: ${{ !inputs.salta_test && !inputs.solo_annuncio }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
 
   apk:
     needs: controlli
+    if: ${{ !inputs.solo_annuncio }}
     uses: ./.github/workflows/apk.yml
     with:
       ref: ${{ needs.controlli.outputs.tag }}
@@ -77,15 +84,40 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" dist/Life_is_Framed*.apk* --clobber
+
+  annuncio:
+    needs: [controlli, apk, pubblica]
+    if: ${{ !cancelled() && needs.controlli.result == 'success' && (github.event_name == 'release' || inputs.annuncia_discord || inputs.solo_annuncio) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Annuncio su Discord
-        if: github.event_name == 'release' || inputs.annuncia_discord
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          GH_TOKEN: ${{ github.token }}
-          APK: ${{ needs.apk.outputs.file }}
+      # Rilanciando lo stesso lavoro («Re-run») il messaggio non deve arrivare due volte
+      - name: È già stata annunciata?
+        id: gia
+        if: ${{ github.run_attempt > 1 }}
         run: |
-          gh release view "$TAG" --json name,body,url > dist/release.json
-          node scripts/annuncio.mjs dist/release.json
+          for n in $(seq 1 $((GITHUB_RUN_ATTEMPT - 1))); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$n/jobs?per_page=100" --jq '.jobs[].steps[]? | select(.name == "Annuncio su Discord" and .conclusion == "success") | .name' | grep -q .; then
+              echo "si=si" >> "$GITHUB_OUTPUT"; echo "::notice::Già annunciata al tentativo $n. Per rimandarla: Run workflow, con «Manda solo l'annuncio»."; break
+            fi
+          done
+      - name: Com'è fatta la release
+        run: gh release view "$TAG" --json tagName,name,body,url,publishedAt,isPrerelease,assets > release.json
+      - name: Manca il webhook
+        if: ${{ env.DISCORD_WEBHOOK_URL == '' }}
+        run: node scripts/annuncio.mjs release.json
+      - name: Annuncio su Discord
+        if: ${{ env.DISCORD_WEBHOOK_URL != '' && steps.gia.outputs.si != 'si' }}
+        run: node scripts/annuncio.mjs release.json

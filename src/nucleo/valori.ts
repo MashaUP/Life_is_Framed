@@ -2,6 +2,7 @@
 import { glifiPer, SUGGERITE, testoAzione } from '../modelli/azioni.ts';
 import { contornoBase, frecciaBase, glifoBase, temaBase } from '../modelli/temi.ts';
 import { nuovoId, nuovoSeme } from './id.ts';
+import { t as tt } from './lingue.ts';
 import {
   SCHEMA_PROGETTO,
   type Azione, type Base, type CategoriaSoggetto, type Cornice, type DisposizionePrompt, type ElAdesivo, type ElCapitolo, type ElConfronto, type ElDialogo, type ElDisegno, type ElEtichetta,
@@ -111,7 +112,7 @@ export const creaDisegno = (x: Su<ElDisegno> = {}): ElDisegno => ({ ...base('Dis
 export const creaFreccia = (t: Tema, x: Su<ElFreccia> = {}): ElFreccia => ({ ...base('Freccia', 0, 0), tipo: 'freccia', da: { x: -90, y: 40 }, a: { x: 90, y: -30 }, stile: { ...t.freccia, spessore: t.freccia.spessore + 0.5 }, ...x });
 
 export const creaNota = (t: Tema, x: Su<ElNota> = {}): ElNota => ({
-  ...base('Biglietto', 0, 0), tipo: 'nota', carta: 'strappata', colore: '#e8dfd0', testo: 'Ogni scelta lascia un segno.', stile: stileDiario(t, 46), allinea: 'centro', w: 440, h: 170, nastro: false, caselle: false, ...x,
+  ...base(tt('Biglietto¦foglietto'), 0, 0), tipo: 'nota', carta: 'strappata', colore: '#e8dfd0', testo: 'Ogni scelta lascia un segno.', stile: stileDiario(t, 46), allinea: 'centro', w: 440, h: 170, nastro: false, caselle: false, ...x,
 });
 
 export const creaFumetto = (x: Su<ElFumetto> = {}): ElFumetto => ({

@@ -1,43 +1,54 @@
 # Stato delle funzioni
 
-Versione 1.0.0, 25 dicembre 2026. «Completa» vuol dire realizzata e provata nel browser (Chromium), dall'interfaccia. I risultati sono in [TEST_PLAN.md](TEST_PLAN.md).
+Versione 1.3.0, 27 dicembre 2026. «Completa» vuol dire realizzata e provata nel browser (Chromium), dall'interfaccia. I risultati sono in [TEST_PLAN.md](TEST_PLAN.md).
 
 ## Completo
 
 | Area | Funzioni |
 | --- | --- |
-| Foto | JPEG, PNG, WebP, GIF, BMP, SVG e ciò che il browser sa aprire, fino a 200 megapixel. Trascinare, incollare, menu Condividi. Ritaglio, rotazione, raddrizzamento, specchio. L'originale non cambia mai |
+| Foto | JPEG, PNG, WebP, HEIC, GIF, BMP, SVG e ciò che il browser sa aprire, fino a 200 megapixel. Trascinare, incollare, menu Condividi. Ritaglio, rotazione, raddrizzamento, prospettiva, specchio. Ingrandendo si vede l'originale, che non cambia mai |
 | Selezione a mano | Ricerca guidata con «Sì» e «No», pennello, gomma, lazo, lazo magnetico, poligono, punti sul bordo, bacchetta. Allargare, stringere, sfumare, levigare, invertire, aderire al bordo. Più soggetti con maschere indipendenti |
 | Contorni | Segue la sagoma. 10 stili pronti; colore, spessore, opacità, bagliore, sfocatura, distanza, tratteggio, tratto a mano, movimento |
 | Interazioni | Nome e azioni con un tocco, suggerimenti per categoria, tasti di Xbox, PlayStation, Nintendo, tastiera e mouse, cinque lingue, disposizione automatica, più soggetti, descrizione e stato |
 | Editor | Spostare, ridimensionare, ruotare, duplicare, copiare e incollare anche tra scene, raggruppare, bloccare, allineare, distribuire, guide, righelli, agganci, livelli, cronologia con anteprima, copia dello stile, scorciatoie modificabili |
 | Atmosfera | 12 preset, 17 regolazioni, 15 effetti, sfocatura selettiva, bande da cinema |
 | Modalità | In gioco, diario, ibrido |
-| Studio | Esplorazione, dialoghi, scelte, schermata completa, storie a più scene, storyboard e fumetti con ordine, spazio, margine e bordo dei riquadri regolabili insieme, capitoli, confronto tra due foto o tra la foto e la scena finita, riavvolgimento, mirino, etichette in prospettiva, elementi dietro al soggetto, disegni animati |
-| Diario | Cartoline, album, scrapbook, pagine personali, linea del tempo, luoghi con mappa, muri con foto, pagine di diario, ricordi e altri progetti, ricordi di gioco, sfide |
-| Libreria | 314 pezzi, preferiti, recenti, ricerca, raccolte, temi, font, modelli, adesivi, interazioni, dialoghi e composizioni propri, soggetti ritagliati come adesivi |
-| Collezione | Più serie, catalogo iniziale, copie, edizioni, piattaforme, partita, voti, recensioni, campi liberi, filtri, ordinamenti, tre viste, statistiche, file di scambio |
-| Esportazione | PNG anche trasparente, JPEG, PDF, ZIP, foglio unico, vignette, video, misure salvate |
-| Dati | Salvataggio automatico, versioni precedenti, ripresa dopo una chiusura improvvisa, backup, progetti come file, avviso se un progetto è aperto in due schede |
-| Piattaforma | Sito adatto a ogni schermo, installabile, funzionante senza rete, aggiornamento a comando |
+| Assistente | Richieste a parole in cinque lingue, anche più cose insieme, su più soggetti, «accanto a» qualcosa, con errori di battitura e seguiti come «ancora». 56 strumenti, bozza con prima e dopo, tre livelli di autonomia, permessi, cronologia cancellabile, conti, Ctrl+K. Funziona senza motori |
+| Automazioni | Nove occasioni, nove condizioni, otto pronte, frequenza massima. Lavoro su più foto con gruppi, titoli proposti e «Annulla tutto» |
+| Studio | Esplorazione, dialoghi, scelte, schermata completa, storie a più scene, storyboard e fumetti con ordine, spazio, margine e bordo dei riquadri regolabili insieme, capitoli, fine del capitolo, confronto tra due foto o tra la foto e la scena finita, riavvolgimento, mirino, etichette in prospettiva, elementi dietro al soggetto, disegni animati |
+| Montaggio | Scene e suoni su una linea del tempo, voce registrata, volume, entrata e uscita, camera, comparse una alla volta, scelte che portano a un'altra scena |
+| Suoni | Sei musiche, sette ambienti e nove effetti composti dall'app, in più versioni; i propri file; la propria voce |
+| Personaggi | Nome, volto, colore, descrizione. Si scelgono nei dialoghi, si vede dove compaiono, un cambiamento li aggiorna in tutti i progetti |
+| Diario | Cartoline, album, scrapbook, pagine personali, linea del tempo con filtri, luoghi con mappa e visite, muri con foto, ricordi di gioco, sfide, collegamenti tra le cose |
+| Libreria | 409 pezzi, preferiti, recenti, ricerca, raccolte, temi, font, modelli, adesivi e pezzi propri, foto, suoni, moodboard, pacchetti da scambiare, elenco delle esportazioni |
+| Collezione | Più serie, catalogo iniziale, copie, edizioni, piattaforme, partita, voti, recensioni, campi liberi, filtri, ordinamenti, quattro viste con lo scaffale, statistiche, file di scambio, tabelle CSV, dati di un gioco da Wikidata |
+| Esportazione | PNG anche trasparente, JPEG, formati per la stampa, PDF, ZIP, foglio unico, vignette, video MP4 o WebM con audio fatto fotogramma per fotogramma, GIF, fotogrammi, misure salvate |
+| Dati | Salvataggio automatico, «Annulla» anche dopo aver chiuso, versioni precedenti, ripresa dopo una chiusura improvvisa, backup completo o di una parte, controllo dell'archivio, progetti come file, avviso se un progetto è aperto in due schede |
+| Imparare | Dieci lezioni sull'app vera, due righe la prima volta che si apre uno strumento, sei esempi da smontare |
+| Piattaforma | Sito adatto a ogni schermo da 320 pixel alla TV, installabile, funzionante senza rete, aggiornamento a comando |
 | Sostegno | Ko-fi in fondo alla Home, nel piè di pagina e in Impostazioni. Si nasconde, e sparisce da solo se il link non è disponibile |
 
 ## Parziale
 
 | Funzione | Che cosa c'è | Che cosa manca |
 | --- | --- | --- |
-| Selezione automatica | Trova il soggetto principale con una rete neurale sul dispositivo | Riconoscere **che cosa** è il soggetto, separare più soggetti in un colpo |
-| Suggerimenti di testo e azioni | Un elenco scritto a mano, scelto in base alla categoria | Suggerimenti che guardano la foto. L'interfaccia per aggiungere un motore c'è (`src/ai/fornitori.ts`) |
-| Foto HEIC | Si aprono dove il sistema lo permette | Un convertitore interno: peserebbe diversi megabyte |
+| Capire le richieste | Parole chiave in cinque lingue, più richieste in una frase, errori di battitura | Frasi allusive («fammela più mia»): servono un motore, o parole più semplici |
+| Motori di testo | Chrome, Ollama e un server proprio, provati con risposte finte | Una prova con i motori veri |
+| Scena automatica | Riconosce circa 220 cose, ritaglia fino a sei soggetti, scrive nomi e azioni. Se i due modelli non sono d'accordo su un animale scrive «Animale» | Riconoscere ciò che non è nell'elenco: il nome giusto si scrive a mano |
+| Nomi imparati | Un nome corretto torna nelle foto dopo. Su 158 foto di 30 soggetti lo ritrova tre volte su quattro con un esempio solo, e quasi nove su dieci con tre | Distinguere due gatti molto simili |
+| Più computer | Una cartella scelta da chi usa l'app tiene insieme progetti, foto, diario e collezione. Provata con due profili separati del browser, copiando i file dall'uno all'altro | Una prova con Drive e Dropbox veri. Solo Chrome e Edge su computer: telefoni, Firefox e Safari non lo permettono |
 | Persistenza su Android | Archivio della WebView più una seconda copia nei file privati | Conferma su un telefono vero |
+| Voce registrata su Android | Permesso e registrazione ci sono | Una prova su un telefono vero |
+| Video MP4 con audio AAC | Il formato che si apre ovunque. Il file è controllato con fotogrammi finti, e riaprendo quelli veri con audio Opus | Una prova in un browser che comprime in AAC: quello delle prove non lo fa. Dove manca, l'MP4 esce con Opus e si apre nei browser e in VLC |
 
 ## Non realizzato
 
 | Funzione | Perché | Come si potrebbe fare |
 | --- | --- | --- |
-| GIF animate | 256 colori: sfumature e grana verrebbero male, e il file sarebbe pesante. C'è il video | Un codificatore come `gifenc` a partire da `disegnaSequenza` |
-| Sincronizzazione tra dispositivi | Richiederebbe un account e un server, che il progetto esclude | Backup in una cartella già sincronizzata dall'utente |
+| Automazioni con l'app chiusa | Un sito non può lavorare in sottofondo in modo affidabile | Solo con un server, che il progetto esclude |
+| Sincronizzazione con il telefono | Richiederebbe un account e un server | Tra computer c'è la cartella; con il telefono, il backup |
 | Prezzi e copertine da internet | Vorrebbe dire dipendere da servizi esterni e distribuire immagini protette | Le copertine si aggiungono a mano |
+| Canzoni di altri comprese nell'app | Servirebbero licenze | L'app compone le sue, e si importano i propri file |
 
 ## Bloccato dall'ambiente in cui è stata scritta
 
@@ -46,19 +57,18 @@ Versione 1.0.0, 25 dicembre 2026. «Completa» vuol dire realizzata e provata ne
 | Costruire l'APK | Android SDK (piattaforma 36) e librerie di Google: i loro siti non sono raggiungibili da lì | Actions › App Android, oppure `npm run apk` sul proprio computer: [ANDROID.md](ANDROID.md) |
 | Provare su un telefono | Un dispositivo | Elenco di prove in [ANDROID.md](ANDROID.md#che-cosa-va-provato-sul-telefono) |
 | Firefox, Edge, Safari | Quei browser | Actions › Altri browser esegue le prove di editor, diario e collezione su Firefox, Edge e WebKit. Safari su iPhone va provato a mano |
-| I lavori automatici di GitHub | Un repository pubblicato | Al primo caricamento dicono da soli se qualcosa non va |
 
 ## Limiti noti
 
 - Il **browser può cancellare i dati** dei siti se il disco è pieno, e Safari dopo circa una settimana senza visite, se il sito non è installato sulla schermata Home. L'app chiede di conservarli, ma la garanzia vera è il backup.
-- Il **video si registra in tempo reale**: dieci secondi di storia richiedono dieci secondi, con l'app aperta davanti. Il formato (MP4 o WebM) dipende dal browser. Non c'è audio.
-- L'**editor lavora su un'anteprima** di 2048 pixel: ingrandendo molto la foto appare morbida. L'esportazione usa l'originale.
+- Nei **browser senza codificatore** (WebCodecs) il video si registra dal vivo: dieci secondi di storia richiedono dieci secondi, con l'app aperta davanti. Negli altri no. I formati offerti sono solo quelli che il browser sa fare davvero.
+- La **GIF** ha 256 colori: per scene con molte sfumature il video viene meglio e pesa meno.
+- L'**editor lavora su un'anteprima** di 2048 pixel. Ingrandendo, il dettaglio dell'originale arriva mezzo secondo dopo. L'esportazione usa sempre l'originale.
 - La **ricerca guidata fatica** quando soggetto e sfondo hanno gli stessi colori: aiutano «Sì», «No» e il pennello.
-- La **prima selezione automatica** richiede qualche secondo, e circa 19 MB da scaricare.
-- **Annulla e ripeti** valgono finché il progetto è aperto. Dopo, restano le versioni precedenti.
+- La **prima scena automatica** scarica circa 30 MB. Ogni soggetto richiede da uno a due secondi su un computer modesto.
+- **Annulla dopo aver chiuso** vale per gli ultimi 40 passi degli ultimi otto progetti, per un mese, se il progetto non è cambiato altrove. Poi restano le versioni precedenti.
+- La **cartella condivisa** non ha password: chi può aprirla legge foto e testi. Se lo stesso progetto cambia su due computer vince il più recente; l'altro resta tra le versioni precedenti.
+- I **suoni dell'app** sono sintetici: chitarra, carillon e pioggia sono calcolati, non registrati.
+- L'**elenco delle esportazioni** tiene la scheda, non il file.
 - Su **iPhone** non si può scegliere in che cartella salvare: decide Safari.
-- I **testi dell'interfaccia** sono solo in italiano. Le azioni nelle scene sono in cinque lingue.
-
-## Idee per dopo
-
-Non richieste, solo annotate: scatto diretto dalla fotocamera, altre lingue per l'interfaccia, audio nei video, più cataloghi di giochi pronti.
+- Il **report diagnostico**, il CHANGELOG e questi documenti sono solo in italiano.

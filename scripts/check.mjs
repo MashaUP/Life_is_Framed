@@ -1,6 +1,7 @@
 // Controlli del repository: versioni, file di configurazione, segreti, privacy, licenze, progetto Android. Se qualcosa non va, la release si ferma.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
+import { guasti } from './lingue/estrai.mjs';
 
 const RADICE = resolve(import.meta.dirname, '..'), guai = [], legge = (f) => readFileSync(join(RADICE, f), 'utf8'), guaio = (t) => guai.push(t);
 const SALTA = new Set(['node_modules', 'www', 'dist', '.git', 'build', '.gradle', 'capacitor-cordova-android-plugins']), GENERATI = ['android/app/src/main/assets', 'android/app/src/main/res/xml/config.xml', 'android/local.properties'];
@@ -27,6 +28,10 @@ for (const f of file) if (/\.(json|webmanifest)$/.test(f) && !['package.json', '
 if (existsSync(join(RADICE, 'README.md'))) { const n = legge('README.md').split('\n').length; if (n > 220) guaio(`README.md: ${n} righe, il massimo è circa 200`); }
 for (const f of file) if (f.endsWith('.md')) for (const m of legge(f).matchAll(/\]\((?!https?:|#|mailto:)([^)\s#]+)(?:#[^)]*)?\)/g)) if (!existsSync(join(RADICE, f, '..', decodeURIComponent(m[1])))) guaio(`${f}: il collegamento a «${m[1]}» non porta da nessuna parte`);
 
+// ── Lingue: ogni testo dell'interfaccia ha le sue quattro traduzioni ──
+for (const g of guasti()) guaio(`Dizionari, ${g}`);
+for (const [l, n] of Object.entries(versione.translations ?? {})) if (!Array.isArray(n) || n.length !== versione.notes?.length) guaio(`version.json: le novità in «${l}» non sono tante quante in italiano`);
+
 // ── Segreti ──
 const SEGRETI = [[/-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/, 'chiave privata'], [/\bgh[pousr]_[A-Za-z0-9]{30,}/, 'token di GitHub'], [/\bgithub_pat_[A-Za-z0-9_]{30,}/, 'token di GitHub'], [/\bAIza[0-9A-Za-z_-]{30,}/, 'chiave di Google'], [/discord(?:app)?\.com\/api\/webhooks\/\d{10,}\/[\w-]{20,}/, 'webhook di Discord'], [/\bAKIA[0-9A-Z]{16}\b/, 'chiave AWS'], [/\bxox[abprs]-[\w-]{10,}/, 'token di Slack'], [/\bnpm_[A-Za-z0-9]{30,}/, 'token di npm']];
 for (const f of file) {
@@ -35,18 +40,20 @@ for (const f of file) {
   const t = legge(f); for (const [r, nome] of SEGRETI) if (r.test(t)) guaio(`${f}: sembra esserci un segreto (${nome})`);
 }
 
-// ── Privacy: l'app parla solo con sé stessa e con i due file pubblici su GitHub ──
+// ── Privacy: l'app parla solo con sé stessa, con i due file pubblici su GitHub, con Wikidata quando si preme «Cerca» e con i due motori di testo che si accendono a mano ──
 const regole = legge('vite.config.ts').match(/connect-src ([^"]+)"/)?.[1] ?? '';
-if (regole.trim() !== "'self' blob: data: https://raw.githubusercontent.com") guaio(`vite.config.ts: connect-src è cambiato («${regole}»). Se l'app deve parlare con un altro sito va scritto in SECURITY.md e deciso insieme.`);
+if (regole.trim() !== "'self' blob: data: https://raw.githubusercontent.com https://www.wikidata.org http://localhost:11434 http://127.0.0.1:11434 https://*.workers.dev") guaio(`vite.config.ts: connect-src è cambiato («${regole}»). Se l'app deve parlare con un altro sito va scritto in SECURITY.md e deciso insieme.`);
 const NOTI = /^https?:\/\/(?:ns\.adobe\.com|raw\.githubusercontent\.com|github\.com|(?:www\.)?ko-fi\.com|discord\.gg|discord\.com|www\.w3\.org|mashaup\.github\.io|localhost|127\.0\.0\.1)(?:[/:"'`$]|$)/;
-for (const f of file) if (/^(src|index\.html)/.test(f)) { const t = legge(f); for (const m of t.matchAll(/https?:\/\/[^\s"'`<>)\\]+/g)) if (!NOTI.test(m[0]) && !/^\s*(\/\/|\*)/.test(t.slice(t.lastIndexOf('\n', m.index) + 1, m.index + 1))) guaio(`${f}: indirizzo esterno non previsto ${m[0]}`); if (/dangerouslySetInnerHTML|\.innerHTML\s*=|\beval\(|new Function\(/.test(t)) guaio(`${f}: HTML o codice costruito da testo`); }
+// Gli esempi scritti nei campi vuoti hanno i puntini; l'indirizzo di una moodboard lo scrive chi usa l'app, e si apre solo con un clic
+const ESEMPI = /^https?:\/\/(?:[^/]*…|\$\{s\.trim\()/, SOLO_QUI = { 'src/servizi/enciclopedia.ts': /^https:\/\/www\.wikidata\.org\// };
+for (const f of file) if (/^(src|index\.html)/.test(f)) { const t = legge(f); for (const m of t.matchAll(/https?:\/\/[^\s"'`<>)\\]+/g)) if (!NOTI.test(m[0]) && !ESEMPI.test(m[0]) && !SOLO_QUI[f]?.test(m[0]) && !/^\s*(\/\/|\*)/.test(t.slice(t.lastIndexOf('\n', m.index) + 1, m.index + 1))) guaio(`${f}: indirizzo esterno non previsto ${m[0]}`); if (/dangerouslySetInnerHTML|\.innerHTML\s*=|\beval\(|new Function\(/.test(t)) guaio(`${f}: HTML o codice costruito da testo`); }
 
 // ── Licenze: ogni file di altri ha un nome e una provenienza ──
 const provenienza = existsSync(join(RADICE, 'docs/LICENZE.md')) ? legge('docs/LICENZE.md') : '', font = existsSync(join(RADICE, 'public/font/LICENZE.txt')) ? legge('public/font/LICENZE.txt') : '';
 for (const f of file) { if (/^public\/font\/.+\.woff2$/.test(f) && !font.includes(basename(f))) guaio(`${f}: manca in public/font/LICENZE.txt`); if (/^public\/(demo|ai)\//.test(f) && !provenienza.includes(basename(f).replace(/^(maschera-)[osv]-.*/, '$1'))) guaio(`${f}: manca in docs/LICENZE.md da dove viene`); }
 
 // ── Android ──
-const manifesto = legge('android/app/src/main/AndroidManifest.xml'), PERMESSI = ['INTERNET', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'];
+const manifesto = legge('android/app/src/main/AndroidManifest.xml'), PERMESSI = ['INTERNET', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'];
 if (!manifesto.includes('android:allowBackup="false"')) guaio('AndroidManifest.xml: allowBackup deve restare false, altrimenti Android copia foto e diario nel cloud');
 for (const m of manifesto.matchAll(/uses-permission android:name="android\.permission\.(\w+)"/g)) if (!PERMESSI.includes(m[1])) guaio(`AndroidManifest.xml: permesso nuovo ${m[1]}. Va spiegato nel CHANGELOG e aggiunto qui.`);
 if (/storePassword\s+['"]/.test(legge('android/app/build.gradle'))) guaio('android/app/build.gradle: c’è una password scritta nel file');

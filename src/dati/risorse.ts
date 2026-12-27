@@ -2,8 +2,9 @@
 // l'editor lavora su una copia ridotta e l'esportazione torna all'originale.
 import { comprimi, espandi, misuraMaschera, type Maschera } from '../maschere/maschera.ts';
 import type { Pixel } from '../maschere/guidata.ts';
-import { integrita, togliPosizione } from '../immagini/controllo.ts';
-import { dataScatto } from '../immagini/exif.ts';
+import { blocchiExif, integrita, togliPosizione } from '../immagini/controllo.ts';
+import { dataDa, dataScatto } from '../immagini/exif.ts';
+import { daHeic, eHeic } from '../immagini/heic.ts';
 import { nuovoId } from '../nucleo/id.ts';
 import type { Id, Risorsa, TipoRisorsa } from '../nucleo/tipi.ts';
 import { creaTela, type Fornitore, type Immagine, type Tela } from '../disegno/tela.ts';
@@ -16,10 +17,17 @@ const LATO_MINI = 480;
 
 export class ErroreImmagine extends Error {}
 
+const prestate = new Map<Id, Risorsa>();
+/** Immagini di un pacchetto che si guarda prima di importarlo: si leggono da qui, senza scrivere niente nell'archivio. Restituisce come smettere. */
+export function presta(l: readonly Risorsa[]): () => void {
+  for (const r of l) { prestate.set(r.id, r); mancanti.delete(r.id); }
+  return () => { for (const r of l) if (prestate.delete(r.id)) void prendi('risorse', r.id).then((x) => { if (!x) dimentica(r.id); }).catch(() => {}); };
+}
+
 /** Le immagini d'esempio viaggiano con l'app: si citano come «demo:nome» e non occupano posto nell'archivio. */
 async function leggi(id: Id): Promise<Risorsa | undefined> {
   const d = /^demo:([a-z0-9-]+)$/.exec(id)?.[1];
-  if (!d) return prendi('risorse', id);
+  if (!d) return (await prendi('risorse', id)) ?? prestate.get(id);
   const m = d.startsWith('maschera'), r = await fetch(new URL(`demo/${d}.${m ? 'lfm' : 'jpg'}`, document.baseURI));
   if (!r.ok) return undefined;
   const blob = await r.blob();
@@ -35,7 +43,7 @@ export async function apriImmagine(b: Blob): Promise<ImageBitmap | HTMLImageElem
     i.decoding = 'async'; i.src = url;
     await i.decode();
     return i;
-  } catch { throw new ErroreImmagine('Questo file non è un’immagine leggibile. Usa JPEG, PNG o WebP; le foto HEIC dell’iPhone vanno prima convertite.'); } finally { setTimeout(() => URL.revokeObjectURL(url), 4000); }
+  } catch { throw new ErroreImmagine('Questo file non è un’immagine leggibile. Usa JPEG, PNG, WebP o HEIC.'); } finally { setTimeout(() => URL.revokeObjectURL(url), 4000); }
 }
 
 export function riduciTela(img: Immagine, lato: number): Tela {
@@ -51,16 +59,20 @@ export function riduciTela(img: Immagine, lato: number): Tela {
 
 export const inBlob = (t: Tela, tipo = 'image/jpeg', q = 0.86): Promise<Blob> => new Promise((si, no) => { t.toBlob((b) => (b ? si(b) : no(new ErroreImmagine('Memoria insufficiente per creare l’immagine.'))), tipo, q); });
 
+/** Vero per la famiglia di file a cui appartengono HEIC e AVIF. */
+const testaFtyp = (b: Uint8Array): boolean => b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70;
+
 export interface Importata { risorsa: Risorsa; w: number; h: number; /** Vero se il file finisce prima del previsto: una parte della foto può mancare. */ incompleta: boolean }
 
 /** Importa un'immagine scelta dall'utente. Controlla che si apra davvero, conserva l'originale e prepara la copia piccola. */
 export async function importaImmagine(file: Blob, nome: string, tipo: TipoRisorsa = 'foto'): Promise<Importata> {
   if (!file.size) throw new ErroreImmagine('Il file è vuoto.');
   if (file.size > 150 * 1024 * 1024) throw new ErroreImmagine('Il file supera i 150 MB.');
-  const byte = new Uint8Array(await file.arrayBuffer()), stato = integrita(byte);
+  const byte = new Uint8Array(await file.arrayBuffer()), stato = integrita(byte), heic = eHeic(byte), scattoFuori = testaFtyp(byte) ? dataDa(byte, blocchiExif(byte)) : '';
   if (stato === 'rotta') throw new ErroreImmagine('Il file è rovinato: dentro non c’è nessuna immagine.');
   // La posizione scritta dal telefono si toglie subito: così non può finire per sbaglio in un backup o in un progetto condiviso.
-  if (togliPosizione(byte)) file = new Blob([byte], { type: file.type });
+  if (heic) file = await daHeic(byte).catch((e: unknown) => { const m = (e as Error).message; throw new ErroreImmagine(m === 'rete' ? 'Per aprire le foto HEIC serve un lettore da 1,5 MB che si scarica una volta sola: controlla la connessione e riprova.' : m === 'memoria' ? 'Questa foto HEIC è troppo grande per la memoria di questo dispositivo.' : 'Questa foto HEIC non si apre: potrebbe essere rovinata.'); });
+  else if (togliPosizione(byte)) file = new Blob([byte], { type: file.type });
   const img = await apriImmagine(file);
   let w = img.width, h = img.height, blob: Blob = file;
   if (/svg/.test(file.type)) { // i disegni SVG si trasformano in PNG: niente script e misure certe
@@ -71,7 +83,7 @@ export async function importaImmagine(file: Blob, nome: string, tipo: TipoRisors
   if (w * h > 200e6) throw new ErroreImmagine(`L’immagine è troppo grande (${Math.round((w * h) / 1e6)} megapixel): riducila sotto i 200.`);
   const ante = riduciTela(img, LATO_ANTEPRIMA), conAlfa = blob.type === 'image/png' || blob.type === 'image/webp';
   const mini = Math.max(w, h) > LATO_MINI ? await inBlob(riduciTela(ante, LATO_MINI), conAlfa ? 'image/png' : 'image/jpeg', 0.8) : undefined; // se è già piccola basta l'originale
-  const scatto = file.type === 'image/jpeg' || file.type === 'image/jpg' ? dataScatto(byte) : '';
+  const scatto = scattoFuori || (file.type === 'image/jpeg' || file.type === 'image/jpg' ? dataScatto(byte) : '');
   const risorsa: Risorsa = { id: nuovoId(tipo), tipo, nome: nome.replace(/\.[a-z0-9]{2,5}$/i, '').slice(0, 120), mime: blob.type || 'image/png', w, h, byte: blob.size, creato: Date.now(), scatto, blob, ...(mini ? { mini } : {}) };
   await metti('risorse', risorsa);
   if ('close' in img) img.close();
@@ -117,6 +129,27 @@ function chiedi<T>(m: Map<Id, T>, id: Id | null): T | null {
 }
 
 export const perEditor: Fornitore = { immagine: (id) => chiedi(anteprime, id), maschera: (id) => chiedi(maschere, id) };
+// Guardando da vicino la copia da 2048 pixel non basta: si aprono gli originali, solo quelli che si vedono e solo finché ci stanno.
+const vicine = new Map<Id, { img: Immagine; usata: number }>(), apro = new Set<Id>(), lasciate = new Set<Id>(), TETTO_VICINE = pocaMemoria ? 16e6 : 64e6; let giro = 0;
+const chiudiImmagine = (i: Immagine): void => { if ('close' in i) i.close(); };
+/** Da chiamare prima di ogni disegno da vicino: chi non è servito nell'ultimo può lasciare il posto. */
+export const guardaVicino = (): void => { giro++; };
+export const lasciaVicine = (): void => { for (const x of vicine.values()) chiudiImmagine(x.img); vicine.clear(); lasciate.clear(); };
+async function apriVicina(id: Id): Promise<void> {
+  apro.add(id);
+  try {
+    const r = await leggi(id), punti = (r?.w ?? 0) * (r?.h ?? 0); if (!r || !punti || punti > TETTO_VICINE) { lasciate.add(id); return; }
+    let presi = [...vicine.values()].reduce((s, x) => s + x.img.width * x.img.height, 0);
+    for (const [k, x] of [...vicine].sort((a, b) => a[1].usata - b[1].usata)) { if (presi + punti <= TETTO_VICINE) break; if (x.usata >= giro) continue; vicine.delete(k); presi -= x.img.width * x.img.height; chiudiImmagine(x.img); }
+    if (presi + punti > TETTO_VICINE) { lasciate.add(id); return; } // non ci sta insieme alle altre che si vedono: per lei resta la copia
+    vicine.set(id, { img: await apriImmagine(r.blob), usata: giro }); annuncia();
+  } catch { lasciate.add(id); } finally { apro.delete(id); }
+}
+/** Come «perEditor», ma con le foto originali appena sono pronte. */
+export const perVicino: Fornitore = {
+  immagine: (id) => { const v = id ? vicine.get(id) : undefined; if (v) { v.usata = giro; return v.img; } const p = perEditor.immagine(id); if (id && p && Math.max(p.width, p.height) >= LATO_ANTEPRIMA && !apro.has(id) && !lasciate.has(id)) void apriVicina(id); return p; },
+  maschera: (id) => chiedi(maschere, id),
+};
 /** Vero se una risorsa citata da un progetto non c'è più nell'archivio. */
 export const eMancante = (id: Id | null): boolean => !!id && mancanti.has(id);
 

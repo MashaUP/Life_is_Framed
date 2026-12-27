@@ -1,8 +1,8 @@
 // Fotografie dentro la pagina: ritaglio, rotazione, regolazioni, cornici.
 import { sfocaCampo, type Maschera } from '../maschere/maschera.ts';
-import { mappaFuoco, regola } from '../immagini/regola.ts';
+import { mappaFuoco, regola, type Parte } from '../immagini/regola.ts';
 import { conAlfa } from '../nucleo/colore.ts';
-import { per, scala, sposta, type Matrice } from '../nucleo/matrice.ts';
+import { applica, inversa, per, ruota, scala, sposta, type Matrice } from '../nucleo/matrice.ts';
 import { casuale } from '../nucleo/rumore.ts';
 import { pennellataPiena, strappo } from '../nucleo/tratto.ts';
 import type { ElFoto, ElSoggetto, Rett, StileTesto } from '../nucleo/tipi.ts';
@@ -40,7 +40,7 @@ export function disegnaRitaglio(g: Pennello, img: Immagine, f: ElFoto): void {
 }
 
 const pronte = new Memoria<Tela>(26_000_000, (t) => { t.width = 0; });
-export const liberaFoto = (): void => pronte.svuota();
+export const liberaFoto = (): void => { pronte.svuota(); pezzi.svuota(); };
 
 /** Maschera come immagine bianca trasparente, per ritagliare e coprire. */
 const sagome = new Memoria<Tela>(12_000_000, (t) => { t.width = 0; });
@@ -54,20 +54,20 @@ export function sagoma(id: string, m: Maschera): Tela {
 }
 
 /** Dove la foto è a fuoco: 1 nitida, 0 sfocata, alle misure date. */
-function fuoco(c: Contesto, f: ElFoto, w: number, h: number): Float32Array | null {
+function fuoco(c: Contesto, f: ElFoto, w: number, h: number, parte: Parte = { x: 0, y: 0, w, h }): Float32Array | null {
   const r = f.regolazioni;
   if (r.sfocatura <= 0) return null;
-  if (r.sfocaturaModo !== 'soggetti') return mappaFuoco(w, h, r);
+  if (r.sfocaturaModo !== 'soggetti') return mappaFuoco(w, h, r, parte);
   const scelti = c.pagina.elementi.filter((e): e is ElSoggetto => e.tipo === 'soggetto' && e.foto === f.id && !!e.maschera && (!r.fuocoSoggetti.length || r.fuocoSoggetti.includes(e.id)));
-  if (!scelti.length) return mappaFuoco(w, h, { ...r, sfocaturaModo: 'radiale' });
+  if (!scelti.length) return mappaFuoco(w, h, { ...r, sfocaturaModo: 'radiale' }, parte);
   const { tela, g } = creaTela(w, h);
-  g.setTransform(w / f.w, 0, 0, h / f.h, w / 2, h / 2);
+  g.setTransform(parte.w / f.w, 0, 0, parte.h / f.h, parte.w / 2 - parte.x, parte.h / 2 - parte.y);
   for (const s of scelti) { const m = c.risorse.maschera(s.maschera); if (m) disegnaRitaglio(g, sagoma(s.maschera!, m), f); }
   g.setTransform(1, 0, 0, 1, 0, 0);
   const d = g.getImageData(0, 0, w, h).data, q = new Float32Array(w * h);
   for (let i = 0; i < q.length; i++) q[i] = d[i * 4 + 3]! / 255;
   tela.width = 0;
-  return sfocaCampo(q, w, h, Math.max(1, Math.round((w / f.w) * 1.6)));
+  return sfocaCampo(q, w, h, Math.max(1, Math.round((parte.w / f.w) * 1.6)));
 }
 
 /** Gradini di risoluzione dell'editor: zoomando non si rifanno i conti a ogni passo. */
@@ -94,6 +94,29 @@ export function fotoPronta(c: Contesto, f: ElFoto, img: Immagine): Tela {
     }
     return tela;
   }, pesoTela);
+}
+
+/** I pezzi di foto visti da vicino stanno per conto loro: spostandosi se ne fanno tanti, e non devono cacciare le foto intere. */
+const pezzi = new Memoria<Tela>(9_000_000, (t) => { t.width = 0; });
+interface Pezzo { tela: Tela; /** Dove va, nelle misure dell'elemento. */ x: number; y: number; w: number; h: number }
+/**
+ * Il pezzo di foto che si vede ingrandendo, con tutti i pixel che la foto ha lì. «fuori» = non se ne vede niente; null = la copia intera basta.
+ * Le regolazioni che guardano intorno (sfocature, bagliori, pennellate) vogliono un po' di foto in più tutt'attorno: si calcola e poi si taglia.
+ */
+function pezzoVisto(c: Contesto, f: ElFoto): { x: number; y: number; w: number; h: number } | 'fuori' {
+  const v = c.finestra!, m = inversa(per(sposta(f.x, f.y), per(ruota(f.rot), scala(f.scala)))), q = ([[0, 0], [1, 0], [1, 1], [0, 1]] as const).map(([a, b]) => applica(m, { x: v.x + a * v.w, y: v.y + b * v.h })), xs = q.map((p) => p.x), ys = q.map((p) => p.y);
+  const x0 = Math.max(-f.w / 2, Math.min(...xs)), y0 = Math.max(-f.h / 2, Math.min(...ys)), x1 = Math.min(f.w / 2, Math.max(...xs)), y1 = Math.min(f.h / 2, Math.max(...ys)); return x1 - x0 < 0.5 || y1 - y0 < 0.5 ? 'fuori' : { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+function pezzoPronto(c: Contesto, f: ElFoto, img: Immagine, z: { x: number; y: number; w: number; h: number }): Pezzo {
+  const r = f.regolazioni, liscia = senzaRegolazioni(r), densita = ((f.giri % 2 ? img.height : img.width) * f.ritaglio.w) / f.w, aria = liscia ? 1 : 12 + (r.sfocatura > 0 ? 30 : 0) + (r.bloom > 0 ? 36 : r.morbido > 0 ? 16 : 0);
+  const s = Math.min(f.scala * c.k, densita, Math.sqrt(5e6 / ((z.w + 2 * aria) * (z.h + 2 * aria)))), W = Math.round(f.w * s), H = Math.round(f.h * s), X = Math.max(0, Math.floor((z.x - aria + f.w / 2) * s)), Y = Math.max(0, Math.floor((z.y - aria + f.h / 2) * s)), w = Math.max(1, Math.min(W, Math.ceil((z.x + z.w + aria + f.w / 2) * s)) - X), h = Math.max(1, Math.min(H, Math.ceil((z.y + z.h + aria + f.h / 2) * s)) - Y);
+  const parte: Parte = { x: X, y: Y, w: W, h: H }, chi = r.sfocatura > 0 && r.sfocaturaModo === 'soggetti' ? c.pagina.elementi.flatMap((e) => (e.tipo === 'soggetto' && e.foto === f.id ? [e.id + (e.maschera ?? '')] : [])).join() : '';
+  const tela = pezzi.prendi(JSON.stringify([f.risorsa, img.width, parte, w, h, f.ritaglio, f.giri, f.specchio, r, chi, r.grana ? f.seme : 0]), () => {
+    const { tela: t, g } = creaTela(w, h); g.setTransform(W / f.w, 0, 0, H / f.h, W / 2 - X, H / 2 - Y); disegnaRitaglio(g, img, f);
+    if (!liscia) { g.setTransform(1, 0, 0, 1, 0, 0); const d = g.getImageData(0, 0, w, h); regola({ w, h, dati: d.data }, r, { scala: W / f.w, fuoco: fuoco(c, f, w, h, parte), seme: f.seme % 97, parte }); g.putImageData(d, 0, 0); }
+    return t;
+  }, pesoTela);
+  return { tela, x: (X / W - 0.5) * f.w, y: (Y / H - 0.5) * f.h, w: (w / W) * f.w, h: (h / H) * f.h };
 }
 
 /** Spazio occupato dalla cornice intorno alla foto: sinistra, sopra, destra, sotto. */
@@ -126,7 +149,7 @@ function pannello(f: ElFoto): Path2D {
 const nero = '#10131f';
 
 export function disegnaFoto(c: Contesto, f: ElFoto): void {
-  const { g } = c, co = f.cornice, r = ingombroFoto(f), img = c.risorse.immagine(f.risorsa), om = co.ombra / 100;
+  const { g } = c, co = f.cornice, r = ingombroFoto(f), z = c.finestra ? pezzoVisto(c, f) : null, img = z === 'fuori' ? null : c.risorse.immagine(f.risorsa), om = co.ombra / 100;
   const cx = r.x + r.w / 2, retta = new Path2D(); retta.rect(-f.w / 2, -f.h / 2, f.w, f.h);
   let ritaglio: Path2D = retta;
   g.save();
@@ -156,8 +179,8 @@ export function disegnaFoto(c: Contesto, f: ElFoto): void {
   g.save(); g.clip(ritaglio);
   if (img) {
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(fotoPronta(c, f, img), -f.w / 2, -f.h / 2, f.w, f.h);
-  } else if (!c.finale || !f.risorsa) segnaposto(c, f);
+    if (z && z !== 'fuori') { const q = pezzoPronto(c, f, img, z); g.drawImage(q.tela, q.x, q.y, q.w, q.h); } else g.drawImage(fotoPronta(c, f, img), -f.w / 2, -f.h / 2, f.w, f.h);
+  } else if (z !== 'fuori' && (!c.finale || !f.risorsa)) segnaposto(c, f);
   g.restore();
 
   // Sopra la foto

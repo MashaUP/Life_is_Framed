@@ -3,8 +3,10 @@ import type { ReactElement } from 'react';
 import { BoxSelect, Brush, Cpu, Eraser, Lasso, Magnet, Pentagon, Plus, Spline, WandSparkles } from 'lucide-react';
 import { fornitori } from '../../ai/fornitori.ts';
 import { azioniDi, nomeDi, soggetti } from '../../modelli/operazioni.ts';
-import { Cursore, Levetta, peso, Scelte } from '../comuni.tsx';
-import { cambiaPreferenze, usePreferenze, useTelefono } from '../usa.ts';
+import { Cursore, Levetta, Scelte } from '../comuni.tsx';
+import { useTelefono } from '../usa.ts';
+import { Automatica } from './Automatica.tsx';
+import { permessoAi } from '../occhi.ts';
 import { Sezione } from './controlli.tsx';
 import type { Rifinitura } from './selettore.ts';
 import { DI_MASCHERA, useEditore, usePagina, useStato, type Stato, type Strumento } from './stato.ts';
@@ -44,11 +46,12 @@ export function OpzioniStrumento(): ReactElement | null {
 }
 
 export function PanSelezione(): ReactElement {
-  const ed = useEditore(), p = usePagina(), s = useStato((x) => x.strumento), m = useStato((x) => x.maschera), occupato = useStato((x) => x.occupato), pref = usePreferenze(), attivo = ed.soggettoAttivo, st = NOMI_STRUMENTI.get(s); useStato((x) => x.scelti);
+  const ed = useEditore(), p = usePagina(), s = useStato((x) => x.strumento), m = useStato((x) => x.maschera), occupato = useStato((x) => x.occupato), attivo = ed.soggettoAttivo, st = NOMI_STRUMENTI.get(s); useStato((x) => x.scelti);
   const rif = (quale: Rifinitura, nome: string, forza = 1): ReactElement => <button type="button" className="gettone" disabled={!attivo?.maschera || !!occupato} onClick={() => { if (!DI_MASCHERA.has(ed.stato.strumento)) ed.usa('pennello'); void ed.tavolo?.selettore.rifinisci(quale, forza); }}>{nome}</button>, ai = fornitori()[0];
   const telefono = useTelefono(), pronto = telefono && attivo?.maschera && !azioniDi(p, attivo) && !nomeDi(p, attivo); // sul computer lo stesso invito è già a destra, tra le proprietà
   return (
     <div className="colonna">
+      <Automatica />
       <SoggettiDaScegliere />
       <div className="strumenti" role="group" aria-label="Strumenti di selezione">{STRUMENTI.map((x) => <button key={x.v} type="button" aria-pressed={s === x.v} title={x.aiuto} onClick={() => ed.usa(s === x.v ? 'seleziona' : x.v)}>{x.icona}<span>{x.nome}</span></button>)}</div>
       <p className="tenue aiuto">{st ? st.aiuto : 'Scegli uno strumento e indica il soggetto nella foto.'}</p>
@@ -59,9 +62,9 @@ export function PanSelezione(): ReactElement {
         <Scelte etichetta="Come si vede la selezione" valore={m.vista} cambia={(vista) => ed.imposta({ maschera: { ...m, vista } })} voci={[{ v: 'velo', nome: 'Velo' }, { v: 'nero', nome: 'Su nero' }, { v: 'nessuna', nome: 'Nascosta' }]} />
         {attivo && <button type="button" className="p piccolo" onClick={() => ed.duplica()}>Duplica soggetto e selezione</button>}
       </Sezione>
-      <Sezione titolo="Selezione automatica" chiusa={!pref.ai}>
-        <Levetta nome="Usa il riconoscimento automatico" spiega={ai ? `${ai.descrizione} La prima volta prepara ${peso(ai.scarica)} di dati, presi dall’app stessa.` : ''} attiva={pref.ai} cambia={(v) => cambiaPreferenze({ ai: v })} />
-        {pref.ai && ai && <button type="button" className="p" disabled={!!occupato || !ed.fotoAttiva} onClick={() => { if (!DI_MASCHERA.has(ed.stato.strumento)) ed.usa('pennello'); void ed.tavolo?.selettore.automatica(ai); }}><Cpu size={17} />{attivo?.riquadro ? `Rifai «${attivo.nome}»` : 'Trova il soggetto'}</button>}
+      <Sezione titolo="Solo il ritaglio" chiusa>
+        <p className="tenue aiuto">Trova da solo il bordo del soggetto, senza scrivere nomi e azioni.</p>
+        {ai && <button type="button" className="p" disabled={!!occupato || !ed.fotoAttiva} onClick={() => void (async () => { if (!(await permessoAi())) return; if (!DI_MASCHERA.has(ed.stato.strumento)) ed.usa('pennello'); void ed.tavolo?.selettore.automatica(ai); })()}><Cpu size={17} />{attivo?.riquadro ? `Rifai «${attivo.nome}»` : 'Trova il soggetto'}</button>}
       </Sezione>
     </div>
   );

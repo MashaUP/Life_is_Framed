@@ -2,7 +2,7 @@
 
 È la stessa app del sito, dentro un involucro Android fatto con Capacitor. I file sono già nell'APK: funziona senza rete dal primo avvio.
 
-**Stato alla 1.0.0.** Il progetto Android è completo, ma l'APK non è ancora stato costruito né provato su un telefono: dove è stata scritta l'app non si possono scaricare l'Android SDK e le librerie di Google. Lo costruisce GitHub in pochi minuti, senza installare niente. Che cosa è già stato controllato: [in fondo](#che-cosa-è-già-controllato).
+**Stato.** L'APK si costruisce su GitHub in pochi minuti, senza installare niente: la prima costruzione, con la 1.0.0 del 27 dicembre 2026, è riuscita. Su un telefono vero non è ancora stato provato. Che cosa è già stato controllato: [in fondo](#che-cosa-è-già-controllato).
 
 ## Ottenere l'APK da GitHub
 
@@ -100,8 +100,9 @@ Il numero interno (`versionCode`) nasce da `version.json`: `1.2.3` diventa `1002
 | Condividere | Pannello di Android |
 | Ricevere foto | Dalla galleria: Condividi › Life is Framed, una o più foto |
 | Tasto indietro | Chiude pannelli e finestre, poi torna alla Home, poi esce |
-| Selezione automatica | Il modulo è già dentro l'APK |
-| Rete | Solo per versione e link |
+| Riconoscimento automatico | Le reti sono già dentro l'APK |
+| Voce | «Registra» nel Montaggio e nella Libreria. Android chiede il permesso la prima volta |
+| Rete | Versione e link, e Wikidata se cerchi i dati di un gioco |
 | Dati | Oltre all'archivio, una [seconda copia](DATI.md#seconda-copia-su-android) nei file privati dell'app |
 
 Se il sistema non lascia scrivere in Immagini, l'app prova in Documenti; se non può nemmeno lì, apre il pannello di condivisione. Un file esistente non viene mai sovrascritto.
@@ -112,7 +113,7 @@ Se il sistema non lascia scrivere in Immagini, l'app prova in Documenti; se non 
 | --- | --- |
 | `capacitor.config.json` | Nome, identificativo `io.github.mashaup.lifeisframed`, cartella del sito |
 | `android/app/build.gradle` | Versione da `version.json`, firma dai segreti |
-| `android/app/src/main/AndroidManifest.xml` | Permessi, menu Condividi, copie nel cloud spente |
+| `android/app/src/main/AndroidManifest.xml` | Permessi (rete, microfono, file fino ad Android 10), menu Condividi, copie nel cloud spente |
 | `…/CondivisePlugin.java` | Riceve le foto dal menu Condividi e le consegna alla pagina |
 | `src/servizi/nativo.ts`, `salva.ts`, `seconda-copia.ts` | La parte dell'app che parla con Android |
 | `scripts/apk.mjs`, `.github/workflows/apk.yml` | Costruzione |
@@ -140,5 +141,8 @@ In quest'ordine, perché le prime cose reggono le altre:
 6. Chiudi l'app a metà lavoro e riaprila. In Impostazioni › Dati e backup la seconda copia risulta aggiornata?
 7. Backup, disinstallazione, installazione, ripristino.
 8. Installa sopra una versione firmata più nuova: i dati ci sono ancora?
+9. Una storia con un suono dell'app e la tua voce registrata: guarda l'anteprima, poi esporta video e GIF. Android chiede il microfono? Si aprono dalla galleria, e il video si sente?
+10. Scrivi all'assistente «aggiungi grana» e applica la bozza.
+11. Se hai una foto HEIC, importala.
 
 Se qualcosa non va, il report di Impostazioni › Informazioni dice versione, WebView ed errori.

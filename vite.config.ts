@@ -3,13 +3,17 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type CSSOptions, type Plugin } from 'vite';
+import { lingue } from './scripts/lingue/testi.mjs';
+
 
 const versione = (JSON.parse(readFileSync(new URL('./version.json', import.meta.url), 'utf8')) as { version: string }).version;
 const FUORI = 'www';
 type Innesto = Extract<NonNullable<Exclude<NonNullable<CSSOptions['postcss']>, string>['plugins']>[number], { postcssPlugin: string }>;
 
-// La pagina può parlare solo con sé stessa e con il file pubblico delle versioni su GitHub: le foto non hanno modo di uscire dal dispositivo.
-const REGOLE = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:", "media-src 'self' blob:", "font-src 'self' blob: data:", "connect-src 'self' blob: data: https://raw.githubusercontent.com", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'"].join('; ');
+// La pagina può parlare con sé stessa, con il file pubblico delle versioni su GitHub e con i due motori facoltativi dell'assistente:
+// Ollama su questo computer e un proprio server su workers.dev. A loro va solo testo (src/ai/motori.ts). Wikidata riceve il titolo di un gioco, quando si preme «Cerca online».
+// Nessuna parte dell'app manda foto.
+const REGOLE = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' blob: data:", "media-src 'self' blob:", "font-src 'self' blob: data:", "connect-src 'self' blob: data: https://raw.githubusercontent.com https://www.wikidata.org http://localhost:11434 http://127.0.0.1:11434 https://*.workers.dev", "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'"].join('; ');
 
 const tutti = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? tutti(p) : [p]; });
 
@@ -40,10 +44,22 @@ const passaggio: Innesto = {
   },
 };
 
+/**
+ * Testi, comandi e spazi crescono insieme sugli schermi grandi: quanto, lo dice il corpo di partenza su «html» in base.css.
+ * Negli stili si scrivono i pixel dello schermo normale e qui diventano rem. Restano in pixel i filetti fino a 2 e i punti di svolta (@media).
+ */
+const misure: Innesto = {
+  postcssPlugin: 'misure',
+  Declaration(d) {
+    const v = d.value.split(/(url\([^)]*\))/).map((t, i) => (i % 2 ? t : t.replace(/(?<![\w.])(-?\d*\.?\d+)px\b/g, (u, n: string) => (Math.abs(Number(n)) <= 2 ? u : `${Number((Number(n) / 16).toFixed(4))}rem`)))).join('');
+    if (v !== d.value) d.value = v;
+  },
+};
+
 export default defineConfig({
-  css: { postcss: { plugins: [passaggio] } },
+  css: { postcss: { plugins: [passaggio, misure] } },
   base: './',
-  plugins: [react(), senzaRete()],
+  plugins: [lingue(() => new Set(Object.keys(JSON.parse(readFileSync('src/lingue/en.json', 'utf8')) as Record<string, string>))), react(), senzaRete()],
   define: { __VERSIONE__: JSON.stringify(versione) },
   worker: { format: 'es' },
   build: { outDir: FUORI, target: ['es2022', 'chrome111', 'safari16.4', 'firefox115'], chunkSizeWarningLimit: 900, assetsInlineLimit: 2048 },

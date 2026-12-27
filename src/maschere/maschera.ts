@@ -189,7 +189,7 @@ export function leviga(m: Maschera, raggio: number): Maschera {
 // ── Isole e buchi ───────────────────────────────────────────────────────────────────────────────────────────
 
 /** Etichetta le zone connesse (4 vicini) dove «dentro» è vero. */
-function zone(w: number, h: number, dentro: (i: number) => boolean): { segni: Int32Array; aree: number[]; toccaBordo: boolean[] } {
+export function zone(w: number, h: number, dentro: (i: number) => boolean): { segni: Int32Array; aree: number[]; toccaBordo: boolean[] } {
   const segni = new Int32Array(w * h).fill(-1), aree: number[] = [], toccaBordo: boolean[] = [], pila: number[] = [];
   for (let s = 0; s < segni.length; s++) {
     if (segni[s] !== -1 || !dentro(s)) continue;

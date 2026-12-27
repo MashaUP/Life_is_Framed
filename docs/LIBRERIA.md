@@ -2,7 +2,7 @@
 
 > Scritto da `node scripts/catalogo.mjs` leggendo il codice. Non si modifica a mano.
 
-La Libreria ha **314 pezzi**, 10 contorni, 12 atmosfere, 6 temi, 35 modelli e 31 font. Tutto è disegnato dal codice dell'app: nessuna immagine viene da un gioco.
+La Libreria ha **409 pezzi**, 10 contorni, 12 atmosfere, 6 temi, 42 modelli e 31 font. Tutto è disegnato dal codice dell'app: nessuna immagine viene da un gioco.
 
 Ogni pezzo diventa un elemento normale della scena: si sposta, si ruota, si ridimensiona, si cambia di colore e di testo. Si definisce in `src/modelli/componenti.ts` con una riga: chiave, nome, gruppo e una funzione che crea gli elementi a partire dal tema.
 
@@ -19,7 +19,7 @@ Ogni pezzo diventa un elemento normale della scena: si sposta, si ruota, si ridi
 | Interfaccia di gioco | 9 | Obiettivo, Avviso di conseguenza, Spirale del tempo, Salvataggio, Nuovo messaggio, Indicatore, Data e ora, Oggetti raccolti, Mirino della fotocamera |
 | Titoli e luoghi | 4 | Capitolo essenziale, Capitolo da cinema, Nome del luogo, Apertura da diario |
 | Carta e nastro | 12 | Foglio strappato, Pagina a righe, Pagina a quadretti, Foglietto adesivo, Cartoncino, Cartellino, Striscia di nastro, Nastro azzurro, Nastro rosa, Nastro da pacchi, Elenco con caselle, Biglietto con nastro |
-| Adesivi | 121 | I disegni qui sotto |
+| Adesivi | 216 | I disegni qui sotto |
 | Frecce | 9 | Freccia curva, Freccia dritta, Tratteggiata, Punta piena, Due punte, Linea con punto, Linea con cerchio, Molto incerta, Freccia che si muove |
 | Fumetti | 5 | Parlato, Pensiero, Grido, Didascalia, Rumore |
 | Effetti | 15 | Vignettatura, Grana, Infiltrazione di luce, Polvere, Graffi, Bande nere, Foschia, Velo di colore, Riavvolgimento, Scie di movimento, Distorsione, Pulviscolo, Doppia esposizione, Bordi di pellicola, Dissolvenza |
@@ -30,13 +30,13 @@ Ogni pezzo diventa un elemento normale della scena: si sposta, si ruota, si ridi
 Tracciati originali in `src/modelli/disegni.ts`, ridisegnati ogni volta con un tratto a mano: spessore, tremolio e colore si cambiano.
 
 - **Simboli** (23): Cuore, Stella, Stella di getto, Asterisco, Spirale, Occhio, Lente, Fumetto, Punto di domanda, Punto esclamativo, Croce, Spunta, Riavvolgi, Riproduci, Pausa, Fulmine, Corona, Faccina felice, Faccina triste, Virgolette, Nota musicale, Infinito, Pace
-- **Oggetti** (34): Fotocamera, Macchina istantanea, Musicassetta, Vinile, Cuffie, Chitarra, Zaino, Quaderno, Libro aperto, Matita, Lettera, Telefono, Tazza, Caffè da asporto, Lampadina, Orologio, Chiave, Joypad, Televisore, Ciak, Cinepresa, Pellicola, Sedia, Lampada, Occhiali, Berretto, Scarpa, Skateboard, Ciotola, Dado, Puntina, Graffetta, Forbici, Regalo
-- **Natura e animali** (21): Rondine, Farfalla, Passero, Gabbiani, Gatto, Cane, Zampa, Pesce, Margherita, Foglia, Piuma, Pino, Albero, Montagne, Sole, Luna, Nuvola, Pioggia, Onde, Tromba d’aria, Fiocco di neve
-- **Persone** (6): Mano, Dito che indica, Persona, Amici, Orme, Bacio
-- **Luoghi** (7): Porta, Finestra, Casa, Faro, Tenda, Falò, Palazzi
-- **Viaggio** (9): Strada, Binari, Mappa, Bussola, Segnaposto, Valigia, Bicicletta, Furgone, Aeroplanino di carta
-- **Segni e decorazioni** (15): Raggi, Tre segni, Sottolineatura, Sottolineatura veloce, Ghirigoro, Groviglio, Scarabocchio, Cerchio, Cerchi veloci, Riquadro, Angoli, Triangolo, Linea tratteggiata, Festone, Coriandoli
-- **Frecce** (6): Freccia, Freccia curva, Freccia in giù, Freccia con ricciolo, Freccia tratteggiata, Freccia doppia
+- **Oggetti** (57): Fotocamera, Macchina istantanea, Musicassetta, Vinile, Cuffie, Chitarra, Zaino, Quaderno, Libro aperto, Matita, Lettera, Telefono, Tazza, Caffè da asporto, Lampadina, Orologio, Chiave, Joypad, Televisore, Ciak, Cinepresa, Pellicola, Sedia, Lampada, Occhiali, Berretto, Scarpa, Skateboard, Ciotola, Dado, Puntina, Graffetta, Forbici, Regalo, Clessidra, Rullino, Fotocamera a soffietto, Giradischi, Stereo portatile, Musica nell’aria, Candela, Barattolo di lucciole, Ombrello, Felpa, Spilla, Biglietto, Palloncino, Aquilone, Torcia, Megafono, Pennarello, Tessera di puzzle, Fetta di pizza, Ghiacciolo, Ciambella, Lanterna, Calendario
+- **Natura e animali** (42): Rondine, Farfalla, Passero, Gabbiani, Gatto, Cane, Zampa, Pesce, Margherita, Foglia, Piuma, Pino, Albero, Montagne, Sole, Luna, Nuvola, Pioggia, Onde, Tromba d’aria, Fiocco di neve, Volpe, Cervo, Coniglio, Gufo, Balena, Medusa, Conchiglia, Fungo, Ape, Coccinella, Chiocciola, Tartaruga, Stella cadente, Arcobaleno, Pianeta, Costellazione, Goccia, Quadrifoglio, Ramo, Cactus, Cristalli
+- **Persone** (7): Mano, Dito che indica, Persona, Amici, Orme, Bacio, Occhi chiusi
+- **Luoghi** (9): Porta, Finestra, Casa, Faro, Tenda, Falò, Palazzi, Altalena, Panchina
+- **Viaggio** (14): Strada, Binari, Mappa, Bussola, Segnaposto, Valigia, Bicicletta, Furgone, Aeroplanino di carta, Ancora, Mongolfiera, Barca a vela, Cartello, Ruota panoramica
+- **Segni e decorazioni** (24): Raggi, Tre segni, Sottolineatura, Sottolineatura veloce, Ghirigoro, Groviglio, Scarabocchio, Cerchio, Cerchi veloci, Riquadro, Angoli, Triangolo, Linea tratteggiata, Festone, Coriandoli, Cuoricini, Luccichii, Nuvola di pensiero, Nastro per il titolo, Parentesi, Tris, Lista, Onda sonora, Macchia d’inchiostro
+- **Frecce** (8): Freccia, Freccia curva, Freccia in giù, Freccia con ricciolo, Freccia tratteggiata, Freccia doppia, Freccia che torna, Freccia a zigzag
 
 ### Azioni
 
@@ -84,7 +84,7 @@ Un tema decide caratteri, colori, tasti, contorni e fondi dei pezzi nuovi, e si 
 
 Composizioni già pronte in `src/modelli/modelli.ts`: si scelgono le foto e si parte. Qualunque progetto si può salvare come modello proprio.
 
-**Scene di gioco** (17)
+**Scene di gioco** (20)
 
 - Incontro: Un soggetto, il suo nome e due azioni: la schermata più semplice.
 - Esplora la stanza: Più oggetti nella stessa foto, ognuno con il suo nome e le sue azioni.
@@ -97,12 +97,15 @@ Composizioni già pronte in `src/modelli/modelli.ts`: si scelgono le foto e si p
 - Capitolo da cinema: Bande nere e titolo largo, come i titoli di testa.
 - Arrivo in un luogo: Il nome del posto in basso a sinistra, con data e ora.
 - Apertura da diario: Il capitolo scritto a pennarello su una pagina di quaderno.
+- Fine del capitolo: Le scelte fatte, una sotto l’altra, con una spunta o una croce di gesso. Nella storia compaiono una alla volta.
 - Prima e dopo: Due foto divise da una linea tracciata a mano.
 - Fianco a fianco: Le due versioni intere, una accanto all’altra.
 - Riavvolgimento: Il passato e il presente separati da un lampo blu, con i segni del tempo.
 - Nel mirino: La scena vista dalla fotocamera: terzi, fuoco, esposizione, data.
 - Videocamera: Il punto rosso che registra e lo zoom, come in un vecchio filmino.
 - Foto da cinema: Solo atmosfera: colore, luce, grana e bande nere.
+- Scarabocchi sulla foto: La foto resta vera, il disegno le gira intorno: raggi, stelle, frecce che si muovono.
+- Cielo disegnato: Notte, costellazioni a gesso e il titolo di un capitolo sotto le stelle.
 
 **Storie** (2)
 
@@ -128,17 +131,21 @@ Composizioni già pronte in `src/modelli/modelli.ts`: si scelgono le foto e si p
 - Album classico: Copertina e pagine già impaginate, da allungare quanto vuoi.
 - Album di viaggio: Mappe, tappe e biglietti tra una foto e l’altra.
 
-**Scrapbook** (3)
+**Scrapbook** (6)
 
 - Pagina di quaderno: Foto sovrapposte, nastro, scarabocchi e pensieri sparsi.
 - Viaggio: Mappa, biglietti e tre istantanee.
+- Pagina scarabocchiata: Una foto sola, e tutto intorno i disegni fatti pensando ad altro.
+- La mia playlist: La copertina, le canzoni del momento, cuffie e cassette disegnate.
+- Diario di campo: Foglie, orme e due foto, come il taccuino di chi osserva.
 - Pagina bianca: Solo la carta: il resto lo metti tu.
 
-**Muri di foto** (3)
+**Muri di foto** (4)
 
 - Bacheca di sughero: Foto e biglietti appuntati, come sopra la scrivania.
 - Parete della camera: Istantanee attaccate alla parete con il nastro.
 - Assi di legno: Uno sfondo caldo per i ricordi di casa.
+- Muro scarabocchiato: Parete scura, disegni di gesso e istantanee attaccate dove capita.
 
 ## Formati di esportazione
 
@@ -155,6 +162,9 @@ Definiti in `src/modelli/profili.ts`; se ne salvano altri dalla finestra «Espor
 | Sfondo per il telefono | 1440 × 3120 |
 | Orizzontale 3:2 | 3000 × 2000 |
 | Verticale 2:3 | 2000 × 3000 |
+| Pagina di diario, A5 | 1748 × 2480 |
+| Albo a fumetti, 17 × 26 cm | 2008 × 3071 |
+| Storyboard, A4 | 2480 × 3508 |
 
 ## Font
 
@@ -171,4 +181,4 @@ Si cambiano in Impostazioni › Scorciatoie. Su Mac, Cmd al posto di Ctrl.
 | Modifica | Annulla `Ctrl+Z`, Ripeti `Ctrl+Shift+Z`, Copia `Ctrl+C`, Taglia `Ctrl+X`, Duplica `Ctrl+D`, Copia lo stile `Ctrl+Alt+C`, Incolla lo stile `Ctrl+Alt+V`, Seleziona tutto `Ctrl+A`, Elimina `Delete`, Salva subito `Ctrl+S`, Esporta `Ctrl+E` |
 | Strumenti | Seleziona e sposta `V`, Sposta la vista `H`, Selezione guidata `S`, Pennello `B`, Gomma `E`, Lazo `L`, Lazo magnetico `M`, Poligono `P`, Punti del bordo `N`, Bacchetta `W`, Ritaglia la foto `C`, Disegna `D`, Pennello più piccolo `[`, Pennello più grande `]` |
 | Vista | Adatta alla finestra `Ctrl+0`, Dimensioni reali `Ctrl+1`, Ingrandisci `Ctrl++`, Riduci `Ctrl+-`, Mostra o nascondi le guide `Ctrl+'`, Righelli `Ctrl+R`, Vedi la foto originale `O`, Anteprima a tutto schermo `F`, Vai alla zona successiva `F6`, Vai alla zona precedente `Shift+F6`, Elenco delle scorciatoie `?` |
-| Elementi | Porta avanti `Ctrl+]`, Porta indietro `Ctrl+[`, Porta davanti a tutto `Ctrl+Shift+]`, Porta dietro a tutto `Ctrl+Shift+[`, Raggruppa `Ctrl+G`, Separa il gruppo `Ctrl+Shift+G`, Blocca o sblocca `Ctrl+L`, Mostra o nascondi `Ctrl+Shift+H` |
+| Elementi | Porta avanti `Ctrl+]`, Porta indietro `Ctrl+[`, Porta davanti a tutto `Ctrl+Shift+]`, Porta dietro a tutto `Ctrl+Shift+[`, Crea la scena da sola `Shift+A`, Raggruppa `Ctrl+G`, Separa il gruppo `Ctrl+Shift+G`, Blocca o sblocca `Ctrl+L`, Mostra o nascondi `Ctrl+Shift+H` |

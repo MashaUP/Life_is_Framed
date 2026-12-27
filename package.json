@@ -1,6 +1,6 @@
 {
   "name": "life-is-framed",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "private": true,
   "description": "Life is Framed: trasforma le tue foto in scene da avventura narrativa. Editor, studio, diario e collezione di videogiochi, tutto sul tuo dispositivo.",
   "type": "module",
@@ -41,6 +41,7 @@
     "@vitejs/plugin-react": "6.4.0",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
+    "libheif-js": "1.23.7",
     "lucide-react": "1.96.0",
     "onnxruntime-web": "1.31.1",
     "playwright-core": "1.66.1",

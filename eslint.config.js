@@ -36,6 +36,7 @@ export default ts.config(
     },
     rules: { 'no-undef': 'error' },
   },
+  { files: ['server/**/*.js'], languageOptions: { globals: { crypto: 'readonly', TextEncoder: 'readonly', clearTimeout: 'readonly' } } },
   // Pezzi di questi script girano nella pagina, attraverso page.evaluate
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: { document: 'readonly', Image: 'readonly' } } },
 );

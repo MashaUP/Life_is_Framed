@@ -1,7 +1,8 @@
 // Pezzi della Collezione: copertine, moduli di gioco e copia, azioni su una scheda.
+import { segnala } from '../assistente/eventi.ts';
 import { useMemo, useState, type ReactElement } from 'react';
 import { Plus, X } from 'lucide-react';
-import { copiePerGioco, doppione, NOMI_POSSESSO, NOMI_STATO, NOMI_VOCE, nuovaCopia, nuovoGioco, possesso, semina } from '../../dati/collezione.ts';
+import { copiePerGioco, doppione, NOMI_POSSESSO, NOMI_STATO, NOMI_VOCE, nuovaCopia, nuovoGioco, possesso, semina, eCompletato } from '../../dati/collezione.ts';
 import { metti, scrivi, tutti, type Modifica } from '../../dati/db.ts';
 import { dataLunga } from '../../dati/ricordi.ts';
 import type { Copia, Franchise, Gioco, StatoGioco, TipoVoce } from '../../dati/tipi-dati.ts';
@@ -13,6 +14,7 @@ import { Disegno } from '../disegno.tsx';
 import { frontespizio } from '../frontespizio.ts';
 import { Piede, useModulo } from '../diario/moduli.tsx';
 import { cambiaPreferenze, preferenze, useTabella, useTrattieniFoto } from '../usa.ts';
+import { eNomeDato, linguaApp, t as tt, tn } from '../../nucleo/lingue.ts';
 
 // ── Catalogo iniziale ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -37,20 +39,20 @@ export function Copertina({ g, className }: { g: Pick<Gioco, 'copertina' | 'tito
 }
 
 export const anno = (g: Pick<Gioco, 'uscita'>): string => g.uscita.slice(0, 4) || 'Data ignota';
-export const soldi = (n: number, valuta: string): string => { try { return n.toLocaleString('it', { style: 'currency', currency: valuta }); } catch { return `${n.toFixed(2)} ${valuta}`; } };
+export const soldi = (n: number, valuta: string): string => { try { return n.toLocaleString(linguaApp(), { style: 'currency', currency: valuta }); } catch { return `${n.toFixed(2)} ${valuta}`; } };
 /** «Copia digitale, completato»: possesso e partita restano due informazioni separate. */
 export const inBreve = (g: Gioco, copie: readonly Copia[]): string => `${NOMI_POSSESSO[possesso(g, copie)]}, ${NOMI_STATO[g.progresso.stato].toLowerCase()}`;
-export const descriviCopia = (c: Copia): string => `${c.piattaforma || 'Piattaforma non indicata'}, ${c.formato === 'fisico' ? 'fisica' : 'digitale'}`;
-export const dettagliCopia = (c: Copia): string => [c.edizione && c.edizione !== 'Standard' ? `edizione ${c.edizione}` : '', c.negozio, c.acquisto ? dataLunga(c.acquisto) : '', c.prezzo !== null ? soldi(c.prezzo, c.valuta) : ''].filter(Boolean).join(', ');
+export const descriviCopia = (c: Copia): string => `${c.piattaforma || 'Piattaforma non indicata'}, ${c.formato === 'fisico' ? tt('fisica') : tt('digitale')}`;
+export const dettagliCopia = (c: Copia): string => [c.edizione && !eNomeDato(c.edizione, 'Standard') ? `edizione ${c.edizione}` : '', c.negozio, c.acquisto ? dataLunga(c.acquisto) : '', c.prezzo !== null ? soldi(c.prezzo, c.valuta) : ''].filter(Boolean).join(', ');
 
 // ── Azioni ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-export async function segnaStato(g: Gioco, stato: StatoGioco): Promise<void> { const oggi = new Date().toLocaleDateString('sv'), p = { ...g.progresso, stato }; if (stato === 'in-corso' && !p.inizio) p.inizio = oggi; if ((stato === 'completato' || stato === 'completato-100') && !p.fine) p.fine = oggi; try { await metti('giochi', { ...g, progresso: p, modificato: Date.now() }); } catch (e) { segnalaErrore(e); } }
+export async function segnaStato(g: Gioco, stato: StatoGioco): Promise<void> { const oggi = new Date().toLocaleDateString('sv'), p = { ...g.progresso, stato }; if (stato === 'in-corso' && !p.inizio) p.inizio = oggi; if ((stato === 'completato' || stato === 'completato-100') && !p.fine) p.fine = oggi; try { await metti('giochi', { ...g, progresso: p, modificato: Date.now() }); if (eCompletato(stato) && !eCompletato(g.progresso.stato)) segnala('gioco', { giocoId: g.id }); } catch (e) { segnalaErrore(e); } }
 export async function duplicaGioco(g: Gioco): Promise<Gioco> { const ora = Date.now(), n: Gioco = { ...g, id: nuovoId('gioco'), titolo: `${g.titolo} (copia)`, predefinito: null, creato: ora, modificato: ora }; await metti('giochi', n); return n; }
 /** Elimina la scheda e le sue copie. I ricordi restano nel Diario, senza collegamento. */
 export async function eliminaGioco(g: Gioco): Promise<boolean> {
   const copie = (await tutti('copie')).filter((c) => c.giocoId === g.id), ricordi = (await tutti('ricordiGioco')).filter((r) => r.giocoId === g.id), figli = (await tutti('giochi')).filter((x) => x.madreId === g.id);
-  if (!(await conferma({ titolo: `Eliminare «${g.titolo}»?`, testo: `Spariscono la scheda${copie.length ? ` e ${copie.length === 1 ? 'la sua copia' : `le sue ${copie.length} copie`}` : ''}. ${ricordi.length ? 'I ricordi che hai scritto restano nel Diario.' : ''}`, si: 'Elimina', pericolo: true }))) return false;
+  if (!(await conferma({ titolo: `Eliminare «${g.titolo}»?`, testo: `${copie.length ? tn(copie.length, 'Spariscono la scheda e la sua copia.', 'Spariscono la scheda e le sue {1} copie.') : 'Sparisce la scheda.'} ${ricordi.length ? 'I ricordi che hai scritto restano nel Diario.' : ''}`, si: 'Elimina', pericolo: true }))) return false;
   const ora = Date.now();
   return eliminaPerOra(`«${g.titolo}» eliminato`, async () => {
     await scrivi([{ t: 'giochi', togli: g.id }, ...copie.map((c): Modifica => ({ t: 'copie', togli: c.id })), ...ricordi.map((r): Modifica => ({ t: 'ricordiGioco', metti: { ...r, giocoId: null, modificato: ora } })), ...figli.map((f): Modifica => ({ t: 'giochi', metti: { ...f, madreId: null, modificato: ora } }))]);
@@ -79,7 +81,7 @@ export function ModuloGioco({ iniziale, nuovo, d, chiudi, dopo }: { iniziale: Gi
           {v.tipo !== 'principale' && madri.length > 0 && <Campo nome="Fa parte di"><Tendina valore={v.madreId ?? ''} voci={[{ v: '', nome: 'Sta in piedi da solo' }, ...madri.map((g) => ({ v: g.id, nome: g.titolo }))]} cambia={(m) => su({ madreId: m || null })} /></Campo>}
           <div className="due"><CampoDataParziale nome="Data di uscita" valore={v.uscita} cambia={(uscita) => su({ uscita })} /><Campo nome="Sviluppatore"><Testo value={v.sviluppatore} list="sviluppatori" onChange={(e) => su({ sviluppatore: e.target.value })} /></Campo></div><datalist id="sviluppatori">{sviluppatori.map((x) => <option key={x} value={x} />)}</datalist>
           <Campo nome="Editore"><Testo value={v.editore} list="sviluppatori" onChange={(e) => su({ editore: e.target.value })} /></Campo>
-          <Campo nome="Descrizione"><Area value={v.descrizione} onChange={(e) => su({ descrizione: e.target.value })} /></Campo>
+          <Campo nome="Descrizione"><Area value={tt(v.descrizione)} onChange={(e) => su({ descrizione: e.target.value })} /></Campo>
           <CampoEtichette nome="Piattaforme" valori={v.piattaforme} suggerite={PIATTAFORME} cambia={(piattaforme) => su({ piattaforme })} />
           <CampoEtichette nome="Categorie tue" valori={v.categorie} suggerite={categorie} cambia={(x) => su({ categorie: x })} />
         </div></div>

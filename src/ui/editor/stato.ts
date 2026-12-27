@@ -1,7 +1,8 @@
 // Stato dell'editor: progetto, cronologia, selezione, strumenti e salvataggio automatico. Un oggetto solo, fuori da React:
 // i componenti si iscrivono alla parte che li riguarda e il resto non si ridisegna.
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import { ConflittoProgetto, conservaVersione, inMano, rinnova, rinnovaElementi, salvaProgetto } from '../../dati/progetti.ts';
+import { conservaCronologia, sfoltisciCronologie, type Istante } from '../../dati/cronologia.ts';
+import { ConflittoProgetto, conservaVersione, inMano, rinnovaElementi, rinnovaTutto, salvaProgetto } from '../../dati/progetti.ts';
 import { attendiScritture, perEditor, prendiMaschera, registraMaschera, salvaTela } from '../../dati/risorse.ts';
 import { metti, prendi, togli as togliRiga } from '../../dati/db.ts';
 import type { StileCopiato } from '../../dati/tipi-dati.ts';
@@ -11,11 +12,12 @@ import { creaTela } from '../../disegno/tela.ts';
 import { riquadroMaschera, type Maschera, type Unione } from '../../maschere/maschera.ts';
 import { azioniDi, cambia, daCopiare, disponiAzioni, disponiNome, nomeDi, soggetti, togli, trova, aggiungi, animati, muovi, risistema, type OpzioniInterazione } from '../../modelli/operazioni.ts';
 import { nuovoId } from '../../nucleo/id.ts';
-import { Storia } from '../../nucleo/storia.ts';
+import { Storia, type Passo } from '../../nucleo/storia.ts';
 import type { ElFoto, ElSoggetto, Elemento, Id, Pagina, Progetto, StrumentoDisegno, Tema } from '../../nucleo/tipi.ts';
 import { creaSoggetto, temaDi } from '../../nucleo/valori.ts';
 import { avvisa, segnalaErrore } from '../avvisi.tsx';
 import { cambiaPreferenze, conMovimento, temi } from '../usa.ts';
+import { t } from '../../nucleo/lingue.ts';
 import type { Tavolo } from './tavolo.ts';
 
 export type Strumento = 'seleziona' | 'mano' | 'guidata' | 'pennello' | 'gomma' | 'lazo' | 'magnetico' | 'poligono' | 'punti' | 'bacchetta' | 'disegna' | 'ritaglia' | 'fuoco';
@@ -23,8 +25,6 @@ export const DI_MASCHERA: ReadonlySet<Strumento> = new Set<Strumento>(['guidata'
 export type NomeCassetto = 'soggetti' | 'interazioni' | 'testo' | 'dialogo' | 'adesivi' | 'disegna' | 'interfaccia' | 'carta' | 'foto' | 'atmosfera' | 'effetti' | 'pagina' | 'libreria';
 export type Scheda = 'proprieta' | 'livelli' | 'cronologia';
 export type Salvataggio = 'salvato' | 'attesa' | 'salvo' | 'errore' | 'conflitto';
-
-interface Istante { progetto: Progetto; indice: number }
 
 export interface Stato {
   progetto: Progetto;
@@ -45,6 +45,8 @@ export interface Stato {
   matita: { strumento: StrumentoDisegno; colore: string; spessore: number; opacita: number };
   maschera: { unione: Unione; tolleranza: number; contigua: boolean; guida: 'riquadro' | 'si' | 'no'; vista: 'velo' | 'nero' | 'nessuna'; dettaglio: number };
   occupato: string | null;
+  /** Come interrompere il lavoro in corso, quando si può. */
+  ferma: (() => void) | null;
   confronto: boolean;
   anima: boolean;
   /** Vero mentre un cursore o un elemento viene trascinato. */
@@ -71,14 +73,15 @@ export class Editore {
   static appunti: { elementi: Elemento[]; volte: number } | null = null;
   static stile: { nome: string; stile: StileCopiato } | null = null;
 
-  constructor(p: Progetto, indice = 0) {
+  constructor(p: Progetto, indice = 0, /** I passi dell'ultima volta, se il progetto è rimasto com'era. */ prima: { passi: readonly Passo<Istante>[]; indice: number } | null = null) {
     const i = Math.max(0, Math.min(p.pagine.length - 1, indice));
     this.storia = new Storia<Istante>({ progetto: p, indice: i });
+    if (prima) this.storia.riprendi(prima.passi, prima.indice);
     this.revisione = p.revisione; this.salvato = p; this.apertura = p;
     this.stato = {
-      progetto: p, indice: i, scelti: [], strumento: 'seleziona', cassetto: null, scheda: 'proprieta', foglio: null, salvataggio: 'salvato', errore: '', passo: 0, passi: 1, vista: { zoom: 1, x: 0, y: 0 }, adatta: true,
+      progetto: p, indice: i, scelti: [], strumento: 'seleziona', cassetto: null, scheda: 'proprieta', foglio: null, salvataggio: 'salvato', errore: '', passo: this.storia.posizione, passi: this.storia.elenco.length, vista: { zoom: 1, x: 0, y: 0 }, adatta: true,
       pennello: { dimensione: 60, durezza: 70, pressione: true }, matita: { strumento: 'penna', colore: '#ffffff', spessore: 7, opacita: 1 }, maschera: { unione: 'aggiungi', tolleranza: 24, contigua: true, guida: 'riquadro', vista: 'velo', dettaglio: 50 },
-      occupato: null, confronto: false, anima: false, gesto: false,
+      occupato: null, ferma: null, confronto: false, anima: false, gesto: false,
     };
   }
 
@@ -158,18 +161,18 @@ export class Editore {
   // ── Elementi ───────────────────────────────────────────────────────────────────────────────────────────
 
   metti(nome: string, nuovi: readonly Elemento[]): void { this.modifica(nome, (p) => this.risistema(aggiungi(p, nuovi)), null, nuovi.map((e) => e.id)); if (this.stato.strumento !== 'seleziona') this.usa('seleziona'); }
-  elimina(ids: readonly Id[] = this.stato.scelti): void {
+  elimina(ids: readonly Id[] = this.stato.scelti, zitto = false): void {
     const p = this.pagina, via = ids.filter((id) => { const e = trova(p, id); return e && !e.bloccato; }), fermi = ids.length - via.length;
     if (!via.length) { if (fermi) avvisa('È bloccato: sbloccalo dai livelli per eliminarlo.'); return; }
     const uno = trova(p, via[0]);
     this.modifica(via.length > 1 ? `Elimina ${via.length} elementi` : `Elimina «${uno?.nome ?? ''}»`, (q) => togli(q, via), null, []);
-    if (uno?.tipo === 'soggetto') this.congeda = avvisa(`«${uno.nome}» eliminato con nome e azioni.`, { azione: { nome: 'Annulla', fai: () => this.annulla() } });
+    if (!zitto) this.congeda = avvisa(via.length > 1 ? `${via.length} elementi eliminati` : uno?.tipo === 'soggetto' ? `«${uno.nome}» eliminato con nome e azioni.` : `«${uno?.nome ?? ''}» eliminato`, { azione: { nome: t('Annulla¦passo'), fai: () => this.annulla() } });
   }
   copia(taglia = false): void {
     const el = daCopiare(this.pagina, this.stato.scelti);
     if (!el.length) return;
     Editore.appunti = { elementi: el, volte: 0 };
-    if (taglia) this.elimina(); else avvisa(el.length > 1 ? `${el.length} elementi copiati` : 'Copiato');
+    if (taglia) this.elimina(undefined, true); else avvisa(el.length > 1 ? `${el.length} elementi copiati` : 'Copiato');
   }
   incolla(): void {
     const a = Editore.appunti;
@@ -265,7 +268,7 @@ export class Editore {
       const mini = this.chiuso || Date.now() - this.miniatura.quando > 5000 ? await this.faiMiniatura(p) : null, vecchia = this.miniatura.mia;
       if (mini) { this.miniatura = { mia: mini, quando: Date.now() }; this.minId = mini; }
       const n = await salvaProgetto({ ...p, revisione: this.revisione, miniatura: this.minId ?? p.miniatura });
-      this.revisione = n.revisione; this.salvato = p;
+      this.revisione = n.revisione; this.salvato = p; await this.conservaPassi(n);
       if (mini && vecchia) void togliRiga('risorse', vecchia).catch(() => {});
       if (this.stato.progetto === p) this.imposta({ salvataggio: 'salvato', errore: '' }); else { this.imposta({ salvataggio: 'attesa', errore: '' }); this.programma(); }
     } catch (e) {
@@ -273,13 +276,20 @@ export class Editore {
       else { this.imposta({ salvataggio: 'errore', errore: (e as Error).message }); segnalaErrore(e); }
     }
   }
+  private passiFatti = { quando: 0, costo: 0, volte: 0 };
+  /** Gli ultimi passi vanno nell'archivio insieme al progetto. Se scriverli costa, non lo si fa a ogni salvataggio. */
+  private async conservaPassi(n: Progetto): Promise<void> {
+    const f = this.passiFatti, t = performance.now(); if (this.storia.elenco.length < 2 || (f.costo > 40 && !this.chiuso && document.visibilityState === 'visible' && t - f.quando < 20_000)) return;
+    try { await conservaCronologia(n, this.storia.elenco, this.storia.posizione); if (!f.volte++) await sfoltisciCronologie(); } catch { /* senza posto si perde solo «Annulla» alla prossima apertura: il progetto è già al sicuro */ }
+    f.costo = performance.now() - t; f.quando = performance.now();
+  }
   private minId: Id | null = null;
   private async faiMiniatura(p: Progetto): Promise<Id | null> {
-    try { const q = p.pagine[0]!, k = 560 / Math.max(q.w, q.h), t = creaTela(q.w * k, q.h * k); disegnaPagina(t.g, q, { k, risorse: perEditor, finale: true }); const r = await salvaTela(t.tela, 'miniatura', '', 'image/jpeg'); t.tela.width = 0; return r.id; } catch { return null; }
+    try { const q = p.pagine[0]!, k = 840 / Math.max(q.w, q.h), t = creaTela(q.w * k, q.h * k); disegnaPagina(t.g, q, { k, risorse: perEditor, finale: true }); const r = await salvaTela(t.tela, 'miniatura', '', 'image/jpeg'); t.tela.width = 0; return r.id; } catch { return null; }
   }
   /** Dopo un conflitto: tiene il proprio lavoro in un progetto nuovo. */
   async salvaCopia(): Promise<Id> {
-    const p = this.stato.progetto, ora = Date.now(), c: Progetto = { ...p, id: nuovoId(), titolo: `${p.titolo} (copia)`, revisione: 1, creato: ora, modificato: ora, pagine: rinnova(p.pagine) };
+    const p = this.stato.progetto, ora = Date.now(), c: Progetto = { ...p, id: nuovoId(), titolo: `${p.titolo} (copia)`, revisione: 1, creato: ora, modificato: ora, ...rinnovaTutto(p) };
     await attendiScritture(); await metti('progetti', c); this.salvato = p; return c.id;
   }
   segnaPosizione(): void { cambiaPreferenze({ ultimoProgetto: { id: this.stato.progetto.id, pagina: this.stato.indice, chiuso: this.chiuso, quando: Date.now() } }); }

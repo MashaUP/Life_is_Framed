@@ -29,6 +29,9 @@ export class Storia<S> {
     this.indice = this.passi.length - 1;
   }
 
+  /** Riprende da passi conservati: lo stato in cui ci si trova resta quello appena letto. */
+  riprendi(passi: readonly Passo<S>[], indice: number): void { const s = this.stato; this.passi.splice(0, this.passi.length, ...passi.slice(-this.massimo)); this.indice = Math.max(0, Math.min(this.passi.length - 1, indice)); this.sostituisci(() => s); }
+
   /** Cambia lo stato corrente senza creare un passo (salvataggi, miniature). */
   sostituisci(f: (s: S) => S): void { const p = this.passi[this.indice]!; this.passi[this.indice] = { ...p, stato: f(p.stato) }; }
 

@@ -81,6 +81,9 @@ async function semina() {
   sf.SFIDE.slice(0, 5).forEach((x, i) => metti('sfideFatte', { id: x.id, fatta: i !== 1, quando: Date.now() - i * 5 * 864e5, progettoId: i === 0 ? 'p-cinema' : null, note: i === 2 ? 'L’ultima battuta l’ha scelta Marta.' : '' }));
   const ora = Date.now(); metti('libreria', { id: 'raccolta-viaggio', nome: 'Per il viaggio', tipo: 'raccolta', dati: { voci: [] }, creato: ora, modificato: ora });
   await db.scrivi(m);
+  const ch = await import('/src/dati/personaggi.ts'); for (const x of [{ nome: 'Marta', colore: '#ffb98a', descrizione: 'Arriva sempre dieci minuti prima e dice che è appena arrivata.' }, { nome: 'Leo', colore: '#c3c6ff', descrizione: 'Risponde con una domanda.' }, { nome: 'Briciola', colore: '#f4c95d', ritratto: 'demo:gatto', descrizione: 'Sa già tutto. Non lo dirà.' }, { nome: 'Il procione', colore: '#7fc58a', ritratto: 'demo:procione', descrizione: 'Mi guarda come se gli dovessi dei soldi.' }]) await ch.salvaPersonaggio(ch.nuovoPersonaggio(x));
+  const mb = await import('/src/dati/moodboard.ts'), cosa = (tipo, x, largo = false) => ({ id: tipi.nuovoId(), tipo, largo, ...x });
+  await mb.salvaTavola({ ...mb.nuovaTavola('Autunno al molo'), progetti: ['p-storia', 'p-istantanea'], voci: [cosa('foto', { foto: 'demo:finestra', testo: 'La luce delle cinque' }, true), cosa('frase', { testo: 'Il mare la sera sembra più vicino' }), cosa('colori', { colori: ['#2b3a67', '#e58f6b', '#f4c95d', '#d8d3c4', '#5f7a8a'], testo: 'Tramonto' }), cosa('foto', { foto: 'demo:macchina', testo: '' }), cosa('adesivo', { disegno: 'rondine' }), cosa('nota', { testo: 'Portare la vecchia istantanea. Luce bassa, niente flash.' }), cosa('foto', { foto: 'demo:quaderno', testo: '' }), cosa('adesivo', { disegno: 'faro' })] });
   return { primo: g1.id, due: g3.id, catalogo: cat.VERSIONE_CATALOGO, id: tipi.nuovoId('x') };
 }
 
@@ -103,6 +106,9 @@ const tocca = async (q, x, y) => { const r = await q.locator('.tela-pagina').bou
 
 /** Accende o spegne «Opzioni avanzate» nel pannello del soggetto. */
 const avanzate = async (q, si) => { const l = q.getByRole('switch', { name: /Opzioni avanzate/ }); if ((await l.isChecked()) !== si) await l.click(); await q.waitForTimeout(300); };
+
+/** Aggiunge un suono dell'app, dalla finestra che li elenca. */
+const suono = async (q, gruppo, nome) => { const d = q.locator('dialog[data-nome=suoni-app]'); await d.getByRole('button', { name: gruppo, exact: true }).click(); await d.getByRole('button', { name: `Aggiungi «${nome}»` }).click(); await d.getByRole('button', { name: `«${nome}» aggiunto` }).waitFor({ timeout: 30_000 }); };
 
 const LISTA = [
   [1, 'home', p, async () => { await vai(p, '/', 2600); }],
@@ -147,6 +153,17 @@ const LISTA = [
   [40, 'sostegno', p, async () => { await vai(p, '/', 1500); await giu(p, 99999); await p.waitForTimeout(1200); }],
   [41, 'impostazioni', p, async () => { await vai(p, '/impostazioni', 1200); }],
   [42, 'app-telefono', tel.p, async (q) => { await vai(q, '/collezione', 1800); }],
+  [43, 'assistente', p, async () => { await apri(p, 'p-dialogo'); await p.locator('[data-guida="assistente"]').first().click(); await p.locator('.assistente .ingresso textarea').first().fill('Rendila più cinematografica e aggiungi un titolo'); await p.keyboard.press('Enter'); await p.locator('.assistente .turno.pronto').first().waitFor(); await p.waitForTimeout(1200); }],
+  [44, 'montaggio', p, async () => { await p.locator('.assistente [aria-label^="Chiudi"]').first().click().catch(() => {}); await apri(p, 'p-storia'); await p.getByRole('button', { name: 'Montaggio', exact: true }).click(); await p.locator('dialog[data-nome=montaggio] .scena-tempo').first().waitFor(); await p.getByRole('button', { name: 'Aggiungi un suono', exact: true }).click(); await p.getByRole('menuitem', { name: 'Suoni dell’app' }).click(); await suono(p, 'Musica', 'Ottobre'); await suono(p, 'Ambienti', 'Mare'); await p.locator('dialog[data-nome=suoni-app]').getByRole('button', { name: 'Fatto' }).click(); await p.locator('.piste-suoni .suono').nth(1).waitFor(); await p.waitForTimeout(1200); }],
+  [45, 'automazioni', p, async () => { await vai(p, '/assistente/automazioni', 1500); }],
+  [46, 'moodboard', p, async () => { await vai(p, '/libreria/moodboard', 900); await p.locator('.tavole a').first().click(); await p.waitForTimeout(1500); }],
+  [47, 'pacchetti', p, async () => { await vai(p, '/libreria/temi', 700); await p.getByRole('button', { name: 'Personalizza', exact: true }).nth(1).click(); await p.locator('dialog[open]').getByLabel('Nome', { exact: true }).fill('Autunno'); await p.getByRole('button', { name: 'Salva il tema' }).click(); await vai(p, '/libreria/pacchetti', 900); await p.getByRole('button', { name: 'Crea un pacchetto' }).click(); await p.locator('dialog[open]').getByLabel('Nome', { exact: true }).fill('Autunno al molo'); await p.locator('dialog[open]').getByLabel('Chi l’ha fatto').fill('Marta'); await p.locator('dialog .scelta-voci button').first().click(); await p.waitForTimeout(900); }],
+  [48, 'scaffale', p, async () => { await vai(p, '/collezione', 900); await p.getByRole('button', { name: 'Scaffale' }).click(); await p.waitForTimeout(1000); }],
+  [49, 'lezioni', p, async () => { await vai(p, '/impara', 1500); }],
+  [50, 'stampa', p, async () => { await apri(p, 'p-istantanea'); await p.getByRole('button', { name: 'Esporta', exact: true }).first().click(); await p.locator('dialog label.campo', { hasText: /^Formato/ }).locator('select').selectOption('stampa-foto13'); await p.waitForTimeout(1200); }],
+  [51, 'personaggi', p, async () => { await vai(p, '/studio/personaggi', 1600); }],
+  [52, 'suoni-dell-app', p, async () => { await vai(p, '/libreria/suoni', 900); await p.getByRole('button', { name: 'Suoni dell’app' }).first().click(); await p.locator('dialog[data-nome=suoni-app]').waitFor(); await p.waitForTimeout(700); }],
+  [53, 'due-finali', p, async () => { await vai(p, '/impara', 900); await p.locator('.modelli .modello button', { hasText: 'Due finali' }).click(); await p.waitForSelector('.tela-pagina'); await p.waitForTimeout(800); await p.locator('.striscia li').nth(2).locator('button').first().click(); await p.waitForTimeout(1300); }],
 ];
 for (const [n, nome, q, fai] of LISTA) {
   if (solo.length && !solo.includes(n)) continue;

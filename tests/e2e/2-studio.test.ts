@@ -46,6 +46,18 @@ describe('studio', { concurrency: false }, () => {
     await P().mouse.move(c.x + c.width * 0.5, c.y + c.height * 0.45); await P().waitForTimeout(500); const prima = await conta(), q = trova(x, 'soggetto')[0]!.riquadro as unknown as { x: number; y: number; w: number; h: number }; await P().mouse.move(c.x + c.width * (q.x + q.w / 2), c.y + c.height * (q.y + q.h / 2), { steps: 4 }); await P().waitForTimeout(600); assert.ok((await conta()) > prima + 200, 'contorno e scritte bianche compaiono'); await P().keyboard.press('Escape');
   });
 
+  it('esplorazione: dall’oggetto si arriva alle sue azioni passando dal vuoto, e si premono', async () => {
+    const x = await st(), pagina = await P().evaluate(() => { const q = (window as unknown as { __lif: { ed: { pagina: { w: number; h: number } } } }).__lif.ed.pagina; return { w: q.w, h: q.h }; }); await bott('Anteprima').click(); await P().waitForTimeout(900); const tela = (await P().locator('.a-tutto-schermo canvas').first().boundingBox())!, k = Math.min(tela.width / pagina.w, tela.height / pagina.h), da = { x: tela.x + (tela.width - pagina.w * k) / 2, y: tela.y + (tela.height - pagina.h * k) / 2 };
+    for (const nome of ['La storia che non finisco', 'Diario']) {
+      const s = trova(x, 'soggetto').find((e) => e.nome === nome)!, r = s.riquadro as unknown as { x: number; y: number; w: number; h: number }, az = trova(x, 'prompt').find((e) => e.soggetto === s.id) as unknown as { x: number; y: number };
+      await P().mouse.move(da.x + (r.x + r.w / 2) * pagina.w * k, da.y + (r.y + r.h / 2) * pagina.h * k, { steps: 3 }); await P().locator('.a-tutto-schermo .nascosto[aria-live]', { hasText: nome }).waitFor({ state: 'attached' }); await P().mouse.move(da.x + az.x * k, da.y + az.y * k, { steps: 30 }); await P().waitForTimeout(120); assert.ok(await P().locator('.a-tutto-schermo .nascosto[aria-live]', { hasText: nome }).count(), `«${nome}» resta acceso`);
+      // Il centro del gruppo può stare tra due tasti: ci si sposta finché il puntatore dice che si può premere
+      let px = az.x; for (; px > az.x - 160; px -= 10) { await P().mouse.move(da.x + px * k, da.y + az.y * k); await P().waitForTimeout(40); if (await P().locator('.a-tutto-schermo canvas').first().evaluate((e: HTMLElement) => e.style.cursor === 'pointer')) break; }
+      await P().mouse.down(); await P().mouse.up(); await P().locator('.voce-scena').waitFor(); assert.ok(await P().locator('.a-tutto-schermo .nascosto[aria-live]', { hasText: nome }).count()); await P().mouse.click(tela.x + 8, tela.y + 8); await P().locator('.voce-scena').waitFor({ state: 'detached' });
+    }
+    await P().keyboard.press('Escape');
+  });
+
   it('storia a più scene: aggiungi, duplica, sposta, elimina', async () => {
     await modello('/studio/storie', 'Una scena per foto', ['procione', 'caffe', 'gatto']); assert.equal((await st()).pagine, 3); await bott('Aggiungi una scena').click(); if (await P().locator('.menu').count()) await P().locator('.menu button').first().click(); await finche(st, (x) => x.pagine === 4, 'scena aggiunta');
     const menu = async (voce: string): Promise<void> => { await P().getByRole('button', { name: /^Azioni su «/ }).first().click(); await P().getByRole('menuitem', { name: voce }).click(); }; await menu('Duplica'); await finche(st, (x) => x.pagine === 5, 'scena duplicata'); await menu('Elimina'); if (await dentro().count()) await dentro().getByRole('button', { name: 'Elimina' }).click(); await finche(st, (x) => x.pagine === 4, 'scena eliminata');

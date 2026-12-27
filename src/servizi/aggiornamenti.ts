@@ -1,6 +1,7 @@
 // «Cerca aggiornamento»: confronta la versione in uso con quella pubblicata. Il sito si ricarica da solo, l'app Android si scarica e si installa sopra.
 import { aggiornaLink, prendiJson, REPO } from './link.ts';
 import { nativo } from './piattaforma.ts';
+import { linguaApp } from '../nucleo/lingue.ts';
 
 export const VERSIONE: string = __VERSIONE__;
 /** La pagina dell'ultima release: lì c'è l'APK, con il suo SHA-256 e le novità. Esiste sempre, qualunque nome abbia il file. */
@@ -16,9 +17,9 @@ export function confronta(a: string, b: string): number {
 }
 
 export function leggiVersione(x: unknown): Novita {
-  const o = x as { version?: unknown; date?: unknown; notes?: unknown } | null;
+  const o = x as { version?: unknown; date?: unknown; notes?: unknown; translations?: Record<string, unknown> } | null, mie = o?.translations?.[linguaApp()], novita = Array.isArray(mie) && mie.length ? mie : o?.notes;
   if (!o || typeof o.version !== 'string' || !/^\d+\.\d+\.\d+$/.test(o.version)) throw new Error('Il file della versione non è valido.');
-  return { versione: o.version, data: typeof o.date === 'string' ? o.date : '', note: Array.isArray(o.notes) ? o.notes.filter((n): n is string => typeof n === 'string').slice(0, 12).map((n) => n.slice(0, 300)) : [] };
+  return { versione: o.version, data: typeof o.date === 'string' ? o.date : '', note: Array.isArray(novita) ? novita.filter((n): n is string => typeof n === 'string').slice(0, 12).map((n) => n.slice(0, 300)) : [] };
 }
 
 let ultimo = 0;

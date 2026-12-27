@@ -1,6 +1,7 @@
 // Catalogo di partenza: la serie Life is Strange. Solo fatti pubblici (titoli, date, piattaforme); le descrizioni sono scritte da noi,
 // le copertine le mette chi usa l'app. Fonti e data del controllo in docs/RIFERIMENTI.md.
 import type { TipoVoce } from '../dati/tipi-dati.ts';
+import { t as tt } from '../nucleo/lingue.ts';
 
 /** Aumenta quando si aggiungono voci: chi ha già l'app riceve solo quelle nuove. */
 export const VERSIONE_CATALOGO = 1;
@@ -31,5 +32,5 @@ export const CATALOGO: readonly VoceCatalogo[] = [
 ];
 
 export const PIATTAFORME: readonly string[] = ['PC', 'PlayStation 5', 'PlayStation 4', 'PlayStation 3', 'Xbox Series X|S', 'Xbox One', 'Xbox 360', 'Nintendo Switch 2', 'Nintendo Switch', 'Steam Deck', 'macOS', 'Linux', 'iOS', 'Android', 'Stadia', 'Altro'];
-export const NEGOZI: readonly string[] = ['Steam', 'PlayStation Store', 'Xbox Store', 'Nintendo eShop', 'Epic Games Store', 'GOG', 'Humble Bundle', 'Amazon', 'GameStop', 'Usato', 'Regalo'];
+export const NEGOZI: readonly string[] = ['Steam', 'PlayStation Store', 'Xbox Store', 'Nintendo eShop', 'Epic Games Store', 'GOG', 'Humble Bundle', 'Amazon', 'GameStop', tt('Usato'), tt('Regalo')];
 export const EDIZIONI: readonly string[] = ['Standard', 'Deluxe', 'Ultimate', 'Collector’s', 'Limited', 'Complete Season', 'Remastered'];

@@ -3,9 +3,9 @@ import type { Maschera } from '../maschere/maschera.ts';
 import { angoliDi, contiene, distanzaSegmento, riquadroDi, trasformato, unisci } from '../nucleo/geometria.ts';
 import { applica, inversa } from '../nucleo/matrice.ts';
 import { arco } from '../nucleo/tratto.ts';
-import type { ElPrompt, ElSoggetto, Elemento, Pagina, Punto, Rett } from '../nucleo/tipi.ts';
+import type { ElPrompt, ElScelta, ElSoggetto, Elemento, Pagina, Punto, Rett } from '../nucleo/tipi.ts';
 import { matriceDi, matriceSoggetto, riquadroSoggetto } from './contorno.ts';
-import { disponiPrompt, ingombro, lineaEtichetta } from './elementi.ts';
+import { disponiPrompt, ingombro, lineaEtichetta, misuraScelta } from './elementi.ts';
 
 /** Riquadro occupato sulla pagina, rotazione compresa. */
 export function sullaPagina(e: Elemento, p: Pagina): Rett {
@@ -55,3 +55,5 @@ export function azioneSotto(e: ElPrompt, q: Punto, aria = 12): number {
   const l = applica(inversa(matriceDi(e)), q), D = e.glifo.dimensione;
   return disponiPrompt(e).voci.find((v) => contiene(allarga(unisci([{ x: v.gx - v.gw / 2, y: v.gy - D / 2, w: v.gw, h: D }, { x: v.tx, y: v.ty, w: v.t.w, h: v.t.h }]), aria), l))?.i ?? -1;
 }
+/** Quale opzione di una scelta sta sotto un punto della pagina; -1 se nessuna. */
+export function opzioneSotto(e: ElScelta, q: Punto, aria = 14): number { const l = applica(inversa(matriceDi(e)), q); return misuraScelta(e).voci.find((v) => contiene(allarga(v.r, aria), l))?.i ?? -1; }

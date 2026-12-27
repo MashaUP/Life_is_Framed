@@ -1,6 +1,6 @@
 # Architettura
 
-Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo: non c'è un server.
+Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo. L'unico pezzo fuori è `server/`, facoltativo: chi vuole lo installa per sé.
 
 ## In breve
 
@@ -27,20 +27,21 @@ Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo: non c
 | --- | --- | --- |
 | `src/nucleo` | Tipi, geometria, rumore, tratto a mano, colori, font, cronologia, valori di partenza | solo ai temi e alle azioni di `modelli`, per i valori di partenza |
 | `src/maschere` | Selezioni: ricerca guidata, lazo magnetico, campo di distanza, contorni, worker | nucleo |
-| `src/immagini` | Controllo dei file, data di scatto, GPS, regolazioni sui pixel | nucleo, atmosfere di `modelli` |
+| `src/immagini` | Controllo dei file, foto HEIC, data di scatto, GPS, prospettiva, regolazioni sui pixel | nucleo, atmosfere di `modelli` |
 | `src/disegno` | Dal modello alla tela: foto, contorni, testi, tasti, carta, effetti | nucleo, maschere, immagini, disegni pronti di `modelli` |
 | `src/modelli` | Pezzi, disegni, temi, atmosfere, modelli, azioni, catalogo, operazioni sulle pagine e sui riquadri delle tavole | nucleo, calcoli geometrici di `disegno` |
-| `src/dati` | Archivio, risorse, backup, controllo dei dati importati, collezione, linea del tempo | nucleo, immagini, maschere, catalogo di `modelli` |
-| `src/esporta` | Immagini, PDF, ZIP, foglio, vignette, video | disegno, dati |
-| `src/ai` | Selezione automatica facoltativa, dietro un'interfaccia sostituibile | maschere |
-| `src/servizi` | Aggiornamenti, link, diagnostica, salvataggio dei file, parte Android | dati |
+| `src/dati` | Archivio, risorse, backup, cronologia che resta, controllo dei dati importati, collezione e tabelle, linea del tempo, legami, suoni e loro sintesi, personaggi, moodboard, pacchetti | nucleo, immagini, maschere, catalogo di `modelli` |
+| `src/esporta` | Immagini, stampa, PDF, ZIP, foglio, vignette, video e i loro contenitori, GIF, audio | disegno, dati |
+| `src/ai` | Assistente (capire, controllare, fare), automazioni, riconoscimento facoltativo dietro un'interfaccia sostituibile, scena automatica, nomi imparati | maschere, modelli, dati |
+| `src/lingue` | I dizionari: una voce per ogni testo italiano del codice | |
+| `src/servizi` | Aggiornamenti, link, diagnostica, salvataggio dei file, cartella condivisa, Wikidata, parte Android | dati |
 | `src/ui` | Schermate. Ogni area si carica quando la si apre | tutto il resto |
 
 `nucleo`, `maschere`, `modelli`, `dati` ed `esporta/pdf.ts` non toccano la pagina web: le prove di unità li eseguono direttamente con Node.
 
 ## Che cosa succede quando…
 
-**…si importa una foto.** `controllo.ts` guarda se il file è intero e cancella il GPS. Il browser lo apre davvero: se non ci riesce, niente entra nell'archivio. Si salvano l'originale e, se serve, una copia piccola per le liste. L'editor lavora su un'anteprima di 2048 pixel (1600 sui dispositivi con poca memoria).
+**…si importa una foto.** `controllo.ts` guarda se il file è intero e cancella il GPS. Una foto HEIC passa prima da `heic.ts`: un worker carica libheif, la decifra e ne fa un JPEG, tenendo solo la data. Poi il browser la apre davvero: se non ci riesce, niente entra nell'archivio. Si salvano l'originale e, se serve, una copia piccola per le liste. L'editor lavora su un'anteprima di 2048 pixel (1600 sui dispositivi con poca memoria); ingrandendo, una terza tela ridisegna dall'originale solo la parte che si vede.
 
 **…si sceglie un soggetto.** Il riquadro diventa un problema di taglio minimo: due miscele di colori, dentro e fuori, e un confine che costa meno dove la foto ha un bordo (GrabCut, con il taglio di Boykov e Kolmogorov). «Sì» e «No» aggiungono vincoli e il calcolo riparte. Gira in un worker, in pochi secondi. Il risultato è una maschera a 8 bit, al massimo 1536 pixel di lato, compressa con un formato proprio.
 
@@ -50,6 +51,10 @@ Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo: non c
 
 **…si porta un ricordo sul foglio.** Una pagina di diario, un ricordo o un altro progetto diventano istantanee e un biglietto (`Ricordi.tsx`). Le foto sono le stesse dell'archivio, non copie; di un progetto si stampa la prima scena com'è in quel momento. L'originale non cambia più insieme alla copia, e le note private non escono dal diario.
 
+**…si chiede qualcosa all'assistente.** La frase diventa un elenco di passi (sotto, [Assistente](#assistente)). I passi lavorano su una copia della scena, la bozza. «Applica» la mette al posto dell'originale in un solo passo di cronologia; se nel frattempo la scena è cambiata, la bozza si rifà.
+
+**…si guarda una storia.** `cinema.ts` tiene il tempo: scena, camera, comparse, passaggi, scelte e suoni. Lo usano Montaggio, Anteprima e video, quindi ciò che si vede montando è ciò che esce.
+
 **…si esporta.** `rendi.ts` apre le foto originali, crea una tela della misura chiesta e ridisegna tutto. Se il dispositivo non regge quella misura, si riduce e lo dice. Non si fotografa mai lo schermo, quindi maniglie, guide e pannelli non possono finirci dentro.
 
 ## Esportazione
@@ -57,22 +62,67 @@ Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo: non c
 | Che cosa | Come |
 | --- | --- |
 | PNG, anche trasparente, e JPEG | Tela a piena misura, poi codifica del browser |
+| Per la stampa | Foglio in centimetri, margine e punti per pollice, scritti anche dentro il file (`stampa.ts`) |
 | PDF | Una pagina per scena, immagini JPEG, scritto da `pdf.ts` senza librerie |
 | Tutte le scene, vignette separate | ZIP di immagini |
 | Storyboard | Un foglio con tutte le scene, numeri e nomi; le note solo se si vogliono |
-| Video | Le scene in sequenza, con transizioni e animazioni, registrate in tempo reale con MediaRecorder: MP4 o WebM secondo il browser |
+| Video | Le scene in sequenza con suoni, camera e passaggi. `filmato.ts` disegna un fotogramma alla volta e lo fa comprimere al browser (WebCodecs), i suoni si mescolano a parte, `contenitori.ts` scrive il file: MP4 (H.264 con AAC, oppure Opus) o WebM (VP9 o VP8 con Opus). Dove WebCodecs manca si registra dal vivo con MediaRecorder, e ai WebM si aggiunge la durata (`webm.ts`) |
+| GIF | 256 colori scelti fotogramma per fotogramma, retino fisso, solo ciò che cambia da un fotogramma all'altro. Codificatore in `gif.ts`, senza librerie |
+| Fotogrammi | ZIP di JPEG numerati, per chi monta altrove |
 
-Il GIF non c'è: con sfumature e grana verrebbe pesante e brutto, il video fa lo stesso lavoro.
+## Suoni dell'app
+
+`sintesi.ts` calcola i suoni campione per campione: corde pizzicate con l'algoritmo di Karplus e Strong, rumori filtrati, inviluppi. Una **ricetta** («ottobre/3») dice quale suono e quale versione; la stessa ricetta dà sempre lo stesso suono. Il calcolo sta in un worker, e il risultato si comprime e diventa un file come gli altri (`suoni-pronti.ts`). Musica e ambienti sono anelli: la coda dell'ultima nota finisce sull'inizio, così ripetendoli non si sente il punto di giunzione.
 
 ## Senza rete
 
-`src/sw.js` conserva i file dell'app al primo avvio, tranne la rete neurale che si conserva solo se la si usa. Una versione nuova si scarica in silenzio e parte solo quando si preme «Ricarica e aggiorna»: mai un ricaricamento a metà di un lavoro. Dentro l'app Android il service worker è spento, i file sono già nell'APK.
+`src/sw.js` conserva i file dell'app al primo avvio, tranne reti neurali e lettore HEIC, che si conservano solo se si usano. Una versione nuova si scarica in silenzio e parte solo quando si preme «Ricarica e aggiorna»: mai un ricaricamento a metà di un lavoro. Dentro l'app Android il service worker è spento, i file sono già nell'APK.
 
 Se l'app non riesce a partire (browser troppo vecchio, un file che non arriva), `public/avvio.js` lo dice al posto della rotellina. È scritto con la sintassi di dieci anni fa, perché deve funzionare proprio dove il resto non funziona.
 
-## Selezione automatica
+## Assistente
 
-`src/ai/fornitori.ts` definisce che cosa deve saper fare un motore: dire se può funzionare e, data una foto, restituire una maschera. Oggi ce n'è uno, U²-Net-P con ONNX Runtime Web. Aggiungerne un altro non tocca l'editor. Se manca o fallisce, restano tutti gli strumenti a mano.
+| Passo | Dove |
+| --- | --- |
+| Dalla frase ai passi | `capisci.ts` con le parole di `lessico.ts`, in cinque lingue. La frase si divide in pezzi, e un verbo vale anche per quelli dopo («togli adesivi e scritte»). I nomi di cose e disegni si leggono prima del resto e a parole intere, plurali compresi (`nomi.ts`): così «foglio» non è una foglia, e «barattolo di lucciole» non accende le particelle. Se una parola non si conosce ma somiglia molto a una dei comandi, si prova con quella e si tiene solo se la frase si capisce meglio; le parole vere non si toccano (`parole-vere.ts`, scritto da `scripts/lingue/parole.mjs`). Se non basta e c'è un motore, chiede a lui (`motori.ts`) |
+| Che cosa si può fare | `strumenti.ts`: 56 strumenti, ciascuno con i suoi valori ammessi e il permesso che gli serve |
+| Il controllo | `controlla`: ogni passo, da chiunque arrivi, passa da qui. Ciò che non è nell'elenco si scarta |
+| Il lavoro | `esegui.ts` cambia una bozza, mai l'originale. Per le pagine usa le stesse operazioni dei comandi a mano |
+| Vedere, applicare, annullare | `ui/assistente/cervello.ts` |
+
+- **I motori ricevono solo testo** e possono solo restituire passi o frasi. Aggiungerne uno vuol dire scrivere un oggetto `Motore`; il resto non cambia.
+- **Le automazioni** (`automazioni.ts`, `ui/assistente/flussi.ts`) sono passi salvati, con un evento e delle condizioni. Gli eventi li segnalano gli stessi punti dell'app che fanno la cosa. Se l'app è chiusa non succede niente.
+- **Il lavoro su più foto** divide per giorno e ora (`gruppi.ts`), propone e crea tutto insieme.
+- **`server/worker.js`** inoltra il testo a un modello. Controlla origine, codice, misura e frequenza; non scrive registri.
+
+## Riconoscimento e scena automatica
+
+`src/ai/fornitori.ts` definisce che cosa deve saper fare un motore: dire se può funzionare, ritagliare un soggetto, riconoscere le cose. Oggi ce n'è uno. Aggiungerne un altro non tocca l'editor. Se manca o fallisce, restano tutti gli strumenti a mano.
+
+| Passo | Chi lo fa |
+| --- | --- |
+| Dove sono le cose | EfficientDet-Lite2. `guarda.ts` ne decifra i riquadri e toglie i doppioni |
+| Che cosa sono | MobileNet V3 su ogni riquadro. `decidi` mette d'accordo i due modelli: delle persone non si dice altro |
+| Come si chiamano, che azioni hanno | `cose.ts`: circa 220 voci in cinque lingue |
+| Quali diventano soggetti | `scegli`: sicure, grandi abbastanza, non una sull'altra |
+| Il ritaglio | U²-Net-P sul riquadro. Se non convince, la ricerca guidata; se nemmeno quella, un ovale |
+| La scena | `scena.ts` compone contorni, nomi e azioni con le stesse funzioni dei comandi a mano, e avvicina le azioni al loro soggetto |
+
+**Nomi imparati** (`firma.ts`, `impara.ts`). Le mille uscite di MobileNet, ridotte a mille numeri da un byte, fanno da firma di una cosa. Correggendo un nome si conserva la firma; nelle foto dopo, la cosa con la firma più simile oltre una soglia prende quel nome. Mai per le persone.
+
+Le reti girano in `motore.worker.ts`, un filo a parte: interrompere vuol dire chiuderlo. `npm run check` non le rigenera: si rifanno con `scripts/ai/converti.py`.
+
+## Lingue
+
+Nel codice i testi si scrivono in italiano e basta. Durante la costruzione `scripts/lingue/testi.mjs` li avvolge in una chiamata al dizionario: la frase italiana è la chiave. `src/main.tsx` carica gli stili, poi la lingua, poi tutto il resto, così anche i cataloghi letti all'avvio sono già tradotti. Cambiare lingua ricarica la pagina.
+
+- Sembra un testo ciò che ha più parole, o una parola con la maiuscola. Una parola sola e minuscola si segna a mano con `t('…')`.
+- I valori diventano `{1}`, `{2}`: ogni lingua li può spostare. Singolare e plurale con `tn(n, '{1} gioco', '{1} giochi')`.
+- Se in italiano due cose diverse si dicono allo stesso modo, si aggiunge una nota dopo «¦», che non si vede mai: `t('Annulla¦passo')` è «Undo», `Annulla` è «Cancel».
+- Un nome messo dall'app si riconosce con `eNomeDato`, mai con `===`: può essere nato in un'altra lingua.
+- Il catalogo dei giochi resta in italiano nell'archivio e si traduce quando si legge.
+- `node scripts/lingue/estrai.mjs mancanti` elenca ciò che manca, `aggiungi` lo carica, `pulisci` toglie ciò che non serve più. `npm run check` si ferma se un dizionario è incompleto.
+- In `tests/e2e/13-lingue.test.ts` ogni testo tradotto torna tra parentesi speciali: se una pagina mostra qualcosa senza, è sfuggito.
 
 ## Dipendenze
 
@@ -81,9 +131,10 @@ Se l'app non riesce a partire (browser troppo vecchio, un file che non arriva), 
 | React 19 | MIT | Interfaccia |
 | Capacitor 8 | MIT | App Android, file, condivisione, tasto indietro |
 | lucide-react | ISC | Icone dei comandi, incluse una per una |
-| onnxruntime-web | MIT | Solo se si accende la selezione automatica |
+| onnxruntime-web | MIT | Solo se si accende il riconoscimento |
+| libheif-js | LGPL 3.0 | Solo se si apre una foto HEIC: i browser, tranne Safari, non la leggono. Sta in un file a sé |
 
-In costruzione e per le prove: Vite, TypeScript, ESLint, playwright-core. Archivio, ZIP, PDF, disegno, selezione e navigazione sono scritti qui, perché bastano poche righe o perché le librerie esistenti non facevano ciò che serviva.
+In costruzione e per le prove: Vite, TypeScript, ESLint, playwright-core. Archivio, ZIP, PDF, GIF, MP4, WebM, suoni, disegno, selezione e navigazione sono scritti qui, perché bastano poche righe o perché le librerie esistenti non facevano ciò che serviva.
 
 ## Scelte da ricordare
 
@@ -99,6 +150,7 @@ In costruzione e per le prove: Vite, TypeScript, ESLint, playwright-core. Archiv
 | --- | --- |
 | `node scripts/check.mjs` | Versioni, link, segreti, privacy, licenze, permessi Android |
 | `node scripts/catalogo.mjs` | Riscrive `docs/LIBRERIA.md` leggendo il codice |
+| `node scripts/lingue/parole.mjs` | Riscrive l'elenco delle parole vere, quando cambiano i testi |
 | `node scripts/schermate.mjs` | Rifotografa le schermate di `docs/schermate` |
 | `node scripts/icone.mjs` | Ridisegna le icone del sito e di Android |
 | `node scripts/licenze.mjs` | Riscrive `public/licenze.txt` quando cambiano le dipendenze |

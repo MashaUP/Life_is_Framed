@@ -12,7 +12,10 @@ export interface OpzioniRegola {
   /** 1 = a fuoco, 0 = sfocato; stesse dimensioni dell'immagine. */
   fuoco?: Float32Array | null;
   seme?: number;
+  /** L'immagine è solo un pezzo di una più grande: dove comincia, e quanto misura quella intera. Vignettatura, grana e colori ai bordi seguono la foto, non il pezzo. */
+  parte?: Parte;
 }
+export interface Parte { x: number; y: number; w: number; h: number }
 
 const mezzo = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
 
@@ -29,16 +32,16 @@ export function curvaTono(x: number, r: Pick<Regolazioni, 'esposizione' | 'contr
 
 /** Applica tutte le regolazioni sul posto. */
 export function regola(p: Raster, r: Regolazioni, o: OpzioniRegola): void {
-  const { scala } = o;
+  const { scala } = o, q = o.parte ?? { x: 0, y: 0, w: p.w, h: p.h };
   if (r.dipinto > 0) dipingi(p, r.dipinto / 100, scala);
   if (r.sfocatura > 0 && o.fuoco) profondita(p, o.fuoco, (r.sfocatura / 100) * 26 * scala);
   toni(p, r);
   if (r.bloom > 0) luminoso(p, (r.bloom / 100) * 0.95, 34 * scala, 0.56);
   if (r.morbido > 0) luminoso(p, (r.morbido / 100) * 0.72, 15 * scala, 0);
-  if (r.aberrazione > 0) aberra(p, (r.aberrazione / 100) * 9 * scala);
-  if (r.matita > 0) matita(p, r.matita / 100, scala);
-  if (r.vignetta) vignetta(p, r.vignetta / 100);
-  if (r.grana > 0) grana(p, (r.grana / 100) * 46, Math.max(1, 1.5 * scala), o.seme ?? 1);
+  if (r.aberrazione > 0) aberra(p, (r.aberrazione / 100) * 9 * scala, q);
+  if (r.matita > 0) matita(p, r.matita / 100, scala, q);
+  if (r.vignetta) vignetta(p, r.vignetta / 100, q);
+  if (r.grana > 0) grana(p, (r.grana / 100) * 46, Math.max(1, 1.5 * scala), o.seme ?? 1, q);
 }
 
 function toni(p: Raster, r: Regolazioni): void {
@@ -135,9 +138,9 @@ function luminoso(p: Raster, forza: number, raggio: number, soglia: number): voi
 }
 
 /** I canali rosso e blu si separano verso i bordi, come in un obiettivo economico. */
-function aberra(p: Raster, px: number): void {
+function aberra(p: Raster, px: number, q0: Parte): void {
   if (px < 0.3) return;
-  const { w, h, dati: d } = p, s = d.slice(), cx = w / 2, cy = h / 2, m = Math.hypot(cx, cy);
+  const { w, h, dati: d } = p, s = d.slice(), cx = q0.w / 2 - q0.x, cy = q0.h / 2 - q0.y, m = Math.hypot(q0.w / 2, q0.h / 2);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const dx = (x - cx) / m, dy = (y - cy) / m, q = (dx * dx + dy * dy) * px, j = (y * w + x) * 4;
@@ -147,12 +150,12 @@ function aberra(p: Raster, px: number): void {
   }
 }
 
-function vignetta(p: Raster, v: number): void {
-  const { w, h, dati: d } = p, cx = w / 2, cy = h / 2;
+function vignetta(p: Raster, v: number, q0: Parte): void {
+  const { w, h, dati: d } = p, mx = q0.w / 2, my = q0.h / 2, cx = mx - q0.x, cy = my - q0.y;
   for (let y = 0; y < h; y++) {
-    const dy = ((y - cy) / cy) ** 2;
+    const dy = ((y - cy) / my) ** 2;
     for (let x = 0; x < w; x++) {
-      const q = Math.sqrt(((x - cx) / cx) ** 2 + dy) / 1.4142, t = mezzo((q - 0.34) / 0.66), s = t * t * (3 - 2 * t), j = (y * w + x) * 4;
+      const q = Math.sqrt(((x - cx) / mx) ** 2 + dy) / 1.4142, t = mezzo((q - 0.34) / 0.66), s = t * t * (3 - 2 * t), j = (y * w + x) * 4;
       if (v >= 0) { const k = 1 - s * v * 0.86; d[j]! *= k; d[j + 1]! *= k; d[j + 2]! *= k; } else { const k = -v * s * 0.8; d[j]! += (255 - d[j]!) * k; d[j + 1]! += (255 - d[j + 1]!) * k; d[j + 2]! += (255 - d[j + 2]!) * k; }
     }
   }
@@ -168,12 +171,12 @@ export function tesseraGrana(): Int8Array {
   return t;
 }
 
-function grana(p: Raster, forza: number, dimensione: number, seme: number): void {
+function grana(p: Raster, forza: number, dimensione: number, seme: number, q0: Parte): void {
   const { w, h, dati: d } = p, t = tesseraGrana(), k = 1 / dimensione, ox = (seme * 37) % 256, oy = (seme * 91) % 256, f = forza / 64;
   for (let y = 0; y < h; y++) {
-    const v = y * k + oy, y0 = v | 0, fy = v - y0, a0 = (y0 & 255) << 8, a1 = ((y0 + 1) & 255) << 8;
+    const v = (y + q0.y) * k + oy, y0 = v | 0, fy = v - y0, a0 = (y0 & 255) << 8, a1 = ((y0 + 1) & 255) << 8;
     for (let x = 0; x < w; x++) {
-      const u = x * k + ox, x0 = u | 0, fx = u - x0, i0 = x0 & 255, i1 = (x0 + 1) & 255;
+      const u = (x + q0.x) * k + ox, x0 = u | 0, fx = u - x0, i0 = x0 & 255, i1 = (x0 + 1) & 255;
       const n = dimensione <= 1.01 ? t[a0 + i0]! : (t[a0 + i0]! * (1 - fx) + t[a0 + i1]! * fx) * (1 - fy) + (t[a1 + i0]! * (1 - fx) + t[a1 + i1]! * fx) * fy;
       const j = (y * w + x) * 4, l = d[j + 1]! / 255, q = n * f * (0.55 + 1.5 * l * (1 - l));
       d[j]! += q; d[j + 1]! += q; d[j + 2]! += q;
@@ -182,7 +185,7 @@ function grana(p: Raster, forza: number, dimensione: number, seme: number): void
 }
 
 /** Matita: scherma colore con il negativo sfocato, poi ripassa i bordi. */
-function matita(p: Raster, forza: number, scala: number): void {
+function matita(p: Raster, forza: number, scala: number, q0: Parte): void {
   const { w, h, dati: d } = p, n = w * h, g = new Float32Array(n);
   for (let i = 0; i < n; i++) g[i] = 0.299 * d[i * 4]! + 0.587 * d[i * 4 + 1]! + 0.114 * d[i * 4 + 2]!;
   const b = g.slice();
@@ -190,8 +193,8 @@ function matita(p: Raster, forza: number, scala: number): void {
   const t = tesseraGrana();
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const i = y * w + x, base = Math.min(255, (g[i]! * 255) / Math.max(1, b[i]!)), trat = g[i]! < 105 ? ((x + y * 0.55) / scala) % 5.5 < 1.7 ? (105 - g[i]!) * 0.85 : 0 : g[i]! < 60 ? 30 : 0;
-      const segno = 255 - Math.min(255, Math.max(0, (255 - base) * 3.1 - 10) + trat + (255 - g[i]!) * 0.09), v = segno + t[((y & 255) << 8) + (x & 255)]! * 0.07;
+      const i = y * w + x, base = Math.min(255, (g[i]! * 255) / Math.max(1, b[i]!)), trat = g[i]! < 105 ? ((x + q0.x + (y + q0.y) * 0.55) / scala) % 5.5 < 1.7 ? (105 - g[i]!) * 0.85 : 0 : g[i]! < 60 ? 30 : 0;
+      const segno = 255 - Math.min(255, Math.max(0, (255 - base) * 3.1 - 10) + trat + (255 - g[i]!) * 0.09), v = segno + t[(((y + q0.y) & 255) << 8) + ((x + q0.x) & 255)]! * 0.07;
       const j = i * 4;
       d[j] = d[j]! + (v * 0.985 + 1 - d[j]!) * forza; d[j + 1] = d[j + 1]! + (v * 0.97 - d[j + 1]!) * forza; d[j + 2] = d[j + 2]! + (v * 0.935 - d[j + 2]!) * forza;
     }
@@ -238,8 +241,8 @@ function dipingi(p: Raster, forza: number, scala: number): void {
 }
 
 /** Mappa di fuoco radiale o a fascia (per i soggetti si usa la maschera). */
-export function mappaFuoco(w: number, h: number, r: Regolazioni): Float32Array {
-  const f = new Float32Array(w * h), lato = Math.min(w, h), cx = r.fuocoX * w, cy = r.fuocoY * h, dentro = r.fuocoRaggio * lato, orlo = Math.max(1, r.fuocoSfuma * lato);
+export function mappaFuoco(w: number, h: number, r: Regolazioni, q: Parte = { x: 0, y: 0, w, h }): Float32Array {
+  const f = new Float32Array(w * h), lato = Math.min(q.w, q.h), cx = r.fuocoX * q.w - q.x, cy = r.fuocoY * q.h - q.y, dentro = r.fuocoRaggio * lato, orlo = Math.max(1, r.fuocoSfuma * lato);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = r.sfocaturaModo === 'fascia' ? Math.abs(y - cy) : Math.hypot(x - cx, y - cy), t = mezzo(1 - (d - dentro) / orlo); f[y * w + x] = t * t * (3 - 2 * t); }
   return f;
 }

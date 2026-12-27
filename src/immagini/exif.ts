@@ -1,5 +1,6 @@
-// Dai metadati di un JPEG legge soltanto la data di scatto. Posizione, modello del telefono e tutto il resto vengono ignorati di proposito.
+// Dai metadati di una foto legge soltanto la data e l'ora di scatto. Posizione, modello del telefono e tutto il resto vengono ignorati di proposito.
 
+/** «2026-10-07T18:42», oppure solo «2026-10-07» se l'ora non è valida. Vuota se la foto non lo dice. */
 export function dataScatto(b: Uint8Array): string {
   if (b.length < 20 || b[0] !== 0xff || b[1] !== 0xd8) return '';
   const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -13,6 +14,9 @@ export function dataScatto(b: Uint8Array): string {
   }
   return '';
 }
+
+/** Come sopra, quando si sa già dove cominciano i metadati (foto HEIC e AVIF). */
+export const dataDa = (b: Uint8Array, inizio: number): string => (inizio < 0 ? '' : cerca(new DataView(b.buffer, b.byteOffset, b.byteLength), inizio, b.length));
 
 function cerca(v: DataView, t: number, fine: number): string {
   if (t + 8 > fine) return '';
@@ -33,7 +37,7 @@ function cerca(v: DataView, t: number, fine: number): string {
   };
   try {
     const prima = cartella(t + u32(t + 4)), dentro = prima.get(0x8769), sotto = dentro === undefined ? new Map<number, number>() : cartella(t + u32(dentro + 8));
-    const m = /^(\d{4}):(\d{2}):(\d{2})/.exec(testo(sotto.get(0x9003)) || testo(sotto.get(0x9004)) || testo(prima.get(0x0132)));
-    return m && Number(m[1]) > 1900 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[3]) >= 1 && Number(m[3]) <= 31 ? `${m[1]}-${m[2]}-${m[3]}` : '';
+    const m = /^(\d{4}):(\d{2}):(\d{2})(?: (\d{2}):(\d{2}))?/.exec(testo(sotto.get(0x9003)) || testo(sotto.get(0x9004)) || testo(prima.get(0x0132)));
+    return m && Number(m[1]) > 1900 && Number(m[2]) >= 1 && Number(m[2]) <= 12 && Number(m[3]) >= 1 && Number(m[3]) <= 31 ? `${m[1]}-${m[2]}-${m[3]}${m[4] && Number(m[4]) < 24 && Number(m[5]) < 60 ? `T${m[4]}:${m[5]}` : ''}` : '';
   } catch { return ''; }
 }

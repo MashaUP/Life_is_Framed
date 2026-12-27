@@ -1,31 +1,107 @@
 // Dal telefono al monitor grande: niente esce dallo schermo, ogni controllo ha un nome, e l'editor si usa davvero con le dita.
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { avvia, finche, foglio, FOTO, importa, pulita, ripristina, scarica, scheda, stato, trova, vai, type Prova, type Scheda } from './aiuti.ts';
+import { avvia, finche, foglio, FOTO, guai, importa, PAGINE, pulita, ripristina, scarica, scheda, spazio, stato, trova, vai, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova;
-const PAGINE = ['/', '/editor', '/studio', '/studio/storie', '/studio/tavole', '/diario', '/diario/pagine', '/diario/pagine/d-1', '/diario/linea', '/diario/luoghi', '/diario/muri', '/diario/giochi', '/diario/sfide', '/libreria', '/libreria/contorni', '/libreria/atmosfere', '/libreria/modelli', '/libreria/temi', '/libreria/font', '/libreria/raccolte', '/libreria/tuoi', '/collezione', '/collezione/statistiche', '/collezione/serie', '/collezione/gioco/gioco-lis1', '/collezione/gioco/g-fire', '/impostazioni', '/impostazioni/scorciatoie', '/impostazioni/dati', '/impostazioni/informazioni'];
-/** Cerca nella pagina visibile ciò che esce dai bordi, i testi tagliati nei pulsanti e i controlli senza nome. */
-const guai = (p: Scheda['p']): Promise<string[]> => p.evaluate(() => {
-  const g: string[] = [], c = document.getElementById('contenuto')!, W = innerWidth; if (c.scrollWidth > c.clientWidth + 1) g.push(`scorre in orizzontale: ${c.scrollWidth} > ${c.clientWidth}`);
-  for (const e of document.querySelectorAll<HTMLElement>('button, a, input, select, textarea, [role=button]')) {
-    const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('.stanza-voci') || getComputedStyle(e).visibility === 'hidden') continue; const nome = (e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent || (e as HTMLInputElement).placeholder || (e.closest('label')?.textContent ?? '') || (e.id && document.querySelector(`label[for="${e.id}"]`)?.textContent) || '').trim();
-    if (!nome) g.push(`senza nome: ${e.outerHTML.slice(0, 110)}`); const scorre = e.closest('.schede, .gettoni, .gruppi, .striscia, .scorre-x, .cassettiera, table'); if (!scorre && (r.right > W + 1 || r.left < -1)) g.push(`fuori dallo schermo: ${nome.slice(0, 40)}`); if ((e.tagName === 'BUTTON' || e.classList.contains('p')) && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible') g.push(`testo tagliato: ${nome.slice(0, 40)}`);
-  }
-  for (const n of document.querySelectorAll<HTMLElement>('nav.schede')) { const a = n.querySelector('[aria-current]')?.getBoundingClientRect(), r = n.getBoundingClientRect(); if (!a) g.push('nessuna scheda aperta'); else if (a.left < r.left - 2 || a.right > r.right + 2) g.push('la scheda aperta è fuori vista'); }
-  for (const d of document.querySelectorAll<HTMLElement>('dialog[open]')) { const r = d.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > innerHeight + 1) g.push('la finestra esce dallo schermo'); if (W <= 640 && r.width < W - 1) g.push('la finestra non riempie la larghezza'); const t = d.querySelector('h2')?.getBoundingClientRect(); if (t && t.left - r.left < 12) g.push('il titolo della finestra tocca il bordo'); const b = d.querySelector<HTMLElement>('.corpo'); if (b && b.scrollWidth > b.clientWidth + 1) g.push('la finestra scorre in orizzontale'); }
-  for (const e of document.querySelectorAll<HTMLElement>('h1, h2, h3, p, strong')) { const r = e.getBoundingClientRect(); if (r.width && r.right > W + 2 && !e.closest('.schede, .gettoni, .striscia, table')) g.push(`testo fuori: ${(e.textContent ?? '').slice(0, 40)}`); }
-  return g;
-});
-
+// Fuori dai gruppi: così se ne può lanciare anche uno solo
+before(async () => { v = await avvia(); });
+after(async () => { await v.chiudi(); });
 describe('ogni schermata a ogni misura', { concurrency: false }, () => {
-  before(async () => { v = await avvia(); });
-  for (const [nome, w, h, tocco] of [['telefono piccolo', 360, 640, true], ['telefono', 390, 844, true], ['telefono in orizzontale', 844, 390, true], ['tablet', 820, 1180, true], ['tablet in orizzontale', 1024, 768, false], ['portatile', 1366, 768, false], ['monitor', 1920, 1080, false], ['monitor grande', 2560, 1440, false]] as const) it(`${nome} (${w}×${h})`, async () => {
-    const s = await scheda(v, { w, h, tocco }), trovati: string[] = []; await ripristina(s.p); for (const d of PAGINE) { await vai(s.p, d); await s.p.waitForTimeout(260); for (const g of await guai(s.p)) trovati.push(`${d}: ${g}`); } // Le finestre più dense
+  for (const [nome, w, h, tocco] of [['telefono minuscolo', 320, 568, true], ['telefono piccolo', 360, 640, true], ['telefono', 390, 844, true], ['telefono in orizzontale', 844, 390, true], ['tablet', 820, 1180, true], ['tablet in orizzontale', 1024, 768, false], ['portatile piccolo', 1280, 720, false], ['portatile', 1366, 768, false], ['portatile grande', 1600, 900, false], ['monitor', 1920, 1080, false], ['monitor grande', 2560, 1440, false]] as const) it(`${nome} (${w}×${h})`, async () => {
+    const s = await scheda(v, { w, h, tocco }), trovati: string[] = []; await ripristina(s.p); for (const d of PAGINE) { await vai(s.p, d); await s.p.locator('#contenuto .pagina-area').waitFor(); await s.p.waitForTimeout(260); for (const g of [...await guai(s.p), ...await spazio(s.p)]) trovati.push(`${d}: ${g}`); } // Le finestre più dense
     for (const [d, bottone] of [['/collezione/gioco/gioco-lis1', 'Aggiungi una copia'], ['/collezione/gioco/gioco-lis1', 'Modifica la scheda'], ['/diario/linea', 'Aggiungi un ricordo'], ['/diario/luoghi', 'Aggiungi un luogo'], ['/libreria/temi', 'Personalizza'], ['/impostazioni/dati', 'Cancella tutti i dati']] as const) { await vai(s.p, d); await s.p.getByRole('button', { name: bottone, exact: true }).first().click(); await s.p.locator('dialog[open]').waitFor(); await s.p.waitForTimeout(350); for (const g of await guai(s.p)) trovati.push(`${bottone}: ${g}`); await s.p.keyboard.press('Escape'); await s.p.locator('dialog[open]').waitFor({ state: 'detached' }); }
     await vai(s.p, '/progetto/p-storia'); await s.p.waitForSelector('.tela-pagina'); await s.p.waitForTimeout(500); for (const g of await guai(s.p)) trovati.push(`editor: ${g}`);
     for (const bottone of ['Esporta', 'Vista d’insieme']) { await s.p.getByRole('button', { name: bottone, exact: true }).first().click(); await s.p.locator('dialog[open]').waitFor(); await s.p.waitForTimeout(500); for (const g of await guai(s.p)) trovati.push(`${bottone}: ${g}`); await s.p.keyboard.press('Escape'); await s.p.locator('dialog[open]').waitFor({ state: 'detached' }); }
     assert.deepEqual([...new Set(trovati)], []); pulita(s); await s.c.close();
+  });
+
+  it('Home: titolo e tasti stanno sul muro libero, dal tablet alla TV', async () => {
+    // Nel disegno largo (2100 × 1000) la prima foto appesa comincia al 31% della larghezza. Se la scena è troppo alta il disegno viene tagliato ai lati e il testo le finisce sopra
+    const male: string[] = []; for (const [w, h] of [[912, 1368], [1024, 768], [1040, 992], [1024, 1366], [1180, 820], [1280, 1024], [1280, 800], [1366, 1024], [1920, 1080], [2560, 1440]] as const) {
+      const s = await scheda(v, { w, h }); await vai(s.p, '/'); await s.p.waitForTimeout(400);
+      const x = await s.p.evaluate(() => { const st = document.querySelector('.stanza')!.getBoundingClientRect(), l: number[] = []; for (const e of document.querySelectorAll('.benvenuto h1, .benvenuto p, .benvenuto button, .benvenuto a')) { const g = document.createRange(); g.selectNodeContents(e); for (const r of e.matches('h1, p') ? g.getClientRects() : [e.getBoundingClientRect()]) if (r.width) l.push(r.right - st.left); } return { w: st.width, h: st.height, testo: Math.max(...l) }; });
+      const vede = Math.min(1, x.w / x.h / 2.1), da = Math.max(0, Math.min(1 - vede, 0.62 - vede / 2)), foto = ((0.311 - da) / vede) * x.w; if (x.testo > foto) male.push(`${w}×${h}: il testo arriva a ${Math.round(x.testo)}, la foto comincia a ${Math.round(foto)}`); await s.c.close();
+    }
+    assert.deepEqual(male, []);
+  });
+
+  it('Home: nome e azioni di ogni oggetto si leggono, a qualunque misura', async () => {
+    // Le azioni di alcuni oggetti hanno un posto fisso: con una finestra larga e bassa il nome finiva sotto
+    const male: string[] = []; for (const [w, h] of [[360, 640], [390, 844], [820, 1180], [1024, 768], [1280, 720], [1280, 1024], [1366, 768], [1600, 900], [1609, 816], [1707, 830], [1920, 950], [1920, 1080], [2560, 1280], [2560, 1440], [3440, 1440]] as const) {
+      const s = await scheda(v, { w, h, tocco: w < 900 }); await s.p.waitForFunction(() => !!(window as { __lifStanza?: unknown }).__lifStanza); await s.p.waitForTimeout(700);
+      const l = await s.p.evaluate(() => { type R = { x: number; y: number; w: number; h: number }; type E = { id: string; tipo: string; soggetto?: string; testo?: string }; const { pagina: p, misura } = (window as unknown as { __lifStanza: { pagina: { w: number; h: number; elementi: E[] }; misura: (e: E, p: unknown) => R } }).__lifStanza, fuori: string[] = []; for (const s of p.elementi.filter((e) => e.tipo === 'soggetto')) { const di = (t: string): R | null => { const e = p.elementi.find((x) => x.tipo === t && x.soggetto === s.id); return e ? misura({ ...e, frecciaVisibile: false } as E, p) : null; }, n = di('etichetta'), a = di('prompt'); if (!n || !a) { fuori.push(`${s.id}: manca nome o azioni`); continue; } const c = Math.max(0, Math.min(n.x + n.w, a.x + a.w) - Math.max(n.x, a.x)) * Math.max(0, Math.min(n.y + n.h, a.y + a.h) - Math.max(n.y, a.y)); if (c > n.w * n.h * 0.04) fuori.push(`${s.id}: il nome sta sotto le azioni`); for (const [k, r] of [['nome', n], ['azioni', a]] as const) if (r.x < -4 || r.y < -4 || r.x + r.w > p.w + 4 || r.y + r.h > p.h + 4) fuori.push(`${s.id}: ${k} fuori dalla scena`); } return fuori; });
+      for (const x of l) male.push(`${w}×${h} ${x}`); await s.c.close();
+    }
+    assert.deepEqual(male, []);
+  });
+
+  it('Home: dall’oggetto si arriva alle sue azioni senza che spariscano per strada, anche passando sopra altri oggetti', async () => {
+    // Uscendo dalla sagoma si spegneva tutto: le azioni lontane dall'oggetto non si potevano raggiungere
+    for (const [w, h] of [[1707, 831], [1280, 720]] as const) {
+      const s = await scheda(v, { w, h }), { p } = s; const pronta = async (): Promise<void> => { await vai(p, '/'); await p.waitForFunction(() => !!(window as { __lifStanza?: unknown }).__lifStanza); await p.waitForTimeout(500); }; await pronta();
+      const leggi = (): Promise<{ id: string; x: number; y: number; ax: number; ay: number }[]> => p.evaluate(() => { type R = { x: number; y: number; w: number; h: number }; type E = { id: string; tipo: string; soggetto?: string }; const { pagina: q, misura } = (window as unknown as { __lifStanza: { pagina: { w: number; elementi: E[] }; misura: (e: E, p: unknown) => R } }).__lifStanza, c = document.querySelectorAll('.veduta canvas')[1]!.getBoundingClientRect(), k = c.width / q.w; return q.elementi.filter((e) => e.tipo === 'soggetto').map((e) => { const m = misura(e, q), n = misura(q.elementi.find((x) => x.tipo === 'prompt' && x.soggetto === e.id)!, q); return { id: e.id, x: c.left + (m.x + m.w / 2) * k, y: c.top + (m.y + m.h / 2) * k, ax: c.left + (n.x + n.w * 0.88) * k, ay: c.top + (n.y + n.h / 2) * k }; }); });
+      const cammina = async (a: { x: number; y: number }, b: { x: number; y: number }, passi = 18): Promise<void> => { for (let i = 1; i <= passi; i++) { await p.mouse.move(a.x + ((b.x - a.x) * i) / passi, a.y + ((b.y - a.y) * i) / passi); await p.waitForTimeout(24); } };
+      const l = await leggi(); assert.equal(l.length, 6);
+      for (const o of l.filter((x) => ['studio', 'libreria', 'collezione', 'diario'].includes(x.id))) { await pronta(); await p.mouse.move(o.x, Math.max(6, o.y)); await p.waitForTimeout(120); await cammina({ x: o.x, y: o.y }, { x: o.ax, y: o.ay }); await p.mouse.click(o.ax, o.ay); await p.waitForTimeout(250); const d = await p.evaluate(() => location.hash); assert.ok(d.startsWith(`#/${o.id}`), `${w}×${h}, ${o.id}: dopo il clic sull’azione l’indirizzo è «${d}»`); }
+      // Fermarsi su un altro oggetto lo accende: la prima azione è la sua
+      await pronta(); const a = l.find((x) => x.id === 'libreria')!, b = l.find((x) => x.id === 'collezione')!; await p.mouse.move(a.x, a.y); await p.waitForTimeout(100); await cammina(a, b); await p.waitForTimeout(450); await p.mouse.click(b.x, b.y); await p.waitForTimeout(250); assert.match(await p.evaluate(() => location.hash), /^#\/collezione/);
+      pulita(s); await s.c.close();
+    }
+  });
+
+  it('più lo schermo è largo, più schede stanno in una riga, tutte di buona misura', async () => {
+    const s = await scheda(v, { w: 1280, h: 720 }), { p } = s; await ripristina(p);
+    for (const [d, scelta] of [['/studio', '.modelli'], ['/editor', '.stampe'], ['/libreria/atmosfere', '.griglia-voci']] as const) {
+      await vai(p, d); await p.locator(scelta).first().waitFor(); const viste: { w: number; colonne: number; scheda: number }[] = [];
+      for (const [w, h] of [[390, 844], [820, 1180], [1280, 720], [1600, 900], [1920, 1080], [2560, 1440]] as const) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250); viste.push({ w, ...(await p.locator(scelta).first().evaluate((e) => ({ colonne: getComputedStyle(e).gridTemplateColumns.split(' ').length, scheda: Math.round(e.firstElementChild!.getBoundingClientRect().width) }))) }); }
+      for (let i = 1; i < viste.length; i++) assert.ok(viste[i]!.colonne >= viste[i - 1]!.colonne, `${d}: ${JSON.stringify(viste)}`);
+      assert.ok(viste.at(-1)!.colonne >= 6 && viste[2]!.colonne >= 4, `${d}: ${JSON.stringify(viste)}`); for (const x of viste.slice(1)) assert.ok(x.scheda >= 235 && x.scheda <= 460, `${d}: a ${x.w} una scheda è larga ${x.scheda}`);
+    }
+    pulita(s); await s.c.close();
+  });
+
+  it('una pagina vuota mette l’invito al centro dello spazio che resta', async () => {
+    const male: string[] = []; for (const [w, h] of [[390, 844], [1366, 768], [1920, 1080], [2560, 1440]] as const) {
+      const s = await scheda(v, { w, h }), { p } = s; for (const d of ['/editor', '/diario/pagine', '/diario/luoghi', '/diario/giochi', '/libreria/raccolte', '/libreria/tuoi']) {
+        await vai(p, d); await p.locator('.invito').waitFor(); await p.waitForTimeout(150);
+        const x = await p.evaluate(() => { const c = document.getElementById('contenuto')!.getBoundingClientRect(), i = document.querySelector('.vuoto-largo, .pagina-area > .invito')!.getBoundingClientRect(), f = [...document.querySelectorAll('.invito > *, .vuoto-largo > section')].map((e) => e.getBoundingClientRect()), su = Math.min(...f.map((r) => r.top)), giu = Math.max(...f.map((r) => r.bottom)), prima = Math.max(...[...document.querySelectorAll('.testata, .schede')].map((e) => e.getBoundingClientRect().bottom)); return { lato: Math.abs((Math.min(...f.map((r) => r.left)) + Math.max(...f.map((r) => r.right))) / 2 - (c.left + c.right) / 2), sopra: su - prima, sotto: c.bottom - giu, scorre: i.bottom > c.bottom + 60 }; });
+        if (x.lato > 6) male.push(`${d} ${w}: spostato di ${Math.round(x.lato)} di lato`); if (!x.scorre && Math.abs(x.sopra - x.sotto) > 70) male.push(`${d} ${w}: ${Math.round(x.sopra)} sopra e ${Math.round(x.sotto)} sotto`);
+      } await s.c.close();
+    }
+    assert.deepEqual(male, []);
+  });
+
+  it('il nome di un’icona compare dentro la finestra, anche se è stretta', async () => {
+    const male: string[] = []; for (const [w, h] of [[420, 800], [700, 700], [1280, 720]] as const) {
+      const s = await scheda(v, { w, h }), { p } = s; await importa(p, FOTO('gatto')); const l = p.locator('.cassettiera button:visible'), n = await l.count(); for (let i = 0; i < n; i++) { const b = l.nth(i); await p.mouse.move(w / 2, h / 2); await b.scrollIntoViewIfNeeded(); await b.hover(); await p.waitForTimeout(430); const t = await p.evaluate(() => { const e = document.querySelector('.suggerisci'); if (!e) return null; const r = e.getBoundingClientRect(); return { testo: e.textContent, x: r.left, y: r.top, dx: r.right, giu: r.bottom }; }); if (t && (t.x < 0 || t.y < 0 || t.dx > w || t.giu > h)) male.push(`${w}×${h}: «${t.testo}» da ${Math.round(t.x)},${Math.round(t.y)} a ${Math.round(t.dx)},${Math.round(t.giu)}`); } await s.c.close();
+    }
+    assert.deepEqual(male, []);
+  });
+
+  it('nell’editor il foglio tiene la sua forma e riempie il posto che ha', async () => {
+    const s = await scheda(v, { w: 1280, h: 720 }), { p } = s; await importa(p, FOTO('procione')); const forma = await p.evaluate(() => { const q = (window as unknown as { __lif: { ed: { pagina: { w: number; h: number } } } }).__lif.ed.pagina; return q.w / q.h; });
+    for (const [w, h] of [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [2560, 1440], [1024, 768]] as const) {
+      await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(450); const r = await foglio(p), q = (await p.locator('.palco').boundingBox())!, lati = (await p.locator('.pannello').boundingBox())!;
+      assert.ok(Math.abs(r.w / r.h - forma) < 0.01, `${w}×${h}: foglio ${r.w}×${r.h}`); assert.ok(r.x >= q.x && r.y >= q.y && r.x + r.w <= q.x + q.width && r.y + r.h <= q.y + q.height, `${w}×${h}: il foglio esce dal suo posto`); assert.ok(Math.max(r.w / q.width, r.h / q.height) > 0.8, `${w}×${h}: il foglio è piccolo`); assert.ok(q.width > w * 0.4 && lati.width >= 260 && Math.abs(lati.x + lati.width - w) < 1, `${w}×${h}: palco ${q.width}, pannello ${lati.width}`);
+    }
+    pulita(s); await s.c.close();
+  });
+
+  it('la barra si stringe alle sole icone: i nomi compaiono passandoci sopra e la scelta resta', async () => {
+    const s = await scheda(v, { w: 1366, h: 768 }), { p } = s, largo = (): Promise<number> => p.locator('.nav').evaluate((e) => e.getBoundingClientRect().width), prima = await largo(); await p.getByRole('button', { name: 'Stringi la barra' }).click(); await finche(largo, (x) => x < prima - 20, 'più stretta'); await vai(p, '/studio'); await p.locator('.modello').first().waitFor(); assert.deepEqual([...await guai(p), ...await spazio(p)], []);
+    const studio = p.locator('.nav').getByRole('link', { name: 'Diario', exact: true }); await studio.hover(); const s1 = p.locator('.suggerisci'); await s1.waitFor(); assert.equal(await s1.textContent(), 'Diario'); const [a, b] = [(await studio.boundingBox())!, (await s1.boundingBox())!]; assert.ok(b.x >= a.x + a.width - 2 && Math.abs(b.y + b.height / 2 - a.y - a.height / 2) < 4, 'il nome sta di fianco alla sua icona'); await p.mouse.move(700, 400); await s1.waitFor({ state: 'detached' });
+    await p.keyboard.press('Tab'); await p.reload(); await p.waitForSelector('.nav'); assert.ok((await largo()) < prima - 20, 'resta stretta alla riapertura'); await p.getByRole('button', { name: 'Allarga la barra' }).click(); await finche(largo, (x) => Math.abs(x - prima) < 1, 'come prima'); pulita(s); await s.c.close();
+  });
+
+  it('la densità stringe o allarga testi, comandi e schede, senza rompere le pagine', async () => {
+    const s = await scheda(v, { w: 1600, h: 900 }), { p } = s, misure = async (): Promise<number[]> => { await vai(p, '/studio'); await p.locator('.modello').first().waitFor(); return p.evaluate(() => [parseFloat(getComputedStyle(document.querySelector('.modello strong')!).fontSize), document.querySelector('.schede a')!.getBoundingClientRect().height, getComputedStyle(document.querySelector('.modelli')!).gridTemplateColumns.split(' ').length]); }; await ripristina(p); const m = await misure(), trovati: string[] = [];
+    for (const [nome, verso] of [['Compatta', -1], ['Spaziosa', 1]] as const) { await vai(p, '/impostazioni'); await p.getByRole('group', { name: 'Densità' }).getByRole('button', { name: nome }).click(); const x = await misure(); assert.ok((x[0]! - m[0]!) * verso > 0.8 && (x[1]! - m[1]!) * verso > 2, `${nome}: ${x} contro ${m}`); for (const d of PAGINE) { await vai(p, d); await p.locator('.pagina-area').waitFor(); await p.waitForTimeout(120); for (const g of [...await guai(p), ...await spazio(p)]) trovati.push(`${nome} ${d}: ${g}`); } }
+    assert.deepEqual([...new Set(trovati)], []); pulita(s); await s.c.close();
+  });
+
+  it('anche in una finestra bassa si raggiungono tutte le aree', async () => {
+    for (const [w, h] of [[844, 390], [1280, 480], [1280, 620]] as const) { const s = await scheda(v, { w, h }); const fuori = await s.p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.nav a:not(.marchio)')].filter((e) => { const r = e.getBoundingClientRect(); return r.bottom > innerHeight + 1 || r.top < -1 || r.height < 40; }).map((e) => e.textContent)); assert.deepEqual(fuori, [], `${w}×${h}`); await s.c.close(); }
   });
 });
 
@@ -59,7 +135,6 @@ describe('editor con le dita', { concurrency: false }, () => {
 });
 
 describe('senza mouse, senza movimento', { concurrency: false }, () => {
-  after(async () => { await v.chiudi(); });
   /** Il comando che ha il fuoco: nome, se si vede quale è e se sta in una finestra. */
   const fuoco = (p: Scheda['p']): Promise<{ nome: string; segnato: boolean; finestra: boolean }> => p.evaluate(() => { const e = document.activeElement as HTMLElement; if (e === document.body) return { nome: '', segnato: false, finestra: false }; const c = getComputedStyle(e), d = getComputedStyle(e, '::after'); return { nome: (e.getAttribute('aria-label') || e.textContent || (e as HTMLInputElement).placeholder || '').trim(), segnato: (c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0) || c.boxShadow !== 'none' || (c.borderTopStyle === 'solid' && c.borderTopColor === 'rgb(169, 172, 255)') || (d.content !== 'none' && d.opacity === '1'), finestra: !!e.closest('dialog') }; });
   const finoA = async (p: Scheda['p'], nome: RegExp, passi = 120): Promise<void> => { for (let i = 0; i < passi; i++) { await p.keyboard.press('Tab'); const f = await fuoco(p); assert.ok(f.segnato || f.nome === '', `non si vede dove si è: ${f.nome}`); if (nome.test(f.nome)) return; } assert.fail(`con il tasto Tab non si arriva a ${nome}`); };

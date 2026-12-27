@@ -2,6 +2,7 @@
 import { CATALOGO, FRANCHISE_BASE, VERSIONE_CATALOGO } from '../modelli/catalogo.ts';
 import { nuovoId } from '../nucleo/id.ts';
 import type { Copia, Formato, Franchise, Gioco, Progresso, RicordoGioco, StatoGioco, TipoVoce } from './tipi-dati.ts';
+import { linguaApp } from '../nucleo/lingue.ts';
 
 export const NOMI_STATO: Record<StatoGioco, string> = {
   'non-iniziato': 'Non iniziato', 'in-corso': 'In corso', giocato: 'Giocato', completato: 'Completato', 'completato-100': 'Completato al 100%', abbandonato: 'Abbandonato', 'in-pausa': 'In pausa',
@@ -35,6 +36,16 @@ export const eCompletato = (s: StatoGioco): boolean => s === 'completato' || s =
 export interface Statistiche {
   voci: number; posseduti: number; nonPosseduti: number; giocati: number; completati: number; nonIniziati: number; inCorso: number; desiderati: number; copieFisiche: number; copieDigitali: number;
   piattaforme: { nome: string; quante: number }[]; votoMedio: number | null; votati: number; perStato: { stato: StatoGioco; quanti: number }[]; spesa: { valuta: string; totale: number; copie: number }[];
+  /** Posseduti e mai cominciati. */ arretrati: Gioco[]; /** Quanti giochi per ogni stella piena, da 5 a 1. */ perVoto: { stelle: number; giochi: Gioco[] }[];
+  perSerie: { id: string; voci: number; posseduti: number; completati: number; voto: number | null; giochi: Gioco[] }[]; /** Dal primo anno all'ultimo, senza buchi. */ perAnno: { anno: number; presi: Gioco[]; finiti: Gioco[] }[];
+}
+
+/** L'anno in cui un gioco è entrato in casa: la prima copia comprata. Senza date non si tira a indovinare. */
+const annoPreso = (copie: readonly Copia[]): number => { const a = copie.map((c) => Number(c.acquisto.slice(0, 4))).filter((n) => n > 1970); return a.length ? Math.min(...a) : 0; };
+function anni(giochi: readonly Gioco[], per: ReadonlyMap<string, readonly Copia[]>): Statistiche['perAnno'] {
+  const m = new Map<number, { presi: Gioco[]; finiti: Gioco[] }>(), di = (a: number): { presi: Gioco[]; finiti: Gioco[] } => { let v = m.get(a); if (!v) { v = { presi: [], finiti: [] }; m.set(a, v); } return v; };
+  for (const g of giochi) { const a = annoPreso(per.get(g.id) ?? []), f = eCompletato(g.progresso.stato) ? Number(g.progresso.fine.slice(0, 4)) : 0; if (a) di(a).presi.push(g); if (f > 1970) di(f).finiti.push(g); }
+  if (!m.size) return []; const fine = Math.max(...m.keys()), inizio = Math.max(Math.min(...m.keys()), fine - 19); return Array.from({ length: fine - inizio + 1 }, (_, i) => ({ anno: inizio + i, ...(m.get(inizio + i) ?? { presi: [], finiti: [] }) }));
 }
 
 export function statistiche(giochi: readonly Gioco[], copie: readonly Copia[]): Statistiche {
@@ -50,6 +61,8 @@ export function statistiche(giochi: readonly Gioco[], copie: readonly Copia[]): 
     votoMedio: votati.length ? votati.reduce((s, g) => s + g.voto, 0) / votati.length : null, votati: votati.length,
     perStato: (Object.keys(NOMI_STATO) as StatoGioco[]).map((stato) => ({ stato, quanti: stati.get(stato) ?? 0 })),
     spesa: [...spesa].map(([valuta, s]) => ({ valuta, ...s })),
+    arretrati: miei.filter((g) => !eGiocato(g.progresso.stato)), perVoto: [5, 4, 3, 2, 1].map((stelle) => ({ stelle, giochi: votati.filter((g) => Math.max(1, Math.floor(g.voto)) === stelle) })), perAnno: anni(giochi, per),
+    perSerie: [...new Set(giochi.map((g) => g.franchiseId))].map((id) => { const l = giochi.filter((g) => g.franchiseId === id), v = l.filter((g) => g.voto > 0); return { id, giochi: l, voci: l.length, posseduti: l.filter((g) => (per.get(g.id) ?? []).length > 0).length, completati: l.filter((g) => eCompletato(g.progresso.stato)).length, voto: v.length ? v.reduce((a, g) => a + g.voto, 0) / v.length : null }; }).sort((a, b) => b.posseduti - a.posseduti || (b.voto ?? 0) - (a.voto ?? 0) || b.voci - a.voci),
   };
 }
 
@@ -61,7 +74,7 @@ export interface Filtri { testo: string; possesso: '' | 'posseduti' | 'non-posse
 export const FILTRI_VUOTI: Filtri = { testo: '', possesso: '', stato: '', formato: '', desideri: false, daGiocare: false, piattaforma: '', edizione: '', voto: 0, franchise: '', categoria: '' };
 export const filtriAttivi = (f: Filtri): number => (Object.keys(FILTRI_VUOTI) as (keyof Filtri)[]).filter((k) => k !== 'testo' && f[k] !== FILTRI_VUOTI[k]).length;
 
-const piatto = (s: string): string => s.toLocaleLowerCase('it').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const piatto = (s: string): string => s.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 export function filtra(giochi: readonly Gioco[], copie: readonly Copia[], f: Filtri): Gioco[] {
   const per = copiePerGioco(copie), t = piatto(f.testo.trim());
@@ -91,7 +104,7 @@ export function ordina(giochi: readonly Gioco[], copie: readonly Copia[], o: Ord
   return [...giochi].sort((a, b) => {
     const x = v(a), y = v(b), vx = x === '' || x === 0, vy = y === '' || y === 0;
     if (vx !== vy) return vx ? 1 : -1; // chi non ha il dato va in fondo, in entrambi i versi
-    return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'it', { numeric: true })) * segno || piatto(a.titolo).localeCompare(piatto(b.titolo), 'it');
+    return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), linguaApp(), { numeric: true })) * segno || piatto(a.titolo).localeCompare(piatto(b.titolo), linguaApp());
   });
 }
 

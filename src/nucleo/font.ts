@@ -1,4 +1,5 @@
 // Font disponibili per i testi della scena. I file stanno in public/font, con licenze che ne permettono la distribuzione (public/font/LICENZE.txt).
+import { t } from './lingue.ts';
 
 export type GruppoFont = 'gioco' | 'diario' | 'pennarello' | 'macchina' | 'cinema' | 'fumetto' | 'schermo' | 'personale';
 
@@ -53,7 +54,7 @@ export const FONT: readonly VoceFont[] = [
 ];
 
 export const NOMI_GRUPPI: Record<GruppoFont, string> = {
-  gioco: 'In gioco', diario: 'Diario', pennarello: 'Pennarello', macchina: 'Macchina da scrivere', cinema: 'Titoli', fumetto: 'Fumetto', schermo: 'Schermo', personale: 'I tuoi font',
+  gioco: 'In gioco', diario: 'Diario', pennarello: 'Pennarello', macchina: 'Macchina da scrivere', cinema: 'Titoli', fumetto: t('Fumetto¦tavola'), schermo: 'Schermo', personale: 'I tuoi font',
 };
 
 const personali = new Map<string, VoceFont>();

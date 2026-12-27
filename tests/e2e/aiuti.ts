@@ -8,15 +8,16 @@ import { chromium, firefox, webkit, type Browser, type BrowserContext, type Down
 import { apriChromium } from '../../scripts/browser.mjs';
 import { espandi, type Maschera } from '../../src/maschere/maschera.ts';
 
-export const RADICE = resolve(import.meta.dirname, '../..'), WWW = join(RADICE, 'www'), FOTO = (n: string): string => join(RADICE, 'public/demo', `${n}.jpg`);
+/** Con WWW=<cartella> le prove girano su un'altra versione costruita: serve a vedere una prova nuova fallire su quella già pubblicata. */
+export const RADICE = resolve(import.meta.dirname, '../..'), WWW = process.env.WWW ? resolve(process.env.WWW) : join(RADICE, 'www'), FOTO = (n: string): string => join(RADICE, 'public/demo', `${n}.jpg`);
 const TIPI: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.onnx': 'application/octet-stream', '.lfm': 'application/octet-stream', '.txt': 'text/plain' };
 
 /** Con BROWSER=firefox, webkit o edge le stesse prove girano su un altro browser (workflow «Altri browser»). Di serie: Chromium. */
 export const MOTORE = process.env.BROWSER ?? 'chromium';
-async function apriBrowser(): Promise<Browser> {
+async function apriBrowser(altri: readonly string[] = []): Promise<Browser> {
   if (MOTORE === 'firefox') return firefox.launch();
   if (MOTORE === 'edge') return chromium.launch({ channel: 'msedge' });
-  if (MOTORE !== 'webkit') return await apriChromium() as Browser;
+  if (MOTORE !== 'webkit') return await apriChromium(altri.length ? { args: ['--no-sandbox', '--force-color-profile=srgb', ...altri] } : {}) as Browser;
   // In una sessione usa e getta WebKit non salva le immagini nell'archivio: serve un profilo vero, uno per scheda
   const aperti: BrowserContext[] = [];
   return { newContext: async (o: Parameters<Browser['newContext']>[0]) => { const c = await webkit.launchPersistentContext(mkdtempSync(join(tmpdir(), 'lif-')), o); aperti.push(c); return c; }, close: async () => { for (const c of aperti) await c.close().catch(() => {}); } } as unknown as Browser;
@@ -24,18 +25,18 @@ async function apriBrowser(): Promise<Browser> {
 
 export interface Prova { base: string; browser: Browser; chiudi: () => Promise<void>; ferma: () => Promise<void>; /** Quante richieste sono uscite verso altri siti. */ fuori: string[] }
 /** Piccolo server statico sotto un sottopercorso, come GitHub Pages: scopre subito gli indirizzi assoluti sbagliati. */
-export async function avvia(cartella = WWW): Promise<Prova> {
+export async function avvia(cartella = WWW, /** Opzioni in più per Chromium, per esempio un microfono finto. */ altri: readonly string[] = []): Promise<Prova> {
   if (!existsSync(join(cartella, 'index.html'))) throw new Error('Manca www/: esegui prima «npm run build».');
   const s = createServer((r, a) => { const u = decodeURIComponent(new URL(r.url ?? '/', 'http://x').pathname); if (!u.startsWith('/Life_is_Framed/')) { a.writeHead(404).end(); return; } let f = join(cartella, u.slice('/Life_is_Framed/'.length)); if (!f.startsWith(cartella)) { a.writeHead(403).end(); return; } if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html'); if (!existsSync(f)) { a.writeHead(404).end(); return; } a.writeHead(200, { 'content-type': TIPI[extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }); createReadStream(f).pipe(a); });
   await new Promise<void>((si) => s.listen(0, '127.0.0.1', si));
-  const porta = (s.address() as { port: number }).port, browser = await apriBrowser();
+  const porta = (s.address() as { port: number }).port, browser = await apriBrowser(altri);
   const ferma = (): Promise<void> => new Promise((si) => { if (!s.listening) { si(); return; } s.close(() => si()); s.closeAllConnections(); });
   return { base: `http://127.0.0.1:${porta}/Life_is_Framed/`, browser, fuori: [], ferma, chiudi: async () => { await browser.close(); await ferma(); } };
 }
 
 export interface Scheda { c: BrowserContext; p: Page; errori: string[] }
-export async function scheda(v: Prova, o: { w?: number; h?: number; tocco?: boolean; c?: BrowserContext; sw?: boolean } = {}): Promise<Scheda> {
-  const c = o.c ?? await v.browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, hasTouch: !!o.tocco, ...(MOTORE === 'firefox' ? {} : { isMobile: !!o.tocco }), deviceScaleFactor: o.tocco ? 2 : 1, locale: 'it-IT', acceptDownloads: true, serviceWorkers: o.sw ? 'allow' : 'block', ...(MOTORE === 'chromium' || MOTORE === 'edge' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
+export async function scheda(v: Prova, o: { w?: number; h?: number; tocco?: boolean; c?: BrowserContext; sw?: boolean; /** Lingua del dispositivo, per esempio «de-DE». */ lingua?: string } = {}): Promise<Scheda> {
+  const c = o.c ?? await v.browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, hasTouch: !!o.tocco, ...(MOTORE === 'firefox' ? {} : { isMobile: !!o.tocco }), deviceScaleFactor: o.tocco ? 2 : 1, locale: o.lingua ?? 'it-IT', acceptDownloads: true, serviceWorkers: o.sw ? 'allow' : 'block', ...(MOTORE === 'chromium' || MOTORE === 'edge' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
   const p = await c.newPage(), errori: string[] = [];
   p.setDefaultTimeout(15_000);
   // La rete verso l'esterno non serve alle prove: si blocca e si tiene il conto
@@ -70,5 +71,39 @@ export async function scarica(p: Page, f: () => Promise<unknown>): Promise<{ nom
 /** Un backup completo fatto con la 1.0.0: progetti di ogni tipo, diario, luoghi, collezione, una foto con la sua selezione. Non si rigenera: deve riaprirsi con ogni versione futura. */
 export const PIENO = join(RADICE, 'tests/dati/backup-schema-1.lifeframed');
 /** Ripristina un backup passando dalle Impostazioni, come farebbe chiunque. */
-export async function ripristina(p: Page, file = PIENO): Promise<void> { await vai(p, '/impostazioni/dati'); await scegliFile(p, p.getByRole('button', { name: 'Ripristina', exact: true }), file); await p.locator('dialog[open]').getByRole('button', { name: 'Aggiungi ai miei dati' }).click(); await p.locator('dialog[open]').waitFor({ state: 'detached' }); await p.waitForTimeout(400); }
+export async function ripristina(p: Page, file = PIENO, dice = (testo: string): string => testo): Promise<void> { await vai(p, '/impostazioni/dati'); await scegliFile(p, p.getByRole('button', { name: dice('Ripristina'), exact: true }), file); await p.locator('dialog[open]').getByRole('button', { name: dice('Aggiungi ai miei dati') }).click(); await p.locator('dialog[open]').waitFor({ state: 'detached' }); await p.waitForTimeout(400); }
+/** Le righe di una tabella, lette dal database e non dallo schermo. Di foto e suoni resta il peso, non il contenuto. */
+export const tabella = <T = Record<string, unknown>>(p: Page, t: string): Promise<T[]> => p.evaluate((t) => new Promise<unknown[]>((si, no) => { const r = indexedDB.open('life-is-framed'); r.onerror = () => no(r.error); r.onsuccess = () => { const q = r.result.transaction(t).objectStore(t).getAll(); q.onsuccess = () => si(q.result.map((x: unknown) => { const { blob, ...resto } = x as { blob?: Blob }; return JSON.parse(JSON.stringify(blob ? { ...resto, byte: blob.size } : resto)) as unknown; })); }; }), t) as Promise<T[]>;
 export const pulita = (s: Scheda): void => assert.deepEqual(s.errori, [], 'errori nella console');
+
+// ── Controlli di ogni schermata ──
+export const PAGINE = ['/', '/editor', '/studio', '/studio/storie', '/studio/tavole', '/studio/personaggi', '/diario', '/diario/pagine', '/diario/pagine/d-1', '/diario/linea', '/diario/luoghi', '/diario/muri', '/diario/giochi', '/diario/sfide', '/libreria', '/libreria/foto', '/libreria/suoni', '/libreria/moodboard', '/libreria/pacchetti', '/libreria/esportazioni', '/libreria/contorni', '/libreria/atmosfere', '/libreria/modelli', '/libreria/temi', '/libreria/font', '/libreria/raccolte', '/libreria/tuoi', '/collezione', '/collezione/statistiche', '/collezione/serie', '/collezione/gioco/gioco-lis1', '/collezione/gioco/g-fire', '/impostazioni', '/impostazioni/scorciatoie', '/impostazioni/dati', '/impostazioni/informazioni', '/assistente', '/assistente/automazioni', '/assistente/foto', '/assistente/cronologia', '/impara'];
+/** Cerca nella pagina visibile ciò che esce dai bordi, i testi tagliati nei pulsanti e i controlli senza nome. */
+export const guai = (p: Scheda['p']): Promise<string[]> => p.evaluate(() => {
+  const g: string[] = [], c = document.getElementById('contenuto')!, W = innerWidth; if (c.scrollWidth > c.clientWidth + 1) g.push(`scorre in orizzontale: ${c.scrollWidth} > ${c.clientWidth}`);
+  for (const e of document.querySelectorAll<HTMLElement>('button, a, input, select, textarea, [role=button]')) {
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('.stanza-voci') || getComputedStyle(e).visibility === 'hidden') continue; const nome = (e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent || (e as HTMLInputElement).placeholder || (e.closest('label')?.textContent ?? '') || (e.id && document.querySelector(`label[for="${e.id}"]`)?.textContent) || '').trim();
+    if (!nome) g.push(`senza nome: ${e.outerHTML.slice(0, 110)}`); const scorre = e.closest('.schede, .gettoni, .gruppi, .striscia, .scorre-x, .cassettiera, table'); if (!scorre && (r.right > W + 1 || r.left < -1)) g.push(`fuori dallo schermo: ${nome.slice(0, 40)}`); if ((e.tagName === 'BUTTON' || e.classList.contains('p')) && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflow !== 'visible') g.push(`testo tagliato: ${nome.slice(0, 40)}`);
+  }
+  for (const n of document.querySelectorAll<HTMLElement>('nav.schede')) { const a = n.querySelector('[aria-current]')?.getBoundingClientRect(), r = n.getBoundingClientRect(); if (!a) g.push('nessuna scheda aperta'); else if (a.left < r.left - 2 || a.right > r.right + 2) g.push('la scheda aperta è fuori vista'); }
+  for (const d of document.querySelectorAll<HTMLElement>('dialog[open]')) { const r = d.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1 || r.top < -1 || r.bottom > innerHeight + 1) g.push('la finestra esce dallo schermo'); if (W <= 640 && r.width < W - 1) g.push('la finestra non riempie la larghezza'); const t = d.querySelector('h2')?.getBoundingClientRect(); if (t && t.left - r.left < 12) g.push('il titolo della finestra tocca il bordo'); const b = d.querySelector<HTMLElement>('.corpo'); if (b && b.scrollWidth > b.clientWidth + 1) g.push('la finestra scorre in orizzontale'); }
+  for (const e of document.querySelectorAll<HTMLElement>('.taglia')) if (e.scrollWidth > e.clientWidth + 1 && e.getBoundingClientRect().width > 1 && /flex|grid/.test(getComputedStyle(e).display)) g.push(`tagliato senza puntini: ${(e.textContent ?? '').slice(0, 40)}`);
+  const barra = [...document.querySelectorAll<HTMLElement>('.nav a:not(.marchio) > span:last-child')].map((e) => { const o = document.createRange(); o.selectNodeContents(e); return { nome: e.textContent, r: o.getBoundingClientRect() }; }).filter((x) => x.r.width > 2); for (const [i, x] of barra.entries()) { const y = barra[i + 1]; if (y && Math.abs(x.r.top - y.r.top) < 4 && x.r.right > y.r.left - 1) g.push(`nella barra si toccano «${x.nome}» e «${y.nome}»`); }
+  for (const e of document.querySelectorAll<HTMLElement>('h1, h2, h3, p, strong')) { const r = e.getBoundingClientRect(); if (r.width && r.right > W + 2 && !e.closest('.schede, .gettoni, .striscia, table')) g.push(`testo fuori: ${(e.textContent ?? '').slice(0, 40)}`); }
+  return g;
+});
+
+/** Guarda come la pagina usa lo schermo: larghezza, righe piene, forma delle schede, posto della navigazione. */
+export const spazio = (p: Scheda['p']): Promise<string[]> => p.evaluate(() => {
+  const g: string[] = [], c = document.getElementById('contenuto')!, m = c.getBoundingClientRect(), a = c.querySelector<HTMLElement>('.pagina-area'), n = document.querySelector('.nav')!.getBoundingClientRect(); if (!a) return ['manca la pagina'];
+  if (innerWidth > 820 ? Math.abs(n.right - m.left) > 1 || n.height < innerHeight - 1 || n.width > innerWidth * 0.11 : Math.abs(n.top - m.bottom) > 1) g.push('la navigazione non sta accanto alla pagina');
+  const dentro = (e: HTMLElement): [number, number] => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return [r.left + parseFloat(s.paddingLeft), r.left + e.clientWidth - parseFloat(s.paddingRight)]; }, [sx, dx] = dentro(a), usa = (dx - sx) / c.clientWidth; if (usa < 0.9) g.push(`la pagina usa il ${Math.round(usa * 100)}% della larghezza`); if (Math.abs(sx - m.left - (m.left + c.clientWidth - dx)) > 1) g.push('i margini non sono uguali');
+  for (const e of a.querySelectorAll<HTMLElement>('.modelli, .stampe, .griglia-voci, .pezzi, .griglia-giochi, .luoghi, .ricordi-gioco, .sfide, .voci-linea, .campioni')) {
+    const f = [...e.children] as HTMLElement[], [i, d] = dentro(e), y = f[0]?.offsetTop ?? 0, riga = f.filter((x) => Math.abs(x.offsetTop + x.offsetHeight - y - f[0]!.offsetHeight) < 3 || Math.abs(x.offsetTop - y) < 3); if (!f.length || f.length === riga.length) continue; // una riga sola può restare a metà
+    const fine = Math.max(...riga.map((x) => i + x.offsetLeft + x.offsetWidth - f[0]!.offsetLeft)); if (d - fine > 3) g.push(`${e.className}: la riga si ferma ${Math.round(d - fine)} pixel prima`);
+  }
+  for (const e of a.querySelectorAll('.modello .anteprima')) { const r = e.getBoundingClientRect(); if (Math.abs(r.width / r.height - 1.5) > 0.02) g.push(`anteprima deformata: ${Math.round(r.width)}×${Math.round(r.height)}`); }
+  for (const e of a.querySelectorAll('.copertina:not(.mini)')) { const r = e.getBoundingClientRect(); if (Math.abs(r.width / r.height - 0.75) > 0.02) g.push(`copertina deformata: ${Math.round(r.width)}×${Math.round(r.height)}`); }
+  for (const e of a.querySelectorAll('.modello, .stampa, .tessera-gioco, .luogo, .pezzo, .tessera-voce')) { const r = e.getBoundingClientRect(); if (innerHeight > 600 && r.height > innerHeight * 0.8) g.push(`${e.className} alta ${Math.round(r.height)} su ${innerHeight}`); if (r.width && r.width < 88) g.push(`${e.className} larga solo ${Math.round(r.width)}`); }
+  return [...new Set(g)];
+});

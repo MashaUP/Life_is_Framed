@@ -66,7 +66,7 @@ jobs:
   # Le stesse prove che si fanno sul computer, con il Chrome già installato sui server di GitHub.
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

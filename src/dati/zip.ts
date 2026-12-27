@@ -28,25 +28,29 @@ export function creaZip(file: readonly FileZip[], quando = new Date()): Uint8Arr
 }
 
 async function gonfia(d: Uint8Array, atteso: number): Promise<Uint8Array> {
-  const flusso = new Blob([d as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw')), r = new Uint8Array(await new Response(flusso).arrayBuffer());
-  if (r.length !== atteso) throw new Error('File ZIP danneggiato');
+  // Si legge un pezzo alla volta: un file che si gonfia più di quanto dichiara si ferma subito, prima di riempire la memoria
+  const l = new Blob([d as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), r = new Uint8Array(atteso); let n = 0;
+  for (;;) { const { done, value } = await l.read(); if (done) break; if (n + value.length > atteso) { void l.cancel(); throw new Error('File ZIP danneggiato'); } r.set(value, n); n += value.length; }
+  if (n !== atteso) throw new Error('File ZIP danneggiato');
   return r;
 }
 
-/** Legge uno ZIP e controlla l'integrità di ogni file. */
-export async function leggiZip(d: Uint8Array): Promise<Map<string, Uint8Array>> {
+/** Legge uno ZIP e controlla l'integrità di ogni file. Con dei limiti, si ferma prima di aprire qualcosa di troppo grande. */
+export async function leggiZip(d: Uint8Array, limiti?: { aperto: number; quanti: number }): Promise<Map<string, Uint8Array>> {
   const v = new DataView(d.buffer, d.byteOffset, d.byteLength), leggi = new TextDecoder();
   let e = d.length - 22;
   while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) { e--; if (d.length - e > 66000) break; }
   if (e < 0 || v.getUint32(e, true) !== 0x06054b50) throw new Error('Non è un file ZIP valido, oppure il download si è interrotto.');
   const quanti = v.getUint16(e + 10, true), fuori = new Map<string, Uint8Array>();
-  let p = v.getUint32(e + 16, true);
+  let p = v.getUint32(e + 16, true), tot = 0;
+  if (limiti && quanti > limiti.quanti) throw new Error('Dentro ci sono troppi file.');
   for (let i = 0; i < quanti; i++) {
     if (p + 46 > d.length || v.getUint32(p, true) !== 0x02014b50) throw new Error('Indice dello ZIP danneggiato');
     const come = v.getUint16(p + 10, true), crc = v.getUint32(p + 16, true), c = v.getUint32(p + 20, true), n = v.getUint32(p + 24, true), ln = v.getUint16(p + 28, true), extra = v.getUint16(p + 30, true), nota = v.getUint16(p + 32, true), da = v.getUint32(p + 42, true);
     const nome = leggi.decode(d.subarray(p + 46, p + 46 + ln));
     p += 46 + ln + extra + nota;
     if (nome.endsWith('/')) continue;
+    tot += n; if (n > 0x7fffffff || (limiti && tot > limiti.aperto)) throw new Error('Il contenuto del file è troppo grande.');
     const inizio = da + 30 + v.getUint16(da + 26, true) + v.getUint16(da + 28, true), grezzo = d.subarray(inizio, inizio + c);
     if (come !== 0 && come !== 8) throw new Error(`Compressione non supportata in «${nome}»`);
     const dati = come === 0 ? grezzo : await gonfia(grezzo, n);

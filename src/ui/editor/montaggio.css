@@ -1,0 +1,70 @@
+/* Il montaggio: schermo e scheda sopra, regia e linea del tempo sotto. */
+dialog.finestra[data-nome="montaggio"] { width: min(1560px, calc(100vw - 32px)); height: min(94dvh, 1100px); max-height: 94dvh; }
+.finestra[data-nome="montaggio"] > .corpo { display: grid; padding: 0 22px 18px; overflow: hidden; }
+.montaggio { display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1.7fr) minmax(300px, 1fr); gap: 12px 20px; min-height: 0; min-width: 0; }
+.montaggio .schermo { min-height: 0; min-width: 0; border-radius: var(--r2); overflow: hidden; background: #05070f; }
+.montaggio .schermo canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+.scheda-montaggio { display: grid; align-content: start; gap: 13px; min-height: 0; overflow: auto; padding-right: 6px; scrollbar-width: thin; }
+.scheda-montaggio > header strong { font-size: 1.05rem; gap: 7px; }
+.scheda-montaggio .comparse { display: grid; gap: 9px; padding-top: 4px; }
+.scheda-montaggio .comparse ul { display: grid; gap: 8px; }
+.scheda-montaggio .comparse li { display: grid; gap: 7px; padding: 8px 10px; border-radius: 10px; background: var(--notte); }
+.scheda-montaggio .comparse li > .riga > .taglia { flex: 1; min-width: 0; font-weight: 600; font-size: 0.86rem; }
+.scheda-montaggio .comparse li > .riga > .cursore { flex: 1; }
+.scheda-montaggio .comparse li select { flex: none; width: 150px; min-height: 34px; padding-block: 4px; font-size: 0.84rem; }
+.scheda-montaggio .comparse li > .p { justify-self: start; }
+
+.montaggio .regia { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.montaggio .regia .orario { min-width: 118px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.montaggio .regia .orario i { font-style: normal; font-weight: 400; color: var(--gesso-3); }
+
+.montaggio .linea-tempo { grid-column: 1 / -1; overflow: auto; max-height: 36dvh; padding: 0 0 10px; border-radius: var(--r2); background: var(--notte-giu); overscroll-behavior-x: contain; scrollbar-width: thin; }
+.montaggio .nastro { position: relative; min-width: 100%; margin-left: 14px; padding-bottom: 4px; }
+.montaggio .righello { position: sticky; top: 0; z-index: 4; height: 30px; background: var(--notte-giu); cursor: ew-resize; touch-action: none; }
+.montaggio .righello span { position: absolute; top: 8px; padding-left: 5px; border-left: 1px solid var(--bruma); color: var(--gesso-3); font-size: 0.7rem; line-height: 1.3; font-variant-numeric: tabular-nums; pointer-events: none; }
+.montaggio .pista-scene { position: relative; height: 82px; }
+.montaggio .pista-scene li { position: absolute; top: 0; bottom: 0; }
+.montaggio .scena-tempo { position: absolute; inset: 0 1px 0 0; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--indaco-su); color: #fff; cursor: pointer; }
+.montaggio .scena-tempo .anteprima, .montaggio .scena-tempo .anteprima img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.montaggio .scena-tempo .taglia { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 8px 5px; background: linear-gradient(transparent, #05070fd9); font-size: 0.74rem; font-weight: 600; text-align: left; }
+.montaggio .scena-tempo .segnetti { position: absolute; left: 6px; top: 5px; display: flex; gap: 4px; }
+.montaggio .scena-tempo .segnetti svg { padding: 3px; width: 20px; height: 20px; border-radius: 50%; background: #05070fbd; }
+.montaggio .pista-scene li.scena-scelta .scena-tempo { box-shadow: inset 0 0 0 3px var(--lavanda); }
+.montaggio .pista-scene li.scena-scelta .scena-tempo::after { content: ""; position: absolute; inset: 0; border-radius: 8px; box-shadow: inset 0 0 0 3px var(--lavanda); pointer-events: none; }
+.montaggio .pista-scene .tra { position: absolute; right: -13px; top: 28px; z-index: 3; }
+.montaggio .pista-scene .tra .pi { width: 26px; height: 26px; border: 2px solid var(--notte-giu); background: var(--bruma); color: var(--gesso); }
+.montaggio .pista-scene .tra .pi:hover { background: var(--lavanda); color: var(--su-lavanda); }
+.montaggio .bordo { position: absolute; top: 0; bottom: 0; width: 13px; z-index: 2; cursor: ew-resize; touch-action: none; }
+.montaggio .bordo.sx { left: 0; } .montaggio .bordo.dx { right: 0; }
+.montaggio .bordo::after { content: ""; position: absolute; top: 28%; bottom: 28%; left: 5px; width: 3px; border-radius: 3px; background: #fff; opacity: 0; }
+.montaggio .pista-scene li:hover .bordo::after, .montaggio .pista-scene li.scena-scelta .bordo::after, .montaggio .suono:hover .bordo::after, .montaggio .suono.scelto .bordo::after { opacity: 0.8; }
+.montaggio .pista-comparse { position: relative; display: grid; gap: 3px; padding: 7px 0 3px; }
+.montaggio .comparsa { position: relative; display: block; height: 18px; border-radius: 5px; background: var(--lavanda-giu); color: var(--gesso); font-size: 0.68rem; line-height: 18px; }
+.montaggio .comparsa i { position: absolute; inset: 0 8px 0 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-style: normal; }
+.montaggio .comparsa b { position: absolute; top: 0; bottom: 0; width: 14px; z-index: 1; cursor: ew-resize; touch-action: none; }
+.montaggio .comparsa b::after { content: ""; position: absolute; top: 3px; bottom: 3px; left: 4px; width: 4px; border-radius: 3px; background: var(--lavanda); }
+.montaggio .comparsa b:first-child { left: -4px; } .montaggio .comparsa b:last-child { right: -4px; }
+.montaggio .piste-suoni { position: relative; min-height: 50px; margin-top: 8px; }
+.montaggio .piste-suoni > .minuto { padding: 13px 0; max-width: min(78ch, calc(100vw - 64px)); position: sticky; left: 14px; }
+.montaggio .suono { position: absolute; height: 44px; border-radius: 8px; background: #2f4a63; color: #a9d3f2; overflow: hidden; }
+.montaggio .suono.voce { background: #5a3f52; color: #ffc2d6; } .montaggio .suono.musica { background: #40406f; color: #c9caff; } .montaggio .suono.ambiente { background: #2c5049; color: #a8e2ca; }
+.montaggio .suono.scelto { box-shadow: 0 0 0 2.5px var(--lavanda); }
+.montaggio .suono.scelto .onda { touch-action: none; cursor: grab; } .montaggio .suono.scelto .onda:active { cursor: grabbing; }
+.montaggio .suono.manca { background: repeating-linear-gradient(135deg, #5b2f38 0 9px, #472630 9px 18px); color: #ffc0c6; }
+.montaggio .suono .onda { position: absolute; inset: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.montaggio .suono .onda canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: 40px; opacity: 0.8; }
+.montaggio .suono .onda .taglia { position: absolute; left: 9px; right: 9px; top: 3px; color: #fff; font-size: 0.72rem; font-weight: 600; text-align: left; text-shadow: 0 1px 4px #000; }
+.montaggio .suono .onda .taglia svg { display: inline-block; margin-right: 5px; vertical-align: -2px; }
+.montaggio .fuori-storia { position: absolute; top: 30px; bottom: 0; right: 0; background: repeating-linear-gradient(135deg, transparent 0 7px, #ffffff0a 7px 14px); border-left: 1px dashed var(--bruma-su); pointer-events: none; }
+.montaggio .testina { position: absolute; left: 0; top: 0; bottom: 0; z-index: 5; width: 0; border-left: 2px solid var(--tramonto); pointer-events: none; }
+.montaggio .testina::before { content: ""; position: absolute; left: -7px; top: 2px; border: 6px solid transparent; border-top: 9px solid var(--tramonto); }
+
+@media (max-width: 820px) {
+  dialog.finestra[data-nome="montaggio"] { width: 100vw; height: calc(100dvh - var(--sicuro-su)); max-height: calc(100dvh - var(--sicuro-su)); border-radius: 0; }
+  .finestra[data-nome="montaggio"] > .corpo { display: block; padding: 0 12px calc(10px + var(--sicuro-giu)); overflow: auto; }
+  .montaggio { grid-template: auto auto auto auto / minmax(0, 1fr); align-content: start; }
+  .montaggio .schermo { order: 0; height: 30dvh; } .regia { order: 1; gap: 8px 12px; } .linea-tempo { order: 2; max-height: none; overflow-y: hidden; } .scheda-montaggio { order: 3; overflow: visible; padding: 0 0 12px; }
+  .bordo { width: 20px; } .bordo::after { left: 9px; } .bordo.sx::after { left: 7px; }
+}
+/* Schermi larghi ma bassi, come un telefono coricato: la scheda sta accanto alla linea del tempo */
+@media (min-width: 821px) and (max-height: 620px) { .montaggio { grid-template-rows: minmax(150px, 1fr) auto auto; } .linea-tempo { max-height: 42dvh; } .pista-scene { height: 62px; } .pista-scene .tra { top: 18px; } }

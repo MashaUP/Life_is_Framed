@@ -51,4 +51,8 @@
     <!-- Solo fino ad Android 10: servono per salvare in Immagini/Life is Framed. Dalla 11 in poi non si chiede niente. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <!-- Il microfono: Android lo chiede solo la prima volta che si preme «Registra». La voce resta sul telefono. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 </manifest>

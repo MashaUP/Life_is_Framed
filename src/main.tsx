@@ -1,13 +1,8 @@
-// Punto di partenza: prepara preferenze, caratteri e archivio, poi mostra l'app.
+// Punto di partenza: gli stili, poi la lingua, poi tutto il resto. L'ordine conta: i cataloghi (modelli, pezzi, sfide) si traducono mentre si caricano.
 import './stile/font.css';
 import './stile/base.css';
 import './stile/guscio.css';
 import './stile/pezzi.css';
-import { createRoot } from 'react-dom/client';
-import { ascoltaErrori } from './servizi/diagnostica.ts';
-import { App } from './ui/App.tsx';
-import { caricaLibreria, caricaPreferenze } from './ui/usa.ts';
+import { avviaLingua } from './servizi/lingua.ts';
 
-ascoltaErrori();
-const radice = createRoot(document.getElementById('radice')!);
-void Promise.all([caricaPreferenze(), caricaLibreria()]).finally(() => radice.render(<App />));
+void avviaLingua().then(() => import('./avvio.tsx'));

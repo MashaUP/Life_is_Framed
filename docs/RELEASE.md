@@ -2,10 +2,10 @@
 
 ## La prima volta
 
-1. **Crea il repository** `Life_is_Framed`, pubblico, e carica il contenuto della cartella `Life_is_Framed_GitHub`. Sono circa 370 file: dal sito di GitHub se ne caricano 100 alla volta, con [GitHub Desktop](https://desktop.github.com) tutti insieme. Attenzione alla cartella `.github`, che su Mac è nascosta.
+1. **Crea il repository** `Life_is_Framed`, pubblico, e carica il contenuto della cartella `Life_is_Framed_GitHub`. Sono circa 520 file: dal sito di GitHub se ne caricano 100 alla volta, con [GitHub Desktop](https://desktop.github.com) tutti insieme. Attenzione alla cartella `.github`, che su Mac è nascosta.
 2. **Accendi il sito:** Settings › Pages › Source: «GitHub Actions». Poi Actions › CI › Run workflow. Il sito esce su `https://mashaup.github.io/Life_is_Framed/`.
 3. **Facoltativo, segreti** (Settings › Secrets and variables › Actions):
-   - `DISCORD_WEBHOOK_URL` per l'annuncio su Discord. Senza, la release esce lo stesso con un avviso.
+   - `DISCORD_WEBHOOK_URL` per l'annuncio su Discord: [come si fa](#lannuncio-su-discord). Senza, la release esce lo stesso con un avviso.
    - i quattro `ANDROID_…` per un APK che si possa aggiornare: [ANDROID.md](ANDROID.md#firma). Meglio crearli prima di distribuire il primo APK.
 4. **Prova l'APK** prima della release: Actions › App Android › Run workflow.
 5. **Facoltativo, altri browser:** Actions › Altri browser › Run workflow esegue le prove di editor, diario e collezione su Firefox, Edge e WebKit.
@@ -35,9 +35,24 @@ Una versione pubblicata non si cambia più: se serve una correzione, è una vers
 2. rifà controlli, lint, tipi e prove di unità;
 3. costruisce l'APK e controlla firma e numero di versione;
 4. allega alla release APK e SHA-256;
-5. annuncia su Discord, se c'è il webhook.
+5. annuncia su Discord, se c'è il webhook. Parte anche se l'APK non è riuscito: il sito è già aggiornato, e nel messaggio finisce solo ciò che c'è davvero.
 
 Chi usa il sito vede «È pronta una versione nuova» e decide quando ricaricare. Chi usa l'APK la trova con «Cerca aggiornamento».
+
+## L'annuncio su Discord
+
+Si prepara una volta sola.
+
+1. **Discord:** ingranaggio del canale › Integrazioni › Webhook › Nuovo webhook › Copia URL.
+2. **GitHub:** Settings › Secrets and variables › Actions › New repository secret. Nome `DISCORD_WEBHOOK_URL`, valore l'indirizzo copiato.
+
+Chi ha quell'indirizzo può scrivere nel canale: non va messo in un file, in una segnalazione o in una chat. Se esce, su Discord si elimina il webhook e se ne crea un altro.
+
+Nel messaggio ci sono titolo e testo della release, il link al sito, l'APK se c'è, un'immagine e la data. Il testo si prende da ciò che scrivi pubblicando la release: due o tre righe bastano. Non chiama nessuno per nome.
+
+- **Rimandarlo da solo:** Actions › Release › Run workflow, scrivi il tag e spunta «Manda solo l'annuncio». Ci mette un minuto. Serve anche se il segreto è arrivato dopo la release.
+- **Vederlo prima:** `gh release view v1.0.0 --json tagName,name,body,url,publishedAt,isPrerelease,assets > r.json`, poi `node scripts/annuncio.mjs r.json --prova`.
+- **Niente doppioni:** rilanciando un lavoro già annunciato («Re-run») il messaggio non parte una seconda volta. Se Discord non risponde bene lo script si ferma, perché il messaggio potrebbe essere arrivato: prima si guarda nel canale.
 
 ## Se qualcosa si ferma
 
@@ -47,7 +62,8 @@ Chi usa il sito vede «È pronta una versione nuova» e decide quando ricaricare
 | «Il sito non è stato pubblicato» | Pages è spento | Passo 2 qui sopra |
 | Errore nella costruzione dell'APK | Il riepilogo del lavoro mostra le righe importanti di Gradle | Correggi, poi Actions › Release › Run workflow con lo stesso tag: sostituisce i file |
 | «Manca il segreto ANDROID_KEYSTORE_B64» | Non è un errore | L'APK esce in versione di prova |
-| «Nessun annuncio» | Manca il webhook | Aggiungilo e rilancia con «Annuncia anche su Discord» |
+| «Nessun annuncio» | Manca il webhook | Aggiungilo e rilancia con «Manda solo l'annuncio» |
+| «Discord non riconosce più questo webhook» | Il webhook è stato eliminato | Creane un altro e aggiorna il segreto |
 
 ## Cambiare i link senza una versione nuova
 

@@ -1,0 +1,185 @@
+{
+ "cerca": {
+  "searchinfo": {
+   "search": "Life is Strange"
+  },
+  "search": [
+   {
+    "id": "Q18536861",
+    "label": "Life Is Strange",
+    "description": "avventura grafica ad episodi del 2015"
+   },
+   {
+    "id": "Q38609053",
+    "label": "Life Is Strange",
+    "description": "serie di videogiochi"
+   },
+   {
+    "id": "Q138567315",
+    "label": "Life Is Strange",
+    "description": "American upcoming television series"
+   },
+   {
+    "id": "Q108603501",
+    "label": "Life Is Strange",
+    "description": "2021 digital soundtrack album by Angus & Julia Stone"
+   }
+  ],
+  "success": 1
+ },
+ "voce": {
+  "entities": {
+   "Q18536861": {
+    "type": "item",
+    "id": "Q18536861",
+    "labels": {
+     "it": {
+      "language": "it",
+      "value": "Life Is Strange"
+     },
+     "en": {
+      "language": "en",
+      "value": "Life Is Strange"
+     }
+    },
+    "descriptions": {
+     "it": {
+      "language": "it",
+      "value": "avventura grafica ad episodi del 2015"
+     }
+    },
+    "claims": {
+     "P577": [
+      {
+       "mainsnak": {
+        "snaktype": "value",
+        "property": "P577",
+        "datavalue": {
+         "value": {
+          "time": "+2015-01-30T00:00:00Z",
+          "timezone": 0,
+          "before": 0,
+          "after": 0,
+          "precision": 11,
+          "calendarmodel": "http://www.wikidata.org/entity/Q1985727"
+         },
+         "type": "time"
+        },
+        "datatype": "time"
+       },
+       "type": "statement",
+       "rank": "normal"
+      }
+     ],
+     "P400": [
+      {
+       "mainsnak": {
+        "snaktype": "value",
+        "datavalue": {
+         "value": {
+          "entity-type": "item",
+          "id": "Q13361286"
+         },
+         "type": "wikibase-entityid"
+        }
+       },
+       "type": "statement",
+       "rank": "normal"
+      },
+      {
+       "mainsnak": {
+        "snaktype": "value",
+        "datavalue": {
+         "value": {
+          "entity-type": "item",
+          "id": "Q5014725"
+         },
+         "type": "wikibase-entityid"
+        }
+       },
+       "type": "statement",
+       "rank": "normal"
+      },
+      {
+       "mainsnak": {
+        "snaktype": "value",
+        "datavalue": {
+         "value": {
+          "entity-type": "item",
+          "id": "Q1406"
+         },
+         "type": "wikibase-entityid"
+        }
+       },
+       "type": "statement",
+       "rank": "normal"
+      }
+     ]
+    }
+   }
+  },
+  "success": 1
+ },
+ "nomi": {
+  "entities": {
+   "Q1406": {
+    "type": "item",
+    "id": "Q1406",
+    "labels": {
+     "mul": {
+      "language": "mul",
+      "value": "Microsoft Windows"
+     },
+     "en": {
+      "language": "en",
+      "value": "Microsoft Windows"
+     },
+     "it": {
+      "language": "it",
+      "value": "Microsoft Windows"
+     }
+    }
+   },
+   "Q5014725": {
+    "type": "item",
+    "id": "Q5014725",
+    "labels": {
+     "it": {
+      "language": "it",
+      "value": "PlayStation 4"
+     },
+     "mul": {
+      "language": "mul",
+      "value": "PlayStation 4"
+     },
+     "en": {
+      "value": "PlayStation 4",
+      "language": "mul",
+      "for-language": "en"
+     }
+    }
+   },
+   "Q13361286": {
+    "type": "item",
+    "id": "Q13361286",
+    "labels": {
+     "mul": {
+      "language": "mul",
+      "value": "Xbox One"
+     },
+     "it": {
+      "value": "Xbox One",
+      "language": "mul",
+      "for-language": "it"
+     },
+     "en": {
+      "value": "Xbox One",
+      "language": "mul",
+      "for-language": "en"
+     }
+    }
+   }
+  },
+  "success": 1
+ }
+}

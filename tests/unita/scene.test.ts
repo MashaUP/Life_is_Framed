@@ -6,6 +6,7 @@ import { citate, rinnova } from '../../src/dati/progetti.ts';
 import { sullaPagina, sullaSagoma } from '../../src/disegno/misure.ts';
 import { disponi, scalaOriginale } from '../../src/esporta/rendi.ts';
 import { istante, programma, scenaA } from '../../src/esporta/sequenza.ts';
+import { perStampa } from '../../src/esporta/stampa.ts';
 import { AZIONI, SUGGERITE } from '../../src/modelli/azioni.ts';
 import { cercaComponenti, COMPONENTI, componente } from '../../src/modelli/componenti.ts';
 import { DISEGNI, disegno } from '../../src/modelli/disegni.ts';
@@ -105,7 +106,7 @@ describe('catalogo di pezzi e modelli', () => {
 
 describe('esportazione: misure e sequenze', () => {
   it('risoluzione originale: un pixel della foto è un pixel del file', () => { const p = paginaDaFoto({ id: 'foto-aaaaaaa', w: 4000, h: 3000 }), d = disponi(p, { w: 0, h: 0, adatta: 'originale' }, scalaOriginale(p)); assert.ok(Math.abs(d.w - 4000) <= 4 && Math.abs(d.h - 3000) <= 4, `${d.w}×${d.h}`); });
-  it('ogni profilo dà le misure promesse, senza deformare', () => { const p = creaPagina(); for (const f of PROFILI) { const d = disponi(p, f, 2); if (f.w && f.h) { assert.equal(d.w, f.w); assert.equal(d.h, f.h); } if (f.adatta === 'contieni') assert.ok(p.w * d.k <= d.w + 1 && p.h * d.k <= d.h + 1); } const x = disponi({ w: 1600, h: 900 }, { w: 800, h: 0, adatta: 'contieni' }, 1); assert.deepEqual([x.w, x.h], [800, 450]); });
+  it('ogni profilo dà le misure promesse, senza deformare', () => { const p = creaPagina(); for (const f of PROFILI) { const d = disponi(p, f, 2), m = perStampa(f, p) /* un foglio si gira come la pagina */; if (f.w && f.h) { assert.equal(d.w, m.w); assert.equal(d.h, m.h); assert.equal(d.w * d.h, f.w * f.h); } if (f.adatta === 'contieni') assert.ok(p.w * d.k <= d.w + 1 && p.h * d.k <= d.h + 1); } const x = disponi({ w: 1600, h: 900 }, { w: 800, h: 0, adatta: 'contieni' }, 1); assert.deepEqual([x.w, x.h], [800, 450]); });
   it('le scene vanno in fila e le battute avanzano', () => { const d = creaDialogo(t, { attiva: 0, battute: [1, 2, 3].map((n) => ({ id: String(n), chi: 'A', testo: String(n), colore: '', ritratto: null, lato: 'sinistra' as const })) }), p = programma([creaPagina({ durata: 2, elementi: [d] }), creaPagina({ durata: 3 })]); assert.equal(p.durata, 9); assert.equal(scenaA(p.scene, 5.9), 0); assert.equal(scenaA(p.scene, 6.1), 1); const e = istante(p.scene[0]!, 4.5).elementi[0]!; assert.ok(e.tipo === 'dialogo' && e.attiva === 2); });
 });
 

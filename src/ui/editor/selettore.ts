@@ -205,8 +205,8 @@ export class Selettore {
   /** Selezione automatica facoltativa. */
   async automatica(chi: FornitoreAi): Promise<void> {
     const { ed } = this, f = ed.fotoAttiva; if (!f?.risorsa || ed.stato.occupato) return;
-    ed.imposta({ occupato: 'Cerco il soggetto…' });
-    try { const px = await pixelFoto(f.risorsa, f.origine.w, f.origine.h), m = await chi.trova(px, ed.soggettoAttivo?.riquadro ?? null, (fase) => ed.imposta({ occupato: fase })); if (!ed.chiuso) ed.mettiMaschera(m, 'Selezione automatica', f); } catch (e) { segnalaErrore(e); } finally { ed.imposta({ occupato: null }); }
+    const c = new AbortController(); ed.imposta({ occupato: 'Cerco il soggetto…', ferma: () => c.abort() });
+    try { const px = await pixelFoto(f.risorsa, f.origine.w, f.origine.h), m = await chi.trova(px, ed.soggettoAttivo?.riquadro ?? null, (fase) => ed.imposta({ occupato: fase }), c.signal); if (!ed.chiuso) ed.mettiMaschera(m, 'Selezione automatica', f); } catch (e) { if (!c.signal.aborted) segnalaErrore(e); } finally { ed.imposta({ occupato: null, ferma: null }); }
   }
 
   private async bacchetta(f: ElFoto, q: Punto, u: Unione): Promise<void> {

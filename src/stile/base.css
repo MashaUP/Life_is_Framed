@@ -27,12 +27,31 @@
   --t-1: 0.78rem; --t0: 0.9rem; --t1: 1rem; --t2: 1.2rem; --t3: 1.65rem; --t4: 2.4rem;
   --r1: 6px; --r2: 10px; --r3: 16px;
   --tocco: 40px;
+
+  /* Misure comuni: pagine, griglie e finestre prendono tutte da qui, così si cambiano in un posto solo.
+     Seguono la larghezza dello schermo e, su quelli grandi, il corpo del testo (vedi «misure» in vite.config.ts). */
+  --denso: 1;                               /* la densità scelta: vedi sotto */
+  --nav: 88px;                              /* la colonna di navigazione */
+  --lato: clamp(16px, 2.6vw * var(--denso), 60px);  /* aria ai lati di ogni pagina */
+  --tra: clamp(12px, 1.35vw * var(--denso), 24px);  /* tra una scheda e l'altra */
+  --righe: clamp(18px, 1.6vw * var(--denso), 28px); /* tra una riga di schede e quella sotto */
+  --scheda: clamp(152px, 24vw, 256px);      /* larghezza minima di un'anteprima: progetti, modelli, luoghi, atmosfere */
+  --scheda-grande: clamp(152px, min(30vw, 44dvh), 384px); /* la stessa, quando sono poche */
+  --tassello: clamp(96px, 11vw, 152px);     /* pezzi della Libreria */
+  --costa: clamp(136px, 14vw, 192px);       /* copertine dei giochi */
+  --voce: clamp(256px, 26vw, 336px);        /* schede fatte soprattutto di testo */
+  --blocco: clamp(280px, 34vw, 480px);      /* gruppi di comandi e schede ricche: impostazioni, dettagli di un gioco */
+  --lettura: 68ch;                          /* righe da leggere: qui il limite serve */
   --sicuro-su: env(safe-area-inset-top, 0px); --sicuro-giu: env(safe-area-inset-bottom, 0px); --sicuro-sx: env(safe-area-inset-left, 0px); --sicuro-dx: env(safe-area-inset-right, 0px);
   color-scheme: dark;
 }
-@media (pointer: coarse) { :root { --tocco: 44px; } }
+@media (pointer: coarse) { :root { --tocco: max(44px, 44PX); } } /* PX in maiuscolo non diventa rem: con le dita 44 pixel sono il minimo, qualunque densità */
 
 *, *::before, *::after { box-sizing: border-box; }
+/* Fino a 1536 pixel il corpo è quello scelto nel browser; poi cresce con la finestra, fino a un quarto in più a 2560 × 1440. Conta anche l'altezza: una finestra larga ma bassa non si riempie di pulsanti enormi. */
+html { font-size: calc(clamp(100%, 62.5% + min(0.39vw, 0.76vh), 125%) * var(--denso)); }
+/* La densità scelta nelle Impostazioni stringe o allarga tutto insieme: testi, comandi, spazi e schede */
+html[data-densita="compatta"] { --denso: 0.88; } html[data-densita="spaziosa"] { --denso: 1.14; }
 html, body, #radice { height: 100%; }
 body { margin: 0; background: var(--notte); color: var(--gesso); font: 400 var(--t0)/1.45 var(--ui); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 h1, h2, h3, h4, p, figure, ul, ol { margin: 0; padding: 0; }
@@ -56,6 +75,12 @@ a { color: var(--lavanda-su); text-underline-offset: 3px; }
 .spinge { margin-left: auto; }
 .colonna { display: flex; flex-direction: column; gap: 12px; }
 .taglia { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
+/* Icone e disegni seguono il corpo del testo: la misura scritta nei componenti (size, lato) è quella dello schermo normale */
+:where(.disegno) { width: var(--lato); height: var(--lato); }
+.lucide { width: var(--icona, 1.125rem); height: var(--icona, 1.125rem); }
+.lucide[width="13"] { --icona: 0.8125rem; } .lucide[width="14"] { --icona: 0.875rem; } .lucide[width="15"] { --icona: 0.9375rem; } .lucide[width="16"] { --icona: 1rem; } .lucide[width="17"] { --icona: 1.0625rem; }
+.lucide[width="19"] { --icona: 1.1875rem; } .lucide[width="20"] { --icona: 1.25rem; } .lucide[width="21"] { --icona: 1.3125rem; } .lucide[width="22"] { --icona: 1.375rem; } .lucide[width="23"] { --icona: 1.4375rem; } .lucide[width="27"] { --icona: 1.6875rem; }
 
 /* ── Pulsanti ── */
 .p { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tocco); padding: 0 16px; border: 0; border-radius: var(--r2); background: var(--indaco-su); color: var(--gesso); font-weight: 600; line-height: 1.15; cursor: pointer; text-decoration: none; text-align: center; transition: background-color 0.14s, color 0.14s; user-select: none; }
@@ -84,9 +109,9 @@ a { color: var(--lavanda-su); text-underline-offset: 3px; }
 @media (pointer: coarse) { .pi.mini { width: 38px; height: 38px; } }
 
 /* ── Campi ── */
-.campo { display: grid; gap: 5px; min-width: 0; }
+.campo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; min-width: 0; }
 .campo > .nome, .nome-campo { font-size: var(--t-1); font-weight: 600; color: var(--gesso-2); }
-.testo, select.testo, textarea.testo { width: 100%; min-height: var(--tocco); padding: 8px 12px; border: 1px solid var(--bruma); border-radius: var(--r2); background: var(--notte-giu); color: var(--gesso); }
+.testo, select.testo, textarea.testo { width: 100%; min-width: 0; min-height: var(--tocco); padding: 8px 12px; border: 1px solid var(--bruma); border-radius: var(--r2); background: var(--notte-giu); color: var(--gesso); }
 textarea.testo { min-height: 76px; resize: vertical; line-height: 1.4; }
 .testo::placeholder { color: var(--gesso-3); }
 .testo:hover { border-color: var(--bruma-su); }
@@ -95,7 +120,7 @@ textarea.testo { min-height: 76px; resize: vertical; line-height: 1.4; }
 select.testo { appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23bac3e0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
 select.testo option { background: var(--indaco); color: var(--gesso); }
 .errore-campo { font-size: var(--t-1); color: var(--rosa); }
-@media (pointer: coarse) { .testo { font-size: 16px; } } /* sotto i 16px iOS ingrandisce la pagina */
+@media (pointer: coarse) { .testo { font-size: max(16px, 16PX); } } /* sotto i 16px iOS ingrandisce la pagina */
 
 .cursore { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; }
 .cursore .nome { font-size: var(--t-1); font-weight: 600; color: var(--gesso-2); }
@@ -161,6 +186,8 @@ dialog.finestra::backdrop { background: rgba(5, 8, 20, 0.72); }
 .menu hr { margin: 6px 4px; border: 0; border-top: 1px solid var(--bruma); }
 .menu .tasti { margin-left: auto; color: var(--gesso-3); font-size: var(--t-1); }
 
+.suggerisci { position: fixed; inset: 0 auto auto 0; z-index: 95; margin: 0; padding: 5px 10px; border: 0; border-radius: 7px; background: var(--gesso); color: #1a2140; font-size: var(--t-1); font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px #0008; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+
 .avvisi { position: fixed; z-index: 90; left: 50%; bottom: calc(24px + var(--sicuro-giu)); transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; }
 .guscio.con-barra .avvisi { bottom: calc(84px + var(--sicuro-giu)); }
 dialog > .avvisi { top: calc(14px + var(--sicuro-su)); bottom: auto; } /* in alto: in basso ci sono i pulsanti della finestra */
@@ -169,13 +196,16 @@ dialog > .avvisi { top: calc(14px + var(--sicuro-su)); bottom: auto; } /* in alt
 .avviso button { min-height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: #1a214018; color: inherit; font-weight: 700; cursor: pointer; }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
 
+/* La barra di quando si scelgono più cose insieme: resta in basso mentre si scorre */
+.barra-scelta { position: sticky; bottom: 16px; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: fit-content; max-width: 100%; margin: 28px auto 0; padding: 8px 10px 8px 18px; border-radius: 14px; background: var(--bruma); box-shadow: 0 10px 34px #000a; } .barra-scelta .p.vuoto { color: var(--gesso); } .barra-scelta strong { margin-right: 6px; }
+
 /* ── Inviti scritti a mano (stati vuoti) ── */
 .invito { display: grid; justify-items: center; gap: 14px; padding: 48px 20px; text-align: center; }
 .invito .mano { font-size: clamp(1.3rem, 4vw, 1.75rem); max-width: 24ch; line-height: 1.35; text-wrap: balance; }
-.invito p { max-width: 46ch; color: var(--gesso-2); }
+.invito p { max-width: 46ch; color: var(--gesso-2); text-wrap: balance; }
 
 /* ── Stampe fotografiche: progetti, foto, ricordi ── */
-.stampe { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 44vw), 1fr)); gap: 26px 20px; align-items: end; }
+.stampe { align-items: end; }
 .stampa { position: relative; min-width: 0; container-type: inline-size; }
 .stampa .foglio { position: relative; display: block; width: 100%; padding: 7px; border: 0; background: #f4f1ea; box-shadow: 0 8px 24px #0007; cursor: pointer; text-align: left; }
 /* Al massimo quadrate: le pagine alte si tagliano un po', così le file restano regolari */
@@ -185,6 +215,9 @@ dialog > .avvisi { top: calc(14px + var(--sicuro-su)); bottom: auto; } /* in alt
 .stampa .foglio::after { content: ""; position: absolute; inset: -8px; border: 9px solid transparent; border-image: url("/mano.svg") 40 / 12px stretch; opacity: 0; transition: opacity 0.14s; pointer-events: none; }
 .stampa .foglio:hover::after, .stampa .foglio:focus-visible::after { opacity: 1; }
 .stampa .foglio:focus-visible { outline: none; }
+.stampa.presa .foglio { box-shadow: 0 0 0 3px var(--lavanda), 0 8px 24px #0007; } .stampa .spunta { position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid #fff; border-radius: 50%; background: rgba(9, 13, 28, 0.6); color: var(--su-lavanda); } .stampa.presa .spunta { border-color: transparent; background: var(--lavanda); }
+.stampa .sotto .pi.mini { width: 30px; }
+.pi.via:hover { background: #4b2434; color: #ffc6cf; }
 .stampa .sotto { display: flex; align-items: center; gap: 4px; margin-top: 9px; min-height: 34px; }
 .stampa .sotto .testi { min-width: 0; flex: 1; }
 .stampa .sotto strong { display: block; font-weight: 600; }

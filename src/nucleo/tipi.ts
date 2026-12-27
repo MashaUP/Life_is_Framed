@@ -136,7 +136,12 @@ export interface Base {
   automatico?: boolean;
   /** Posto scelto dall'app: finché nessuno lo sposta, può cambiare da solo per non coprire altri testi. */
   disposto?: boolean;
+  /** Nelle storie: come compare e dopo quanti secondi dall'inizio della scena. */
+  entrata?: { come: Entrata; dopo: number };
+  /** Nelle storie: dopo quanti secondi sparisce. */
+  uscita?: { dopo: number };
 }
+export type Entrata = 'sfuma' | 'sale' | 'cresce' | 'scrive';
 
 export interface ElFoto extends Base {
   tipo: 'foto';
@@ -158,6 +163,8 @@ export interface ElFoto extends Base {
   numero: string;
   /** Rapporto dello spazio vuoto mostrato quando manca la foto. */
   segnaposto: string;
+  /** Se la foto è stata raddrizzata: da quale originale (e quanto era grande), con quali angoli. Vale finché la foto mostrata è «per». */
+  prospettiva?: { per: Id; da: Id; w: number; h: number; angoli: [Punto, Punto, Punto, Punto]; stira: number };
 }
 
 export type CategoriaSoggetto = 'persona' | 'animale' | 'oggetto' | 'luogo';
@@ -286,7 +293,7 @@ export interface ElDialogo extends Base {
   opacitaFondo: number;
 }
 
-export interface Opzione { id: Id; testo: string; nota: string; glifo: Glifo | null; icona: string | null }
+export interface Opzione { id: Id; testo: string; nota: string; glifo: Glifo | null; icona: string | null; /** Scena a cui porta, quando si guarda la storia. */ vai?: Id | null }
 
 export interface ElScelta extends Base {
   tipo: 'scelta';
@@ -474,6 +481,10 @@ export type Transizione = 'taglio' | 'dissolvenza' | 'nero' | 'bianco' | 'scorri
 
 export interface Guida { asse: 'x' | 'y'; pos: number }
 
+/** Come si muove l'inquadratura mentre la scena scorre. */
+export type MossaCamera = 'ferma' | 'avvicina' | 'allontana' | 'destra' | 'sinistra' | 'su' | 'giu';
+export interface Camera { come: MossaCamera; /** Di quanto, in percento. */ quanto: number }
+
 export interface Pagina {
   id: Id;
   nome: string;
@@ -488,6 +499,17 @@ export interface Pagina {
   durata: number;
   note: string;
   data: string;
+  camera?: Camera;
+  /** Da questa scena comincia un capitolo della storia. */
+  capitolo?: { titolo: string; descrizione: string };
+  /** Che cosa segue, quando non è la scena successiva: un'altra scena, oppure la fine della storia. */
+  poi?: Id | 'fine';
+}
+
+/** Un suono nella storia. L'inizio si conta dalla scena a cui è legato, così segue la scena quando la si sposta; senza scena, dall'inizio di tutto. */
+export interface TracciaAudio {
+  id: Id; risorsa: Id; nome: string; genere: 'voce' | 'effetto' | 'musica' | 'ambiente'; scena: Id | null;
+  inizio: number; /** Secondi saltati all'inizio del file. */ taglio: number; durata: number; volume: number; entra: number; esce: number; ripeti: boolean;
 }
 
 export type TipoProgetto = 'scena' | 'storia' | 'tavola' | 'album' | 'collage' | 'cartolina' | 'muro';
@@ -515,11 +537,16 @@ export interface Progetto {
   descrizione: string;
   tag: string[];
   profilo: string;
+  /** Messo da parte: non compare più tra i progetti, ma resta nella linea del tempo e nel backup. */
+  archiviato?: boolean;
+  /** Vuoto: in corso. */
+  stato?: 'finito' | '';
+  audio?: TracciaAudio[];
 }
 
 // ── Risorse ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type TipoRisorsa = 'foto' | 'maschera' | 'adesivo' | 'miniatura' | 'font' | 'copertina' | 'istantanea';
+export type TipoRisorsa = 'audio' | 'foto' | 'maschera' | 'adesivo' | 'miniatura' | 'font' | 'copertina' | 'istantanea';
 
 export interface Risorsa {
   id: Id;
@@ -530,11 +557,21 @@ export interface Risorsa {
   h: number;
   byte: number;
   creato: number;
-  /** Data di scatto letta dai metadati, se c'è. La posizione non viene mai letta. */
+  /** Data di scatto letta dai metadati, se c'è: «2026-10-07T18:42» o solo il giorno. La posizione non viene mai letta. */
   scatto: string;
   blob: Blob;
   /** Copia piccola per elenchi e griglie. */
   mini?: Blob;
+  /** Quanto dura, se è un suono. */
+  secondi?: number;
+  /** Un suono fatto dall'app: con questo si può rifare identico, se il file non si apre su un altro dispositivo. */
+  ricetta?: string;
+  // Messi a mano nella Libreria
+  tag?: string[];
+  descrizione?: string;
+  preferita?: boolean;
+  /** Resta anche se nessun progetto la usa. */
+  tieni?: boolean;
 }
 
 // ── Temi ────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -563,6 +600,9 @@ export interface Tema {
 
 export type FormatoFile = 'png' | 'jpeg' | 'pdf' | 'video';
 
+export type Foglio = 'a4' | 'a3' | 'a5' | 'lettera' | 'foto10' | 'foto13' | 'foto20' | 'quadrata' | 'fumetto';
+export interface Stampa { foglio: Foglio; /** Punti per pollice. */ punti: number; /** Bordo vuoto attorno, in millimetri. */ margine: number }
+
 export interface ProfiloEsportazione {
   id: Id;
   nome: string;
@@ -575,4 +615,6 @@ export interface ProfiloEsportazione {
   formato: FormatoFile;
   qualita: number;
   personale: boolean;
+  /** Un foglio da stampare: le misure in pixel si calcolano da qui, girate come la pagina. */
+  stampa?: Stampa;
 }
