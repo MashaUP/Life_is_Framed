@@ -1,0 +1,91 @@
+# Quando pubblichi una release «vx.y.z»: controlla che il tag sia la versione, rifà le prove, costruisce l'APK,
+# lo allega con il suo SHA-256 e lo annuncia su Discord. Rilanciarlo a mano sostituisce i file.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag della release già pubblicata (es. v1.0.0)'
+        required: true
+      salta_test:
+        description: Salta le prove
+        type: boolean
+        default: false
+      annuncia_discord:
+        description: Annuncia anche su Discord
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  controlli:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ env.TAG }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Il tag è la versione?
+        run: |
+          versione="$(node -p "require('./version.json').version")"
+          if [ "$TAG" != "v$versione" ]; then echo "::error::Il tag è $TAG ma version.json dice $versione. Cancella la release e il tag, correggi e pubblica di nuovo."; exit 1; fi
+      - run: npm ci --no-audit --no-fund
+      - name: Controlli, lint, tipi, unità
+        if: ${{ !inputs.salta_test }}
+        run: npm test
+
+  apk:
+    needs: controlli
+    uses: ./.github/workflows/apk.yml
+    with:
+      ref: ${{ needs.controlli.outputs.tag }}
+    secrets: inherit
+
+  pubblica:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v6
+        with:
+          name: app-android
+          path: dist
+      - name: APK e SHA-256 nella release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/Life_is_Framed*.apk* --clobber
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Annuncio su Discord
+        if: github.event_name == 'release' || inputs.annuncia_discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ needs.apk.outputs.file }}
+        run: |
+          gh release view "$TAG" --json name,body,url > dist/release.json
+          node scripts/annuncio.mjs dist/release.json

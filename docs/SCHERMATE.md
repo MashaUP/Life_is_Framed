@@ -1,0 +1,56 @@
+# Schermate
+
+Quarantadue schermate vere dell'app, riprese dallo script `node scripts/schermate.mjs` con contenuti inventati e le [foto d'esempio](LICENZE.md#immagini-desempio). Quelle «sul telefono» sono il sito a misura di telefono: l'APK non è ancora stato provato.
+
+## Home ed editor
+
+| | |
+| --- | --- |
+| ![Home](schermate/01-home.jpg)<br>1. Home | ![Home sul telefono](schermate/02-home-telefono.jpg)<br>2. Home sul telefono |
+| ![Progetti](schermate/03-progetti.jpg)<br>3. Progetti | ![Editor](schermate/04-editor.jpg)<br>4. Editor |
+| ![Editor sul telefono](schermate/05-editor-telefono.jpg)<br>5. Editor sul telefono | ![Selezione a mano](schermate/06-selezione.jpg)<br>6. Selezione a mano |
+| ![Contorni](schermate/07-contorno.jpg)<br>7. Contorni | ![Azioni](schermate/08-azioni.jpg)<br>8. Azioni |
+| ![Nome e azioni con un tocco](schermate/09-che-cosa-e.jpg)<br>9. Nome e azioni con un tocco |  |
+
+## Studio
+
+| | |
+| --- | --- |
+| ![Più soggetti nella stessa foto](schermate/10-piu-soggetti.jpg)<br>10. Più soggetti nella stessa foto | ![Esplorazione a tutto schermo](schermate/11-esplorazione.jpg)<br>11. Esplorazione a tutto schermo |
+| ![Dialogo](schermate/12-dialogo.jpg)<br>12. Dialogo | ![Scelta](schermate/13-scelta.jpg)<br>13. Scelta |
+| ![Schermata di gioco completa](schermate/14-schermata-completa.jpg)<br>14. Schermata di gioco completa | ![Storia a più scene](schermate/15-storia.jpg)<br>15. Storia a più scene |
+| ![Storyboard](schermate/16-storyboard.jpg)<br>16. Storyboard | ![Titolo di capitolo](schermate/17-capitolo.jpg)<br>17. Titolo di capitolo |
+| ![Prima e dopo, con il riavvolgimento](schermate/18-riavvolgi.jpg)<br>18. Prima e dopo, con il riavvolgimento | ![Mirino della fotocamera](schermate/19-mirino.jpg)<br>19. Mirino della fotocamera |
+| ![Foto da cinema](schermate/20-cinema.jpg)<br>20. Foto da cinema |  |
+
+## Libreria e atmosfera
+
+| | |
+| --- | --- |
+| ![Libreria degli adesivi](schermate/21-libreria.jpg)<br>21. Libreria degli adesivi | ![Livelli](schermate/22-livelli.jpg)<br>22. Livelli |
+| ![Atmosfere](schermate/23-atmosfere.jpg)<br>23. Atmosfere |  |
+
+## Diario
+
+| | |
+| --- | --- |
+| ![Diario](schermate/24-diario.jpg)<br>24. Diario | ![Cartolina ricordo](schermate/25-cartolina.jpg)<br>25. Cartolina ricordo |
+| ![Album](schermate/26-album.jpg)<br>26. Album | ![Scrapbook](schermate/27-scrapbook.jpg)<br>27. Scrapbook |
+| ![Pagina personale](schermate/28-pagina-di-diario.jpg)<br>28. Pagina personale | ![Linea del tempo](schermate/29-linea-del-tempo.jpg)<br>29. Linea del tempo |
+| ![Luoghi](schermate/30-luoghi.jpg)<br>30. Luoghi | ![Muro di foto](schermate/31-muro.jpg)<br>31. Muro di foto |
+| ![Ricordi di gioco](schermate/32-ricordi-di-gioco.jpg)<br>32. Ricordi di gioco | ![Sfide](schermate/33-sfide.jpg)<br>33. Sfide |
+
+## Collezione
+
+| | |
+| --- | --- |
+| ![Collezione](schermate/34-collezione.jpg)<br>34. Collezione | ![Scheda di un gioco](schermate/35-gioco.jpg)<br>35. Scheda di un gioco |
+| ![Una copia posseduta](schermate/36-copia.jpg)<br>36. Una copia posseduta | ![Statistiche](schermate/37-statistiche.jpg)<br>37. Statistiche |
+| ![Filtri](schermate/38-filtri.jpg)<br>38. Filtri |  |
+
+## Esportare, sostenere, regolare
+
+| | |
+| --- | --- |
+| ![Esportazione](schermate/39-esporta.jpg)<br>39. Esportazione | ![Sostegno Ko-fi](schermate/40-sostegno.jpg)<br>40. Sostegno Ko-fi |
+| ![Impostazioni](schermate/41-impostazioni.jpg)<br>41. Impostazioni | ![L'app sul telefono](schermate/42-app-telefono.jpg)<br>42. L'app sul telefono |

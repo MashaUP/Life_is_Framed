@@ -1,0 +1,73 @@
+# Sistema visivo
+
+## L'idea
+
+Una stanza in penombra: la luce la fanno le foto. L'interfaccia è blu notte, piatta, con un solo accento. Il segno a mano non è una decorazione: compare nelle scene, nei nomi e dove l'app parla alla persona. I comandi restano sobri.
+
+Tre superfici, sempre riconoscibili:
+
+| | Aspetto |
+| --- | --- |
+| Interfaccia dell'app | Blu notte, carattere Cabin, icone sottili, niente texture |
+| Foglio di lavoro | La scena, unica cosa illuminata, con l'ombra intorno |
+| Elementi della scena | Bianco a mano, carta, nastro: tutto ciò che si esporta |
+
+Maniglie, guide e righelli sono lavanda e stanno su una tela separata: non possono finire nell'esportazione.
+
+## Colori
+
+Definiti una volta sola in `src/stile/base.css`. Il contrasto è misurato sulla superficie più comune (indaco).
+
+| Nome | Valore | Uso | Contrasto |
+| --- | --- | --- | ---: |
+| notte | `#0e1428` | Fondo dell'app | |
+| indaco, indaco-su | `#161e38`, `#1f2947` | Pannelli, controlli | |
+| bruma, bruma-su | `#2c3860`, `#3d4b7c` | Bordi, linee | |
+| gesso | `#f1f3fc` | Testo | 14,9 |
+| gesso-2 | `#bac3e0` | Testo secondario | 9,4 |
+| gesso-3 | `#919cc2` | Note brevi | 6,1 |
+| lavanda | `#a9acff` | Unico accento: azione principale, scelto, fuoco | 7,9 |
+| tramonto | `#ffb98a` | Sostegno e avvisi gentili | 9,8 |
+| rosa | `#ff94a4` | Errori, eliminare, preferiti | 7,9 |
+| menta | `#8fe3bb` | Fatto | 10,9 |
+| carta, inchiostro | `#e9e0cf`, `#2b3353` | Pagine del diario | 9,4 tra loro |
+
+## Caratteri
+
+| Ruolo | Carattere | Misure |
+| --- | --- | --- |
+| Interfaccia | Cabin, 400 e 650 | 0,78 · 0,9 · 1 · 1,2 rem |
+| Titoli e inviti | Coming Soon, a mano | 1,65 e 2,4 rem |
+| Pagine personali | Shadows Into Light, a mano | nelle pagine del diario |
+| Scene | Dipende dal tema | 31 font, elenco in [LIBRERIA](LIBRERIA.md#font) |
+
+## Comandi
+
+- **Un'azione principale per schermata**, piena e lavanda. Il resto è scuro o senza fondo.
+- **Bersagli da 40 pixel, 44 con le dita.** Solo gli attrezzi dell'editor sul computer sono più piccoli.
+- **Ogni comando ha un nome** leggibile dai lettori di schermo, anche quando mostra solo un'icona.
+- **Un comando che non cambia niente non si mostra.** Il pannello delle proprietà mostra solo ciò che ha effetto sull'elemento scelto; una [prova](../tests/e2e/9-comandi.test.ts) li muove uno per uno e controlla la scena.
+- **Si usa anche senza mouse.** Il fuoco è sempre visibile. Aprendo una finestra il cursore è già nel primo campo; chiudendola si torna al comando di partenza. Nell'editor Tab passa da un elemento all'altro della scena e poi esce verso i comandi, le frecce spostano, Invio apre le proprietà, F6 salta da una zona all'altra. Solo le selezioni a mano libera chiedono un puntatore: da tastiera c'è quella automatica.
+- **Colore mai da solo:** ogni stato ha anche un'icona o una parola.
+- **Movimento** solo in risposta a un gesto o dentro le scene. Rispetta la richiesta di ridurre le animazioni del sistema, e c'è un interruttore.
+
+## Parole
+
+Frasi brevi, dalla parte di chi usa l'app. I pulsanti dicono che cosa succede («Riprendi», «Salva come file»). Gli errori dicono che cosa fare. Gli spazi vuoti invitano a cominciare.
+
+## Dal telefono al monitor
+
+| Larghezza | Navigazione | Editor |
+| --- | --- | --- |
+| Fino a 820 | Barra in basso | Foglio in alto, strumenti sotto, pannelli che salgono dal basso |
+| Oltre | Colonna a sinistra | Cassetti a sinistra, foglio al centro, proprietà a destra |
+
+Sul telefono l'interfaccia non copre mai la foto. Provato a otto misure, da 360×640 a 2560×1440.
+
+## Le scene
+
+- Le azioni si dispongono accanto al soggetto, dentro il foglio e senza coprirsi (`src/modelli/disposizione.ts`).
+- I testi hanno un'ombra morbida, non un riquadro: si leggono anche sul chiaro.
+- Il tratto a mano nasce da un seme: trema sempre allo stesso modo, sullo schermo e nell'esportazione.
+
+Le schermate sono in [SCHERMATE.md](SCHERMATE.md), l'origine delle scelte in [RIFERIMENTI.md](RIFERIMENTI.md).

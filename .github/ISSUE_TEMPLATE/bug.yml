@@ -1,0 +1,57 @@
+name: Segnala un problema
+description: Qualcosa in Life is Framed non funziona come dovrebbe.
+title: "[Problema] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie! Prima di inviare: in **Impostazioni › Informazioni** premi «Copia il report diagnostico» e incollalo qui sotto.
+        Il report non contiene titoli, testi, foto o luoghi. Nelle schermate, controlla che non si vedano persone o cose che non vuoi rendere pubbliche.
+  - type: input
+    id: versione
+    attributes:
+      label: Versione
+      description: La trovi in fondo alla Home e in Impostazioni › Informazioni.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: dove
+    attributes:
+      label: Dove la usi
+      options:
+        - Sito nel browser
+        - Sito installato come app
+        - App Android (APK)
+    validations:
+      required: true
+  - type: input
+    id: dispositivo
+    attributes:
+      label: Dispositivo e browser
+      placeholder: "Pixel 8, Android 16 — oppure Windows 11, Chrome 145"
+  - type: textarea
+    id: cosa
+    attributes:
+      label: Che cosa è successo
+      description: Che cosa hai fatto, che cosa ti aspettavi e che cosa è successo invece.
+      placeholder: |
+        1. Ho aperto…
+        2. Ho toccato…
+        3. Mi aspettavo… invece…
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report diagnostico
+      description: Impostazioni › Informazioni › «Copia il report diagnostico».
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: altro
+    attributes:
+      label: Altro
+      description: Messaggi di errore, schermate, da quando succede.

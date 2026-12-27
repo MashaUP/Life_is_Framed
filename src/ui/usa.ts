@@ -1,0 +1,104 @@
+// Collegamenti tra archivio e componenti: tabelle sempre aggiornate, preferenze, immagini.
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { ascolta, leggiValore, metti, prendi, scriviValore, tutti, type NomeTabella, type Tabelle } from '../dati/db.ts';
+import { quandoCambiano, trattieniFoto } from '../dati/progetti.ts';
+import { indirizzo } from '../dati/risorse.ts';
+import { registraPersonale } from '../nucleo/font.ts';
+import type { Preferenze, VoceLibreria } from '../dati/tipi-dati.ts';
+import type { Id, Tema } from '../nucleo/tipi.ts';
+import { linkOra, quandoCambianoLink, type Links } from '../servizi/link.ts';
+
+/** Contenuto di una tabella, riletto quando cambia. Undefined finché non è pronto. */
+export function useTabella<T extends NomeTabella>(t: T): Tabelle[T][] | undefined {
+  const [v, set] = useState<Tabelle[T][]>();
+  useEffect(() => {
+    let vivo = true, attesa: ReturnType<typeof setTimeout> | undefined;
+    const rileggi = (): void => { clearTimeout(attesa); attesa = setTimeout(() => { void tutti(t).then((x) => { if (vivo) set(x); }).catch(() => { if (vivo) set([]); }); }, 12); };
+    rileggi();
+    const via = ascolta((e) => { if (e === t) rileggi(); }), via2 = t === 'progetti' ? quandoCambiano(rileggi) : undefined;
+    return () => { vivo = false; clearTimeout(attesa); via(); via2?.(); };
+  }, [t]);
+  return v;
+}
+
+/** Scheda che si salva da sola mentre si scrive. Se cambia altrove e qui non c'è niente in sospeso, si aggiorna. */
+export function useBozza<T extends NomeTabella>(t: T, iniziale: Tabelle[T], errore: (e: unknown) => void): { v: Tabelle[T]; su: (x: Partial<Tabelle[T]>) => void; /** Smette di salvare e restituisce l'ultima versione: serve prima di eliminare. */ ferma: () => Tabelle[T]; ora: { readonly current: Tabelle[T] } } {
+  const [v, set] = useState(iniziale), ora = useRef(iniziale), sporca = useRef(false), timer = useRef<ReturnType<typeof setTimeout>>(undefined), sbaglia = useStabile(errore);
+  const scrivi = useCallback((): void => { clearTimeout(timer.current); if (!sporca.current) return; sporca.current = false; void metti(t, { ...ora.current, modificato: Date.now() } as Tabelle[T]).catch((e: unknown) => { sporca.current = true; sbaglia(e); }); }, [t, sbaglia]);
+  const su = useCallback((x: Partial<Tabelle[T]>): void => { ora.current = { ...ora.current, ...x }; set(ora.current); sporca.current = true; clearTimeout(timer.current); timer.current = setTimeout(scrivi, 450); }, [scrivi]);
+  useEffect(() => { if (!sporca.current && iniziale !== ora.current) { ora.current = iniziale; set(iniziale); } }, [iniziale]);
+  useEffect(() => { const via = (): void => { if (document.visibilityState === 'hidden') scrivi(); }; document.addEventListener('visibilitychange', via); return () => { document.removeEventListener('visibilitychange', via); scrivi(); }; }, [scrivi]);
+  return { v, su, ora, ferma: () => { clearTimeout(timer.current); sporca.current = false; return ora.current; } };
+}
+
+// ── Preferenze ──────────────────────────────────────────────────────────────────────────────────────────────
+
+export const PREFERENZE: Preferenze = {
+  tema: 'gesso', lingua: 'it', preferiti: [], recenti: [], coloriRecenti: [], scorciatoie: {}, aggancia: true, guide: true, righelli: false, ai: false, rete: true, secondaCopia: true, animazioni: true, manoSinistra: false,
+  mostraSostegno: true, profilo: 'originale', qualita: 92, benvenuto: false, ultimoProgetto: null, catalogo: 0, ultimoBackup: 0, vistaCollezione: 'griglia', ordineCollezione: { per: 'uscita', crescente: true },
+};
+let pref: Preferenze = PREFERENZE, lette = false;
+const sentono = new Set<() => void>();
+export async function caricaPreferenze(): Promise<Preferenze> {
+  try { pref = { ...PREFERENZE, ...(await leggiValore<Partial<Preferenze>>('preferenze', {})) }; } catch { /* archivio non disponibile: valori di partenza */ }
+  lette = true; for (const f of sentono) f();
+  return pref;
+}
+export const preferenze = (): Preferenze => pref;
+export function cambiaPreferenze(x: Partial<Preferenze>): void { pref = { ...pref, ...x }; for (const f of sentono) f(); if (lette) void scriviValore('preferenze', pref).catch(() => { /* l'errore di spazio emerge salvando i progetti */ }); }
+export function usePreferenze(): Preferenze { return useSyncExternalStore((f) => { sentono.add(f); return () => { sentono.delete(f); }; }, preferenze); }
+
+/** Vero se le cose si possono muovere da sole: lo decidono il sistema e l'interruttore in Impostazioni. */
+export const conMovimento = (): boolean => pref.animazioni && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Apre una finestra del browser. Il cursore va nel campo segnato con «data-primo»; alla chiusura il fuoco torna al comando che l'aveva aperta. */
+export function useModale(r: RefObject<HTMLDialogElement | null>): void {
+  // Va fatto nel passaggio di layout: alla chiusura la finestra è ancora nella pagina, e solo così il browser può restituire il fuoco
+  useLayoutEffect(() => { const d = r.current; if (d && !d.open) d.showModal(); d?.querySelector<HTMLElement>('[data-primo]')?.focus(); return () => d?.close(); }, [r]);
+}
+
+export const alternaPreferito = (k: string): void => cambiaPreferenze({ preferiti: pref.preferiti.includes(k) ? pref.preferiti.filter((x) => x !== k) : [k, ...pref.preferiti] });
+export const segnaRecente = (k: string): void => { if (pref.recenti[0] !== k) cambiaPreferenze({ recenti: [k, ...pref.recenti.filter((x) => x !== k)].slice(0, 24) }); };
+export const segnaColore = (c: string): void => { if (!pref.coloriRecenti.includes(c)) cambiaPreferenze({ coloriRecenti: [c, ...pref.coloriRecenti].slice(0, 8) }); };
+
+export const useLink = (): Links => useSyncExternalStore(quandoCambianoLink, linkOra);
+
+// ── Libreria personale ──────────────────────────────────────────────────────────────────────────────────────
+
+export type VoceDi<T extends VoceLibreria['tipo']> = Extract<VoceLibreria, { tipo: T }>;
+export function useLibreria<T extends VoceLibreria['tipo']>(tipo: T): VoceDi<T>[] { const v = useTabella('libreria'); return (v ?? []).filter((x): x is VoceDi<T> => x.tipo === tipo).sort((a, b) => b.creato - a.creato); }
+let temiPersonali: Tema[] = [];
+export const temi = (): readonly Tema[] => temiPersonali;
+
+/** Carica i font importati e i temi personali prima di disegnare. */
+export async function caricaLibreria(): Promise<void> {
+  try {
+    const v = await tutti('libreria');
+    temiPersonali = v.filter((x): x is VoceDi<'tema'> => x.tipo === 'tema').map((x) => x.dati);
+    await Promise.all(v.filter((x): x is VoceDi<'font'> => x.tipo === 'font').map((x) => attivaFont(x)));
+  } catch { /* senza archivio si usano quelli di serie */ }
+}
+export async function attivaFont(x: VoceDi<'font'>): Promise<void> {
+  const r = await prendi('risorse', x.dati.risorsa);
+  if (!r) return;
+  const famiglia = `LF personale ${x.id}`, f = new FontFace(famiglia, await r.blob.arrayBuffer());
+  await f.load(); document.fonts.add(f);
+  registraPersonale({ chiave: x.dati.chiave, nome: x.nome, famiglia, file: '', peso: 400, gruppo: 'personale', licenza: 'personale' });
+}
+
+// ── Immagini ────────────────────────────────────────────────────────────────────────────────────────────────
+
+export function useIndirizzo(id: Id | null | undefined, intera = false): string | null | undefined {
+  const [u, set] = useState<{ id: string; url: string | null }>();
+  useEffect(() => { if (!id) return; let vivo = true; indirizzo(id, intera).then((url) => { if (vivo) set({ id, url }); }).catch(() => { if (vivo) set({ id, url: null }); }); return () => { vivo = false; }; }, [id, intera]);
+  return !id ? null : u?.id === id ? u.url : undefined;
+}
+
+export function useSchermo(domanda: string): boolean { return useSyncExternalStore((f) => { const m = matchMedia(domanda); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia(domanda).matches); }
+export const useTelefono = (): boolean => useSchermo('(max-width: 820px)');
+
+/** Finché questo pezzo è sullo schermo, nessuna scheda butta foto: una bozza o la cronologia di una scena possono citarne che nell'archivio non risultano più usate. */
+export function useTrattieniFoto(): void { useEffect(() => { const l = trattieniFoto(); return () => { void l.then((f) => f()); }; }, []); }
+
+/** Funzione sempre aggiornata ma con identità stabile, per gli ascoltatori globali. */
+export function useStabile<A extends unknown[], R>(f: (...a: A) => R): (...a: A) => R { const r = useRef(f); useEffect(() => { r.current = f; }); return useCallback((...a: A) => r.current(...a), []); }

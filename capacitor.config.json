@@ -1,0 +1,15 @@
+{
+  "appId": "io.github.mashaup.lifeisframed",
+  "appName": "Life is Framed",
+  "webDir": "www",
+  "backgroundColor": "#0E1428",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
+}

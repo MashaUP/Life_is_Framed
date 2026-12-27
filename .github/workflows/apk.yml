@@ -1,0 +1,97 @@
+# Costruisce l'app Android. Si può lanciare a mano per provarla prima di una release (Actions › App Android › Run workflow):
+# l'APK si scarica dal riepilogo del lavoro. La stessa costruzione la usa release.yml.
+#
+# Firma: la chiave non sta nel repository. Servono quattro segreti (come crearli: docs/ANDROID.md).
+# Senza segreti esce «Life_is_Framed-prova.apk», firmata con una chiave usa e getta: si installa, ma non si può aggiornare.
+name: App Android
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Ramo o tag da costruire
+        type: string
+        default: ''
+    outputs:
+      file:
+        description: Nome dell'APK
+        value: ${{ jobs.apk.outputs.file }}
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      file: ${{ steps.firma.outputs.file }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci --no-audit --no-fund
+      - name: Pagine dentro il progetto Android
+        run: npm run android
+
+      - name: Chiave di firma
+        id: firma
+        env:
+          CHIAVE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$CHIAVE" ]; then
+            printf '%s' "$CHIAVE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/chiave.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/chiave.jks" >> "$GITHUB_ENV"
+            echo "file=Life_is_Framed.apk" >> "$GITHUB_OUTPUT"
+          else
+            echo "file=Life_is_Framed-prova.apk" >> "$GITHUB_OUTPUT"
+            echo "::warning::Manca il segreto ANDROID_KEYSTORE_B64: esce una versione di prova che non si può aggiornare (docs/ANDROID.md)."
+          fi
+
+      - name: APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -o pipefail
+          echo "sdk.dir=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" > local.properties
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.txt"
+
+      - name: Controlla e dai il nome
+        env:
+          NOME: ${{ steps.firma.outputs.file }}
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/$NOME"
+          strumenti="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/ | sort -V | tail -1)"
+          "${strumenti}apksigner" verify "dist/$NOME"
+          dati="$("${strumenti}aapt2" dump badging "dist/$NOME" | head -1)"; echo "$dati"
+          versione="$(node -p "require('./version.json').version")"
+          case "$dati" in *"versionName='$versione'"*) ;; *) echo "::error::Nell'APK la versione non è $versione"; exit 1;; esac
+          (cd dist && sha256sum "$NOME" > "$NOME.sha256")
+          { echo "## $NOME"; echo "Versione $versione, $(du -h "dist/$NOME" | cut -f1)"; echo; echo '```'; cat "dist/$NOME.sha256"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: app-android
+          path: dist/Life_is_Framed*.apk*
+          retention-days: 30
+
+      - name: Che cosa è andato storto
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/gradle.txt" ] || exit 0
+          { echo '## Errore nella costruzione'; echo '```'; grep -iE 'error|failed|what went wrong|exception|could not' "$RUNNER_TEMP/gradle.txt" | head -40; echo '...'; tail -n 40 "$RUNNER_TEMP/gradle.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

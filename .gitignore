@@ -1,0 +1,12 @@
+node_modules/
+www/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+# Firma Android: chiavi e password non vanno mai nel repository
+*.jks
+*.keystore
+keystore.properties
+local.properties

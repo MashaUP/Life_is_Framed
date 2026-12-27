@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "Life is Framed",
+  "short_name": "Life is Framed",
+  "description": "Le tue foto diventano scene di un’avventura narrativa: contorni disegnati a mano, nomi, azioni, dialoghi e pagine di diario. Tutto sul tuo dispositivo.",
+  "lang": "it",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e1428",
+  "theme_color": "#0e1428",
+  "categories": ["photo", "graphics", "entertainment"],
+  "icons": [
+    { "src": "./icone/icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icone/icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icone/ritagliabile-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icone/ritagliabile-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icone/icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "I tuoi progetti", "url": "./#/editor", "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192" }] },
+    { "name": "Scrivi nel diario", "url": "./#/diario/pagine/nuova", "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192" }] },
+    { "name": "Collezione", "url": "./#/collezione", "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192" }] }
+  ],
+  "share_target": {
+    "action": "./condividi",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "title": "titolo", "text": "testo", "files": [{ "name": "foto", "accept": ["image/*"] }] }
+  }
+}

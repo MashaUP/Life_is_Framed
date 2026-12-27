@@ -1,0 +1,57 @@
+// Dove stanno le cose sulla pagina: riquadri, punti toccati, appartenenza alla sagoma.
+import type { Maschera } from '../maschere/maschera.ts';
+import { angoliDi, contiene, distanzaSegmento, riquadroDi, trasformato, unisci } from '../nucleo/geometria.ts';
+import { applica, inversa } from '../nucleo/matrice.ts';
+import { arco } from '../nucleo/tratto.ts';
+import type { ElPrompt, ElSoggetto, Elemento, Pagina, Punto, Rett } from '../nucleo/tipi.ts';
+import { matriceDi, matriceSoggetto, riquadroSoggetto } from './contorno.ts';
+import { disponiPrompt, ingombro, lineaEtichetta } from './elementi.ts';
+
+/** Riquadro occupato sulla pagina, rotazione compresa. */
+export function sullaPagina(e: Elemento, p: Pagina): Rett {
+  if (e.tipo === 'soggetto') return riquadroSoggetto(p, e) ?? { x: 0, y: 0, w: 0, h: 0 };
+  return trasformato(ingombro(e, p), matriceDi(e));
+}
+
+/** I quattro angoli dell'elemento sulla pagina: servono a disegnare la cornice di selezione ruotata. */
+export function angoliPagina(e: Elemento, p: Pagina): Punto[] {
+  if (e.tipo === 'soggetto') return angoliDi(sullaPagina(e, p));
+  const m = matriceDi(e);
+  return angoliDi(ingombro(e, p)).map((q) => applica(m, q));
+}
+
+/** Funzione che dice se un punto della pagina cade sulla sagoma del soggetto. */
+export function sullaSagoma(p: Pagina, s: ElSoggetto, m: Maschera | null): (q: Punto) => boolean {
+  const mt = matriceSoggetto(p, s);
+  if (!mt || !m) return () => false;
+  const inv = inversa(mt);
+  return (q) => { const u = applica(inv, q), x = Math.floor(u.x * m.w), y = Math.floor(u.y * m.h); return x >= 0 && y >= 0 && x < m.w && y < m.h && m.dati[y * m.w + x]! > 127; };
+}
+
+const vicinoLinea = (q: Punto, l: readonly Punto[], d: number): boolean => { for (let i = 1; i < l.length; i++) if (distanzaSegmento(q, l[i - 1]!, l[i]!) <= d) return true; return false; };
+
+/** Vero se il punto della pagina tocca l'elemento. «aria» è la tolleranza in unità di pagina: più grande per le dita. */
+export function toccato(e: Elemento, p: Pagina, q: Punto, aria: number, maschera: (id: string | null) => Maschera | null): boolean {
+  switch (e.tipo) {
+    case 'overlay': return false;
+    case 'soggetto': return sullaSagoma(p, e, maschera(e.maschera))(q);
+    case 'etichetta': if (e.frecciaVisibile && vicinoLinea({ x: q.x - e.x, y: q.y - e.y }, lineaEtichetta(e), aria + 6)) return true; break;
+    default:
+  }
+  const l = applica(inversa(matriceDi(e)), q), r = ingombro(e, p), a = aria / Math.max(0.05, e.scala);
+  if (e.tipo === 'freccia') return vicinoLinea(l, arco(e.da, e.a, e.stile.curva), a + e.stile.spessore);
+  if (e.tipo === 'disegno') return e.tratti.some((t) => { if (t.strumento === 'gomma') return false; const pt: Punto[] = []; for (let i = 0; i < t.punti.length; i += 3) pt.push({ x: t.punti[i]!, y: t.punti[i + 1]! }); return pt.length === 1 ? Math.hypot(pt[0]!.x - l.x, pt[0]!.y - l.y) <= a + t.spessore : vicinoLinea(l, pt, a + t.spessore / 2); });
+  if (e.tipo === 'mirino') return contiene(allarga(r, a), l) && !contiene(allarga(r, -46), l); // solo la cornice: dentro si tocca ciò che c'è sotto
+  return contiene(allarga(r, a), l);
+}
+
+const allarga = (r: Rett, a: number): Rett => ({ x: r.x - a, y: r.y - a, w: r.w + 2 * a, h: r.h + 2 * a });
+
+/** Riquadro che contiene tutti gli elementi dati. */
+export function insieme(es: readonly Elemento[], p: Pagina): Rett { return riquadroDi(es.flatMap((e) => angoliPagina(e, p))); }
+
+/** Quale azione sta sotto un punto della pagina, tasto o scritta che sia; -1 se nessuna. */
+export function azioneSotto(e: ElPrompt, q: Punto, aria = 12): number {
+  const l = applica(inversa(matriceDi(e)), q), D = e.glifo.dimensione;
+  return disponiPrompt(e).voci.find((v) => contiene(allarga(unisci([{ x: v.gx - v.gw / 2, y: v.gy - D / 2, w: v.gw, h: D }, { x: v.tx, y: v.ty, w: v.t.w, h: v.t.h }]), aria), l))?.i ?? -1;
+}

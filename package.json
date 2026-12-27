@@ -1,0 +1,51 @@
+{
+  "name": "life-is-framed",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Life is Framed: trasforma le tue foto in scene da avventura narrativa. Editor, studio, diario e collezione di videogiochi, tutto sul tuo dispositivo.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "sviluppo": "vite",
+    "build": "vite build",
+    "anteprima": "vite preview --port 4173",
+    "check": "node scripts/check.mjs",
+    "tipi": "tsc --noEmit",
+    "lint": "eslint .",
+    "unita": "node --test --test-reporter=spec \"tests/unita/**/*.test.ts\"",
+    "test": "npm run check && npm run lint && npm run tipi && npm run unita",
+    "test:caso": "node tests/a-caso.ts",
+    "test:e2e": "node --test --test-concurrency=1 --test-reporter=spec \"tests/e2e/**/*.test.ts\"",
+    "android": "npm run build && npx cap sync android",
+    "apk": "node scripts/apk.mjs",
+    "apk:debug": "node scripts/apk.mjs --debug",
+    "package": "node scripts/pacchetto.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.3",
+    "@capacitor/filesystem": "8.1.4",
+    "@capacitor/share": "8.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "lucide-react": "1.96.0",
+    "onnxruntime-web": "1.31.1",
+    "playwright-core": "1.66.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.6"
+  }
+}

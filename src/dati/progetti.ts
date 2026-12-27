@@ -1,0 +1,120 @@
+// Progetti: salvataggio sicuro, versioni precedenti, copie, migrazioni e pulizia delle risorse che nessuno usa più.
+import { nuovoId } from '../nucleo/id.ts';
+import { SCHEMA_PROGETTO, type Elemento, type Id, type Pagina, type Progetto } from '../nucleo/tipi.ts';
+import { apri, metti, prendi, scorri, scrivi, traduciErrore, tutti, type Modifica, type VersioneProgetto } from './db.ts';
+import { attendiScritture, dimentica } from './risorse.ts';
+
+export class ConflittoProgetto extends Error { constructor() { super('Questo progetto è stato modificato in un’altra scheda.'); } }
+
+/** Porta un progetto salvato da una versione precedente allo schema attuale, senza perdere niente. */
+export function migra(p: Progetto): Progetto {
+  if (typeof p.schema !== 'number' || p.schema > SCHEMA_PROGETTO) throw new Error('Questo progetto è stato creato con una versione più recente di Life is Framed: aggiorna l’app per aprirlo.');
+  // Schema 1: prima versione pubblicata. Le conversioni future si aggiungono qui, una per numero, in ordine.
+  return p;
+}
+
+/** Salva solo se nessun altro ha scritto nel frattempo. Restituisce il progetto con la nuova revisione. */
+export async function salvaProgetto(p: Progetto): Promise<Progetto> {
+  await attendiScritture();
+  const db = await apri(), nuovo: Progetto = { ...p, revisione: p.revisione + 1, modificato: Date.now(), schema: SCHEMA_PROGETTO };
+  await new Promise<void>((si, no) => {
+    const t = db.transaction('progetti', 'readwrite'), s = t.objectStore('progetti'), r = s.get(p.id) as IDBRequest<Progetto | undefined>;
+    let conflitto = false;
+    r.onsuccess = () => { if (r.result && r.result.revisione > p.revisione) { conflitto = true; t.abort(); return; } s.put(nuovo); };
+    t.oncomplete = () => si();
+    t.onabort = () => no(conflitto ? new ConflittoProgetto() : traduciErrore(t.error));
+  });
+  // La notifica alle altre schede passa da una scrittura vuota sui valori: basta l'evento.
+  notificaProgetti();
+  return nuovo;
+}
+
+const ascoltatori = new Set<() => void>();
+export const quandoCambiano = (f: () => void): (() => void) => { ascoltatori.add(f); return () => { ascoltatori.delete(f); }; };
+export const notificaProgetti = (): void => { for (const f of ascoltatori) f(); };
+
+export async function apriProgetto(id: Id): Promise<Progetto | null> { const p = await prendi('progetti', id); return p ? migra(p) : null; }
+
+const VERSIONI = 10;
+/** Mette da parte una copia del progetto; tiene le ultime dieci. */
+export async function conservaVersione(p: Progetto): Promise<void> {
+  const v = (await tutti('versioni')).filter((x) => x.progettoId === p.id).sort((a, b) => b.quando - a.quando), m: Modifica[] = [{ t: 'versioni', metti: { id: nuovoId('versione'), progettoId: p.id, quando: Date.now(), progetto: p } }];
+  for (const x of v.slice(VERSIONI - 1)) m.push({ t: 'versioni', togli: x.id });
+  await scrivi(m);
+}
+export const versioniDi = async (id: Id): Promise<VersioneProgetto[]> => (await tutti('versioni')).filter((x) => x.progettoId === id).sort((a, b) => b.quando - a.quando);
+
+/** Nuovi identificativi per pagine ed elementi, tenendo i collegamenti interni. */
+export function rinnova(pagine: readonly Pagina[]): Pagina[] {
+  return pagine.map((p) => ({ ...p, id: nuovoId(), elementi: rinnovaElementi(p.elementi) }));
+}
+export function rinnovaElementi(el: readonly Elemento[]): Elemento[] {
+  const m = new Map(el.map((e) => [e.id, nuovoId()])), gr = new Map<string, string>(), n = (id: Id | null): Id | null => (id ? m.get(id) ?? id : null);
+  const g = (id: Id | null): Id | null => { if (!id) return null; if (!gr.has(id)) gr.set(id, nuovoId('gruppo')); return gr.get(id)!; };
+  return el.map((e) => { const c = { ...e, id: m.get(e.id)!, soggetto: n(e.soggetto), dietro: n(e.dietro), gruppo: g(e.gruppo) }; if (c.tipo === 'soggetto') c.foto = n(c.foto)!; if (c.tipo === 'foto' && c.regolazioni.fuocoSoggetti.length) c.regolazioni = { ...c.regolazioni, fuocoSoggetti: c.regolazioni.fuocoSoggetti.map((x) => n(x)!) }; return c; });
+}
+
+export async function duplicaProgetto(id: Id): Promise<Progetto | null> {
+  const p = await apriProgetto(id);
+  if (!p) return null;
+  const ora = Date.now(), c: Progetto = { ...p, id: nuovoId(), titolo: `${p.titolo} (copia)`, creato: ora, modificato: ora, revisione: 0, pagine: rinnova(p.pagine), miniatura: p.miniatura };
+  await metti('progetti', c); notificaProgetti();
+  return c;
+}
+
+/** Elimina un progetto con le sue versioni precedenti. Restituisce come rimettere tutto al suo posto. */
+export async function eliminaProgetto(id: Id): Promise<() => Promise<void>> {
+  const p = await prendi('progetti', id), v = await versioniDi(id);
+  await scrivi([{ t: 'progetti', togli: id }, ...v.map((x): Modifica => ({ t: 'versioni', togli: x.id }))]);
+  notificaProgetti();
+  return async () => { await scrivi([...(p ? [{ t: 'progetti', metti: p } as Modifica] : []), ...v.map((x): Modifica => ({ t: 'versioni', metti: x }))]); notificaProgetti(); };
+}
+
+// ── Risorse usate ───────────────────────────────────────────────────────────────────────────────────────────
+
+/** Raccoglie ogni identificativo di risorsa citato in un dato, ovunque sia. */
+export function citate(v: unknown, dentro: Set<string>): void {
+  if (typeof v === 'string') { if (/^(?:foto|maschera|adesivo|miniatura|font|copertina|istantanea)-[a-z0-9-]{6,}$/.test(v)) dentro.add(v); return; }
+  if (Array.isArray(v)) { for (const x of v) citate(x, dentro); return; }
+  if (v && typeof v === 'object' && !(v instanceof Blob)) for (const x of Object.values(v)) citate(x, dentro);
+}
+
+export function risorseDi(pagine: readonly Pagina[]): { immagini: Id[]; maschere: Id[] } {
+  const s = new Set<string>();
+  citate(pagine.map((p) => p.elementi), s);
+  const t = [...s];
+  return { immagini: t.filter((x) => !x.startsWith('maschera-') && !x.startsWith('font-')), maschere: t.filter((x) => x.startsWith('maschera-')) };
+}
+
+// ── Foto che nessuno usa più ────────────────────────────────────────────────────────────────────────────────
+
+const SERRATURA = 'life-is-framed-foto', GIORNO = 24 * 3600_000;
+/** Cose tenute solo in memoria che citano foto, come gli elementi copiati nell'editor. */
+export const inMano = new Set<() => unknown>();
+
+/** Finché non si chiama la funzione restituita, nessuna scheda butta foto. Serve a chi può ancora richiamarne una che l'archivio non cita più:
+ *  la cronologia di una scena aperta, un avviso con «Annulla», una bozza, un ripristino a metà. Se la pagina si chiude, il blocco cade da solo. */
+export function trattieniFoto(): Promise<() => void> {
+  return new Promise((si) => { if (!navigator.locks) si(() => {}); else navigator.locks.request(SERRATURA, { mode: 'shared' }, () => new Promise<void>((lascia) => { si(lascia); })).catch(() => si(() => {})); });
+}
+
+/** Elimina foto e maschere che nessun progetto, ricordo o gioco cita più. Quelle appena importate si lasciano stare. Restituisce null se qualcuno potrebbe averne ancora bisogno. */
+export async function pulisciRisorse(eta = GIORNO): Promise<{ tolte: number; byte: number } | null> {
+  if (!navigator.locks) return pulisci(Math.max(eta, GIORNO));
+  return navigator.locks.request(SERRATURA, { ifAvailable: true }, (l) => (l ? pulisci(eta) : null));
+}
+let attesa: ReturnType<typeof setTimeout> | undefined;
+/** Pulizia in sottofondo: se le foto servono ancora a qualcuno, riprova più tardi. */
+export function programmaPulizia(fra: number, errore: (e: unknown) => void): void { clearTimeout(attesa); attesa = setTimeout(() => { pulisciRisorse().then((r) => { if (!r) programmaPulizia(60_000, errore); }).catch(errore); }, fra); }
+
+async function pulisci(eta: number): Promise<{ tolte: number; byte: number }> {
+  const usate = new Set<string>();
+  for (const f of inMano) citate(f(), usate);
+  for (const t of ['progetti', 'versioni', 'diario', 'ricordi', 'luoghi', 'giochi', 'ricordiGioco', 'libreria', 'valori'] as const) await scorri(t, (v) => citate(v, usate));
+  const via: string[] = [], ora = Date.now();
+  let byte = 0;
+  await scorri('risorse', (r) => { if (!usate.has(r.id) && ora - r.creato > eta) { via.push(r.id); byte += r.byte; } });
+  for (let i = 0; i < via.length; i += 200) await scrivi(via.slice(i, i + 200).map((id): Modifica => ({ t: 'risorse', togli: id })));
+  via.forEach(dimentica);
+  return { tolte: via.length, byte };
+}

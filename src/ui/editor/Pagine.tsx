@@ -1,0 +1,77 @@
+// Striscia delle pagine: scene di una storia, fogli di un album, tavole. Si aggiungono, si spostano, si duplicano; la vista d'insieme mostra tutto il racconto.
+import { useRef, useState, type ReactElement } from 'react';
+import { ArrowLeft, ArrowRight, Copy, LayoutGrid, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
+import { rinnova } from '../../dati/progetti.ts';
+import { programma } from '../../esporta/sequenza.ts';
+import { cambiaModo } from '../../modelli/modi.ts';
+import { NOMI_PAGINE_ALBUM, PAGINE_ALBUM } from '../../modelli/modelli.ts';
+import { fotoPrincipale } from '../../modelli/operazioni.ts';
+import { paginaDaFoto } from '../../modelli/pagine.ts';
+import type { ElFoto, Pagina, Progetto, Transizione } from '../../nucleo/tipi.ts';
+import { creaFoto, creaPagina, sfondoBase } from '../../nucleo/valori.ts';
+import { conferma } from '../avvisi.tsx';
+import { Area, Campo, Cursore, Finestra, Menu, ScegliFoto, Tendina, Testo } from '../comuni.tsx';
+import { AnteprimaPagina } from './anteprime.tsx';
+import { useEditore, useStato, type Editore } from './stato.ts';
+
+export const TRANSIZIONI: Record<Transizione, string> = { dissolvenza: 'Dissolvenza', taglio: 'Taglio netto', nero: 'Passa dal nero', bianco: 'Passa dal bianco', scorri: 'Scorri', riavvolgi: 'Riavvolgimento' };
+export const nomePagina = (t: Progetto['tipo']): { una: string; tante: string; nuova: string } => (t === 'storia' || t === 'scena' ? { una: 'Scena', tante: 'scene', nuova: 'Aggiungi una scena' } : t === 'tavola' ? { una: 'Tavola', tante: 'tavole', nuova: 'Aggiungi una tavola' } : { una: 'Pagina', tante: 'pagine', nuova: 'Aggiungi una pagina' });
+
+/** Pagina vuota coerente con quelle che ci sono già. */
+function vuotaCome(ed: Editore): Pagina {
+  const p = ed.pagina, n = ed.stato.progetto.pagine.length + 1, nome = `${nomePagina(ed.stato.progetto.tipo).una} ${n}`;
+  if (p.modo === 'diario' || ed.stato.progetto.tipo === 'tavola') return creaPagina({ nome, w: p.w, h: p.h, modo: p.modo, sfondo: { ...p.sfondo } });
+  const f = creaFoto({ nome: 'Foto', x: p.w / 2, y: p.h / 2, w: p.w, h: p.h, principale: true, bloccato: true, regolazioni: { ...(fotoPrincipale(p)?.regolazioni ?? creaFoto().regolazioni), fuocoSoggetti: [] } });
+  return creaPagina({ nome, w: p.w, h: p.h, modo: p.modo, sfondo: sfondoBase(), elementi: [f] });
+}
+/** Sul telefono il foglio aperto copre la fila delle scene: si chiude, così quella nuova si vede. */
+const mostraFila = (ed: Editore): void => { if (ed.telefono) ed.imposta({ foglio: null }); };
+export function inserisci(ed: Editore, nuove: Pagina[], nome: string): void { const i = ed.stato.indice; ed.modificaProgetto(nome, (q) => ({ ...q, ...(q.tipo === 'scena' ? { tipo: 'storia' as const } : {}), pagine: [...q.pagine.slice(0, i + 1), ...nuove, ...q.pagine.slice(i + 1)] }), i + 1); mostraFila(ed); }
+export const duplicaPagina = (ed: Editore, i = ed.stato.indice): void => { ed.modificaProgetto('Duplica la pagina', (q) => { const c = rinnova([q.pagine[i]!])[0]!; return { ...q, ...(q.tipo === 'scena' ? { tipo: 'storia' as const } : {}), pagine: [...q.pagine.slice(0, i + 1), { ...c, nome: `${c.nome} (copia)` }, ...q.pagine.slice(i + 1)] }; }, i + 1); mostraFila(ed); };
+export async function eliminaPagina(ed: Editore, i: number): Promise<void> { const q = ed.stato.progetto; if (q.pagine.length < 2 || !(await conferma({ titolo: `Eliminare «${q.pagine[i]!.nome}»?`, testo: 'Puoi sempre tornare indietro con Annulla.', si: 'Elimina', pericolo: true }))) return; ed.modificaProgetto('Elimina la pagina', (x) => ({ ...x, pagine: x.pagine.filter((_, j) => j !== i) }), Math.max(0, Math.min(q.pagine.length - 2, ed.stato.indice - (i <= ed.stato.indice && ed.stato.indice > 0 ? 1 : 0)))); }
+export const spostaPagina = (ed: Editore, da: number, a: number): void => { if (a >= 0 && a < ed.stato.progetto.pagine.length && da !== a) ed.modificaProgetto('Sposta la pagina', (q) => { const p = [...q.pagine], [x] = p.splice(da, 1); p.splice(a, 0, x!); return { ...q, pagine: p }; }, a); };
+
+/** Nuove scene da più foto, con l'atmosfera e la modalità della scena corrente. */
+export function scenaDaFoto(ed: Editore, f: { id: string; w: number; h: number }, nome: string): Pagina { const p = paginaDaFoto(f, { nome }), r = fotoPrincipale(ed.pagina)?.regolazioni, q = r ? { ...p, elementi: p.elementi.map((e) => (e.tipo === 'foto' ? { ...(e as ElFoto), regolazioni: { ...r, fuocoSoggetti: [] } } : e)) } : p; return ed.pagina.modo === 'gioco' ? q : cambiaModo(q, ed.pagina.modo, ed.tema); }
+
+export function Aggiungi({ children, className = 'p' }: { children: ReactElement | string; className?: string }): ReactElement {
+  const ed = useEditore(), pr = useStato((s) => s.progetto), n = nomePagina(pr.tipo), album = pr.tipo === 'album';
+  const daFoto = (v: { id: string; w: number; h: number }[]): void => inserisci(ed, v.map((f, i) => scenaDaFoto(ed, f, `${n.una} ${pr.pagine.length + 1 + i}`)), v.length > 1 ? `Aggiungi ${v.length} scene` : n.nuova);
+  const apri = useRef<HTMLDivElement>(null);
+  return <><Menu className={className} etichetta={n.nuova} voci={album ? Object.entries(NOMI_PAGINE_ALBUM).map(([k, nome]) => ({ nome, fai: () => inserisci(ed, [{ ...PAGINE_ALBUM[k]!(ed.tema), nome: `Pagina ${pr.pagine.length}` }], n.nuova) })) : [{ nome: pr.tipo === 'tavola' ? 'Tavola vuota' : 'Vuota, come questa', fai: () => inserisci(ed, [vuotaCome(ed)], n.nuova) }, ...(pr.tipo !== 'tavola' ? [{ nome: 'Da una o più foto…', fai: () => apri.current?.querySelector('button')?.click() }] : []), { nome: 'Copia di questa', fai: () => duplicaPagina(ed) }]}>{children}</Menu><div ref={apri} hidden><ScegliFoto piu dopo={daFoto}>foto</ScegliFoto></div></>;
+}
+
+export function Striscia(): ReactElement {
+  const ed = useEditore(), pr = useStato((s) => s.progetto), i = useStato((s) => s.indice), n = nomePagina(pr.tipo), [insieme, setInsieme] = useState(false), [porta, setPorta] = useState<{ da: number; a: number } | null>(null), ul = useRef<HTMLOListElement>(null);
+  const trascina = (da: number) => (ev: React.PointerEvent<HTMLElement>): void => {
+    if (ev.button || ev.pointerType === 'touch') return; const x0 = ev.clientX, b = ev.currentTarget; let a = da, mosso = false;
+    const muovi = (e: PointerEvent): void => { if (!mosso && Math.abs(e.clientX - x0) < 6) return; if (!mosso) { mosso = true; b.setPointerCapture(ev.pointerId); } const c = [...(ul.current?.children ?? [])].map((x) => x.getBoundingClientRect()); a = c.findIndex((r) => e.clientX < r.left + r.width / 2); if (a < 0) a = c.length; if (a > da) a--; setPorta({ da, a }); };
+    const fine = (e: PointerEvent): void => { b.removeEventListener('pointermove', muovi); b.removeEventListener('pointerup', fine); b.removeEventListener('pointercancel', fine); setPorta(null); if (mosso && e.type !== 'pointercancel') spostaPagina(ed, da, Math.min(a, pr.pagine.length - 1)); };
+    b.addEventListener('pointermove', muovi); b.addEventListener('pointerup', fine); b.addEventListener('pointercancel', fine);
+  };
+  return (
+    <div className="striscia">
+      <ol ref={ul} aria-label={`${pr.pagine.length} ${n.tante}`}>{pr.pagine.map((p, j) => <li key={p.id} className={porta ? (porta.da === j ? 'in-mano' : porta.a === j ? (porta.a > porta.da ? 'dopo' : 'prima') : '') : ''}><button type="button" aria-current={i === j ? 'page' : undefined} aria-label={`${p.nome}, ${j + 1} di ${pr.pagine.length}`} onClick={() => ed.vaiPagina(j)} onPointerDown={trascina(j)}><AnteprimaPagina p={p} lato={128} alt="" /><span className="taglia">{j + 1}. {p.nome}</span></button>
+        {i === j && <Menu etichetta={`Azioni su «${p.nome}»`} className="pi mini menu-pagina" voci={[{ nome: 'Duplica', icona: <Copy size={16} />, fai: () => duplicaPagina(ed, j) }, { nome: 'Sposta prima', icona: <ArrowLeft size={16} />, spento: !j, fai: () => spostaPagina(ed, j, j - 1) }, { nome: 'Sposta dopo', icona: <ArrowRight size={16} />, spento: j === pr.pagine.length - 1, fai: () => spostaPagina(ed, j, j + 1) }, null, { nome: 'Elimina', icona: <Trash2 size={16} />, pericolo: true, spento: pr.pagine.length < 2, fai: () => void eliminaPagina(ed, j) }]}><MoreHorizontal size={16} /></Menu>}</li>)}</ol>
+      <Aggiungi className="pi"><Plus size={20} /></Aggiungi>
+      {pr.pagine.length > 1 && <button type="button" className="pi" aria-label="Vista d’insieme" title="Vista d’insieme" onClick={() => setInsieme(true)}><LayoutGrid size={19} /></button>}
+      {insieme && <Insieme chiudi={() => setInsieme(false)} />}
+    </div>
+  );
+}
+
+/** Tutte le scene in fila, con note, durata e passaggi: lo storyboard di lavoro. */
+function Insieme({ chiudi }: { chiudi: () => void }): ReactElement {
+  const ed = useEditore(), pr = useStato((s) => s.progetto), n = nomePagina(pr.tipo), t = Math.round(programma(pr.pagine).durata), una = (j: number, x: Partial<Pagina>, nome: string, g: string): void => ed.modificaProgetto(nome, (q) => ({ ...q, pagine: q.pagine.map((p, i) => (i === j ? { ...p, ...x } : p)) }), ed.stato.indice, `${g}-${j}`);
+  return (
+    <Finestra titolo={`${pr.pagine.length} ${n.tante}, circa ${t < 60 ? `${t} secondi` : `${Math.floor(t / 60)} min ${t % 60} s`}`} ampia chiudi={chiudi} piede={<><Aggiungi>{n.nuova}</Aggiungi><button type="button" className="p primo" onClick={chiudi}>Fatto</button></>}>
+      <ol className="insieme">{pr.pagine.map((p, j) => (
+        <li key={p.id}>
+          <button type="button" className="quadro" aria-label={`Apri «${p.nome}»`} onClick={() => { ed.vaiPagina(j); chiudi(); }}><AnteprimaPagina p={p} lato={300} alt="" /></button>
+          <div className="colonna"><div className="riga"><strong>{j + 1}</strong><Testo value={p.nome} aria-label="Nome" maxLength={80} onChange={(e) => una(j, { nome: e.target.value }, 'Nome della pagina', 'nome')} /><button type="button" className="pi mini" aria-label="Sposta prima" disabled={!j} onClick={() => spostaPagina(ed, j, j - 1)}><ArrowLeft size={16} /></button><button type="button" className="pi mini" aria-label="Sposta dopo" disabled={j === pr.pagine.length - 1} onClick={() => spostaPagina(ed, j, j + 1)}><ArrowRight size={16} /></button><button type="button" className="pi mini" aria-label="Duplica" onClick={() => duplicaPagina(ed, j)}><Copy size={16} /></button><button type="button" className="pi mini" aria-label="Elimina" disabled={pr.pagine.length < 2} onClick={() => void eliminaPagina(ed, j)}><Trash2 size={16} /></button></div>
+            <Area value={p.note} placeholder="Note: cosa succede, cosa si sente…" aria-label="Note" onChange={(e) => una(j, { note: e.target.value }, 'Note', 'note')} />
+            <div className="due"><Cursore nome="Durata" valore={p.durata} min={1} max={20} passo={0.5} unita=" s" cambia={(durata) => una(j, { durata }, 'Durata', 'durata')} />{j < pr.pagine.length - 1 && <Campo nome="Poi"><Tendina valore={p.transizione} voci={TRANSIZIONI} cambia={(transizione) => una(j, { transizione }, 'Transizione', 'tr')} /></Campo>}</div></div>
+        </li>))}</ol>
+    </Finestra>
+  );
+}

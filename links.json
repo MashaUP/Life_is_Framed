@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "project": "life-is-framed",
+  "revision": 1,
+  "links": {
+    "github": { "url": "https://github.com/MashaUP/Life_is_Framed", "enabled": true, "label": "GitHub" },
+    "discord": { "url": "https://discord.gg/EPsbQCuAkx", "enabled": true, "label": "Discord" },
+    "kofi": { "url": "https://ko-fi.com/mashaup", "enabled": true, "label": "Ko-fi" },
+    "documentation": { "url": "https://github.com/MashaUP/Life_is_Framed#readme", "enabled": true, "label": "Guida" },
+    "changelog": { "url": "https://github.com/MashaUP/Life_is_Framed/blob/main/CHANGELOG.md", "enabled": true, "label": "Novità" },
+    "bugs": { "url": "https://github.com/MashaUP/Life_is_Framed/issues/new?template=bug.yml", "enabled": true, "label": "Segnala un problema" },
+    "ideas": { "url": "https://github.com/MashaUP/Life_is_Framed/issues/new?template=idea.yml", "enabled": true, "label": "Proponi un'idea" }
+  }
+}

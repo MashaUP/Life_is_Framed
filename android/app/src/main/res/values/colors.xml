@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notte">#0E1428</color>
+    <color name="lavanda">#A9ACFF</color>
+    <!-- Nomi richiesti dai temi di base -->
+    <color name="colorPrimary">@color/notte</color>
+    <color name="colorPrimaryDark">@color/notte</color>
+    <color name="colorAccent">@color/lavanda</color>
+</resources>

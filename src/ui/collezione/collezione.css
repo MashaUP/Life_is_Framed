@@ -1,0 +1,74 @@
+.copertina { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 5px; overflow: hidden; background: var(--indaco-su); }
+.copertina img, .copertina .senza { width: 100%; height: 100%; object-fit: cover; }
+.copertina.disegnata { display: grid; grid-template-rows: 1fr auto; container-type: inline-size; color: #fffaf2; }
+.copertina.disegnata svg { place-self: center; width: 58%; height: auto; margin-top: 9%; opacity: 0.95; }
+.titolo-copertina { padding: 0 9% 9%; font-family: var(--mano); line-height: 1.14; text-align: left; -webkit-text-stroke: 0.35px currentColor; text-wrap: balance; }
+.copertina.mini { width: 40px; flex: none; border-radius: 3px; } .copertina.mini .titolo-copertina { display: none; } .copertina.mini svg { width: 66%; margin: 0; }
+
+.rapidi { margin: -8px 0 18px; align-items: center; } .rapidi .link { margin-left: 8px; font-size: 0.86rem; }
+.conta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--lavanda); color: var(--su-lavanda); font-size: 0.75rem; }
+.filtri { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; padding: 16px; border-radius: 14px; background: var(--indaco); }
+.quanti { margin-bottom: 14px; }
+.scaffale + .scaffale { margin-top: 40px; }
+.titolo-serie { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font: 400 1.5rem/1.2 var(--mano); -webkit-text-stroke: 0.4px currentColor; } .titolo-serie i, .serie i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+
+.griglia-giochi { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 30px 22px; }
+.tessera-gioco { display: grid; align-content: start; gap: 1px; min-width: 0; }
+.collezione a:has(> .copertina) { text-decoration: none; }
+.tessera-gioco > a { position: relative; display: block; margin-bottom: 9px; box-shadow: 0 6px 18px #0006; border-radius: 5px; }
+.tessera-gioco > a:hover { box-shadow: 0 0 0 3px var(--lavanda); }
+.tessera-gioco .sotto { display: flex; align-items: flex-start; gap: 4px; } .tessera-gioco .sotto > div { display: grid; flex: 1; min-width: 0; } .tessera-gioco strong { font-weight: 650; line-height: 1.25; }
+.timbro { position: absolute; right: -7px; top: -7px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--menta); color: #0c2a20; box-shadow: 0 0 0 3px var(--notte); }
+.stato-gioco { display: flex; align-items: center; gap: 7px; } .stato-gioco i { width: 9px; height: 9px; border-radius: 50%; border: 1.6px solid var(--gesso-3); } .stato-gioco .ho { border: 0; background: var(--lavanda); } .stato-gioco .voglio { border: 0; background: var(--rosa); }
+
+.tabella-giochi { width: 100%; border-collapse: collapse; }
+.tabella-giochi th { padding: 0 12px 9px 0; color: var(--gesso-3); font-size: 0.82rem; font-weight: 600; text-align: left; }
+.tabella-giochi td { padding: 9px 12px 9px 0; border-top: 1px solid var(--bruma); font-size: 0.92rem; }
+.tabella-giochi td:first-child a { display: flex; align-items: center; gap: 13px; color: inherit; text-decoration: none; } .tabella-giochi td:first-child a > span:last-child { display: grid; min-width: 0; } .tabella-giochi td:first-child a:hover strong { text-decoration: underline; }
+.tabella-giochi td:last-child { padding-right: 0; width: 40px; }
+
+.giochi-dettagli { display: grid; gap: 34px; }
+.giochi-dettagli > li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; } .giochi-dettagli .colonna { gap: 7px; align-content: start; }
+.giochi-dettagli h3 { font-size: 1.2rem; font-weight: 650; } .giochi-dettagli h3 a { color: inherit; text-decoration: none; }
+.giochi-dettagli .descrizione { max-width: 72ch; }
+.giochi-dettagli dl { display: grid; gap: 4px; margin: 4px 0 0; } .giochi-dettagli dl > div { display: grid; grid-template-columns: 76px 1fr; gap: 10px; } .giochi-dettagli dt { color: var(--gesso-3); font-size: 0.86rem; } .giochi-dettagli dd { display: grid; margin: 0; }
+
+.torna { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 20px -6px; color: var(--gesso-2); font-weight: 600; text-decoration: none; } .torna:hover { color: var(--gesso); }
+.scheda-gioco { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 44px; align-items: start; }
+.scheda-gioco > aside { position: sticky; top: 24px; display: grid; gap: 14px; }
+.voto-gioco { display: grid; gap: 5px; } .voto-gioco .nome { color: var(--gesso-2); font-size: 0.86rem; font-weight: 600; }
+.corpo-scheda { display: grid; gap: 12px; max-width: 780px; }
+.corpo-scheda > header { display: flex; align-items: flex-start; gap: 10px; } .corpo-scheda > header h1 { flex: 1; font: 400 clamp(1.8rem, 4.4vw, 2.7rem)/1.14 var(--mano); -webkit-text-stroke: 0.5px currentColor; }
+.corpo-scheda > section { display: grid; gap: 14px; margin-top: 26px; } .corpo-scheda h2 { font: 400 1.45rem/1.2 var(--mano); -webkit-text-stroke: 0.4px currentColor; }
+.corpo-scheda .descrizione { font-size: 1.05rem; }
+.tre { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(152px, 100%), 1fr)); gap: 12px; align-items: end; } .tre.alte { grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); align-items: start; }
+.recensione { min-height: 110px; }
+.copie button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 4px; border: 0; border-top: 1px solid var(--bruma); background: none; text-align: left; cursor: pointer; } .copie button > span { display: grid; flex: 1; gap: 1px; } .copie button:hover { background: var(--indaco); } .copie svg { color: var(--gesso-3); }
+.figli { display: grid; gap: 8px; } .figli a { display: flex; align-items: center; gap: 13px; color: inherit; text-decoration: none; } .figli a > span:last-child { display: grid; } .figli a:hover strong { text-decoration: underline; }
+.campi-liberi { display: grid; gap: 8px; justify-items: start; } .campi-liberi .riga { width: 100%; flex-wrap: nowrap; } .campi-liberi .riga > :first-child { flex: 0 1 220px; } .campi-liberi .riga > :nth-child(2) { flex: 1; }
+.modulo-gioco { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 22px; } .modulo-gioco .lato { display: grid; gap: 8px; align-content: start; }
+
+.serie > li { display: flex; align-items: flex-start; gap: 14px; padding: 18px 0; border-top: 1px solid var(--bruma); } .serie > li:first-child { border-top: 0; } .serie i { margin-top: 10px; } .serie h2 { font: 400 1.5rem/1.3 var(--mano); -webkit-text-stroke: 0.4px currentColor; } .serie > li > div { flex: 1; display: grid; justify-items: start; gap: 5px; } .serie p { max-width: 70ch; }
+
+.numeri { margin-inline: -14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 6px; }
+.numeri button { display: grid; gap: 0; width: 100%; padding: 12px 14px; border: 0; border-radius: 12px; background: none; text-align: left; cursor: pointer; } .numeri button:hover { background: var(--indaco); }
+.numeri b { font: 400 2.9rem/1.1 var(--mano); -webkit-text-stroke: 0.6px currentColor; } .numeri span { color: var(--gesso-2); font-weight: 600; }
+.grafici { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 40px 56px; margin-top: 40px; }
+.grafici h2 { margin-bottom: 14px; font: 400 1.45rem/1.2 var(--mano); -webkit-text-stroke: 0.4px currentColor; }
+.barre { display: grid; gap: 2px; }
+.barre button { position: relative; display: grid; grid-template-columns: minmax(96px, 34%) 1fr; align-items: center; gap: 14px; width: 100%; padding: 6px 0; border: 0; border-radius: 6px; background: none; text-align: left; cursor: pointer; } .barre button:hover, .barre button:focus-visible { background: var(--indaco); }
+.barre .nome { color: var(--gesso-2); font-size: 0.92rem; font-weight: 600; } .pista { display: flex; align-items: center; gap: 9px; padding-right: 34px; } .pista i { height: 18px; min-width: 4px; border-radius: 0 4px 4px 0; background: #7f86ea; } .pista b { font-weight: 650; font-variant-numeric: tabular-nums; }
+.suggerimento { position: absolute; left: 34%; top: calc(100% - 2px); z-index: 5; display: none; width: max-content; max-width: min(340px, 64%); padding: 8px 12px; border-radius: 8px; background: var(--gesso); color: #1b2442; font-size: 0.84rem; font-weight: 550; pointer-events: none; } .barre button:hover .suggerimento, .barre button:focus-visible .suggerimento { display: block; }
+.spartita { display: flex; gap: 2px; height: 22px; max-width: 460px; } .spartita i:first-child { border-radius: 4px 0 0 4px; } .spartita i:last-child { border-radius: 0 4px 4px 0; } .spartita i:only-child { border-radius: 4px; }
+.fisico { background: #d58648; } .digitale { background: #7f86ea; }
+.legenda { display: flex; gap: 22px; margin-top: 12px; color: var(--gesso-2); font-weight: 600; } .legenda li { display: flex; align-items: center; gap: 8px; } .legenda i { width: 12px; height: 12px; border-radius: 3px; } .legenda b { color: var(--gesso); }
+.grande b { font: 400 2.2rem/1.2 var(--mano); -webkit-text-stroke: 0.5px currentColor; margin-right: 4px; }
+
+@media (max-width: 820px) {
+  .griglia-giochi { grid-template-columns: repeat(auto-fill, minmax(min(142px, 43vw), 1fr)); gap: 24px 16px; }
+  .scheda-gioco { grid-template-columns: 1fr; gap: 20px; } .scheda-gioco > aside { position: static; grid-template-columns: 118px 1fr; gap: 6px 16px; align-items: start; } .scheda-gioco > aside .copertina { grid-row: span 3; }
+  .tabella-giochi thead { display: none; } .tabella-giochi tr { display: grid; grid-template-columns: 1fr auto; align-items: center; border-top: 1px solid var(--bruma); padding: 8px 0; } .tabella-giochi td { border: 0; padding: 0 8px 0 0; } .tabella-giochi td:nth-child(2) { display: none; } .tabella-giochi td:nth-child(3), .tabella-giochi td:nth-child(4), .tabella-giochi td:nth-child(5) { grid-column: 1; padding-left: 53px; color: var(--gesso-2); font-size: 0.82rem; } .tabella-giochi td:last-child { grid-area: 1 / 2; }
+  .giochi-dettagli > li { grid-template-columns: 92px minmax(0, 1fr); gap: 16px; }
+  .modulo-gioco { grid-template-columns: 1fr; } .modulo-gioco .lato { grid-template-columns: 90px 1fr; align-items: center; } .modulo-gioco .lato .copertina { grid-row: span 2; }
+  .attrezzi .spinge { margin-left: 0; } .collezione .attrezzi > .riga { width: 100%; flex-wrap: nowrap; } .collezione .attrezzi .ordine { flex: 1; min-width: 0; }
+}
