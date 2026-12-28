@@ -1,13 +1,15 @@
 // Quando compaiono e quando spariscono le cose di una scena, dentro una storia. Un gruppo conta per uno; la foto di fondo c'è sempre.
 import { trova } from './operazioni.ts';
-import type { Elemento, Entrata, Id, Pagina, TipoElemento } from '../nucleo/tipi.ts';
+import type { Elemento, ElScelta, Entrata, Id, Pagina, TipoElemento } from '../nucleo/tipi.ts';
 
 export interface VoceComparsa { chiave: Id; ids: readonly Id[]; nome: string; tipo: TipoElemento; entrata?: Elemento['entrata']; uscita?: Elemento['uscita'] }
 
-const scritta = (e: Elemento): string => ('testo' in e && typeof e.testo === 'string' ? e.testo : e.tipo === 'dialogo' ? e.battute[0]?.testo ?? '' : e.tipo === 'scelta' ? e.domanda : e.tipo === 'capitolo' ? e.titolo : '').replace(/\s+/g, ' ').trim();
+const scritta = (e: Elemento): string => ('testo' in e && typeof e.testo === 'string' ? e.testo : e.tipo === 'dialogo' ? e.battute[0]?.testo ?? '' : e.tipo === 'scelta' ? e.domanda || (e.opzioni[0]?.testo ?? '') : e.tipo === 'capitolo' ? e.titolo : '').replace(/\s+/g, ' ').trim();
 const fondo = (e: Elemento): boolean => (e.tipo === 'foto' && e.principale) || !e.visibile;
+/** Una scelta con spunte e x racconta com'è andata: nella storia le righe arrivano una alla volta, a questa distanza in secondi. */
+export const conEsiti = (e: ElScelta): boolean => e.opzioni.some((o) => o.esito), PASSO_ESITI = 0.8;
 /** Quanto ci mette la mano a disegnare una cosa, in secondi: un contorno pieno di linee più di una freccia. */
-export const durataDisegno = (e: Elemento): number => (e.tipo === 'soggetto' ? (e.contorno.tratti ? 2.2 : 1.3) : e.tipo === 'prompt' ? 0.9 : e.tipo === 'etichetta' ? 1.3 : 0.9);
+export const durataDisegno = (e: Elemento): number => (e.tipo === 'scelta' && conEsiti(e) ? 0.7 + PASSO_ESITI * (e.opzioni.length - 1) : e.tipo === 'soggetto' ? (e.contorno.tratti ? 2.2 : 1.3) : e.tipo === 'prompt' ? (e.punta ? 1.5 : 0.9) : e.tipo === 'etichetta' ? 1.3 : 0.9);
 
 export function comparse(p: Pagina): VoceComparsa[] {
   const l: VoceComparsa[] = [], gruppi = new Set<Id>();

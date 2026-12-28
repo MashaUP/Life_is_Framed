@@ -1,9 +1,10 @@
 // Operazioni sulla pagina: funzioni pure che restituiscono una pagina nuova. La misura dei testi arriva da fuori, così si provano senza browser.
-import { comune, limita, riquadroDi } from '../nucleo/geometria.ts';
+import { comune, contiene, limita, riquadroDi } from '../nucleo/geometria.ts';
 import { nuovoId } from '../nucleo/id.ts';
 import type { ModelloInterazione, StileCopiato } from '../dati/tipi-dati.ts';
 import type { Azione, CategoriaSoggetto, ElEtichetta, ElFoto, ElPrompt, ElSoggetto, Elemento, Id, Lingua, Pagina, Punto, Rett, StileTesto, Tema } from '../nucleo/tipi.ts';
-import { creaEtichetta, creaPrompt } from '../nucleo/valori.ts';
+import { giriIntorno } from '../nucleo/tratto.ts';
+import { creaEtichetta, creaPrompt, frecciaTasti, puntata } from '../nucleo/valori.ts';
 import { testoAzione } from './azioni.ts';
 import { migliore, postiAzioni, postiDecoro, postiNome, puntaVerso, separa, type Blocco } from './disposizione.ts';
 
@@ -116,34 +117,66 @@ export function muovi(e: Elemento, dx: number, dy: number, conPunta = false): El
   if (!dx && !dy) return e;
   const n = { ...e, x: e.x + dx, y: e.y + dy };
   delete n.disposto; // da qui in poi decide la persona
-  if (n.tipo === 'etichetta' && !conPunta && n.frecciaVisibile) n.punta = { x: n.punta.x - dx, y: n.punta.y - dy };
+  if (puntata(n) && !conPunta && (n.tipo === 'prompt' || n.frecciaVisibile)) n.punta = { x: n.punta.x - dx, y: n.punta.y - dy };
   return n;
 }
 
 // ── Interazioni ─────────────────────────────────────────────────────────────────────────────────────────────
 
+const conGiri = (k: ElSoggetto['contorno']): boolean => k.visibile && (k.stile === 'cerchi' || k.stile === 'cerchio');
+/** Il posto che un soggetto prende davvero. Con dei giri di penna intorno arriva fino a quelli: nome, freccia e azioni stanno fuori. */
+export function spazioDi(p: Pagina, s: ElSoggetto, misura: Misura): Rett {
+  const r = misura(s, p), k = s.contorno; if (!conGiri(k) || r.w <= 0) return r;
+  const g = riquadroDi(giriIntorno(r, k.stile as 'cerchi' | 'cerchio', k.distanza, s.seme)), a = k.spessore / 2; return { x: g.x - a, y: g.y - a, w: g.w + 2 * a, h: g.h + 2 * a };
+}
+const nelGiro = (r: Rett) => (q: Punto): boolean => Math.hypot((q.x - r.x - r.w / 2) / (r.w / 2), (q.y - r.y - r.h / 2) / (r.h / 2)) <= 1;
+
 /** Ciò che i nuovi elementi dovrebbero evitare di coprire, con un peso: le facce contano più dello sfondo. */
 function ostacoli(p: Pagina, misura: Misura, esclusi: ReadonlySet<Id>): { r: Rett; peso: number }[] {
   return p.elementi.filter((e) => e.visibile && !esclusi.has(e.id) && e.tipo !== 'overlay' && e.tipo !== 'mirino' && !(e.tipo === 'foto' && e.principale))
-    .map((e) => ({ r: misura(e, p), peso: e.tipo === 'soggetto' ? (e.categoria === 'luogo' ? 0.2 : 1.3) : e.tipo === 'foto' ? 0.15 : 8 })).filter((o) => o.r.w > 0);
+    .map((e) => ({ r: e.tipo === 'soggetto' ? spazioDi(p, e, misura) : misura(e, p), peso: e.tipo === 'soggetto' ? (e.categoria === 'luogo' ? 0.2 : 1.3) : e.tipo === 'foto' ? 0.15 : 8 })).filter((o) => o.r.w > 0);
 }
 
 export interface OpzioniInterazione { tema: Tema; lingua: Lingua; misura: Misura; /** Dice se un punto della pagina è sulla sagoma. */ dentro: (q: Punto) => boolean }
 
 /** Posto per il nome del soggetto, con la freccia che arriva alla sagoma. */
 export function disponiNome(p: Pagina, s: ElSoggetto, e: ElEtichetta, o: OpzioniInterazione): ElEtichetta {
-  const r = o.misura(s, p), q = { ...e, x: 0, y: 0, rot: 0 }, m = o.misura({ ...q, frecciaVisibile: false }, p);
+  const r = spazioDi(p, s, o.misura), q = { ...e, x: 0, y: 0, rot: 0 }, m = o.misura({ ...q, frecciaVisibile: false }, p);
   if (r.w <= 0) return { ...e, x: p.w / 2, y: p.h / 2 };
   const via = new Set([s.id, e.id]), ost = [...ostacoli(p, o.misura, via), { r: { x: r.x + r.w * 0.1, y: r.y + r.h * 0.03, w: r.w * 0.8, h: r.h * 0.6 }, peso: 1.6 }];
-  const c = migliore(postiNome(r, m.w, m.h), m.w, m.h, p, ost), meta = { x: limita(c.x, r.x + r.w * 0.28, r.x + r.w * 0.72), y: r.y + r.h * (c.y < r.y ? 0.12 : c.y > r.y + r.h ? 0.88 : 0.3) }, t = puntaVerso(c, meta, o.dentro);
+  const c = migliore(postiNome(r, m.w, m.h), m.w, m.h, p, ost), meta = { x: limita(c.x, r.x + r.w * 0.28, r.x + r.w * 0.72), y: r.y + r.h * (c.y < r.y ? 0.12 : c.y > r.y + r.h ? 0.88 : 0.3) }, t = puntaVerso(c, meta, conGiri(s.contorno) ? nelGiro(r) : o.dentro);
   return { ...e, x: c.x, y: c.y, rot: e.rot || (c.x > r.x + r.w / 2 ? -2 : 2), punta: { x: t.x - c.x, y: t.y - c.y }, disposto: true };
 }
 /** Posto per le azioni: accanto al soggetto, senza coprire altri testi. */
 export function disponiAzioni(p: Pagina, s: ElSoggetto, e: ElPrompt, o: OpzioniInterazione): ElPrompt {
-  const r = o.misura(s, p), m = o.misura({ ...e, x: 0, y: 0 }, p);
+  const r = spazioDi(p, s, o.misura), m = o.misura({ ...e, x: 0, y: 0 }, p);
   if (r.w <= 0) return { ...e, x: p.w / 2, y: p.h * 0.7 };
-  const ost = [...ostacoli(p, o.misura, new Set([s.id, e.id])), { r: { x: r.x + r.w * 0.08, y: r.y, w: r.w * 0.84, h: r.h * 0.5 }, peso: 1.4 }], c = migliore(postiAzioni(r, m.w, m.h, p), m.w, m.h, p, ost);
-  return { ...e, x: c.x - (m.x + m.w / 2), y: c.y - (m.y + m.h / 2), disposto: true }; // il centro del blocco non è sempre il centro della croce
+  // Senza freccia i tasti possono stare anche sulla parte bassa del soggetto; con la freccia gli stanno lontani, se no non c'è niente da indicare
+  const ost = [...ostacoli(p, o.misura, new Set([s.id, e.id])), { r: { x: r.x + r.w * 0.08, y: r.y, w: r.w * 0.84, h: r.h * (e.punta ? 1 : 0.5) }, peso: 1.4 }], c = migliore(postiAzioni(r, m.w, m.h, p, e.punta ? 160 : 34), m.w, m.h, p, ost);
+  return indica(p, s, { ...e, x: c.x - (m.x + m.w / 2), y: c.y - (m.y + m.h / 2), disposto: true }, o); // il centro del blocco non è sempre il centro della croce
+}
+/** Gira la freccia dei tasti verso la cosa, da dove sono adesso. Mira un po' più in su o più in giù di loro: così fa la curva di chi la disegna a mano. */
+function indica(p: Pagina, s: ElSoggetto, e: ElPrompt, o: OpzioniInterazione): ElPrompt {
+  if (!puntata(e)) return e; const r = spazioDi(p, s, o.misura), b = o.misura(e, p), cosa = conGiri(s.contorno) ? nelGiro(r) : o.dentro, da = { x: b.x + b.w / 2, y: b.y + b.h / 2 }, cy = r.y + r.h / 2, a = (x: number, y: number): ElPrompt => ({ ...e, punta: { x: x - e.x, y: y - e.y } });
+  // I tasti le stanno sopra: la freccia va verso il mezzo, uscendo dalla parte dove c'è posto
+  if (contiene({ x: r.x, y: r.y, w: r.w, h: r.h }, da)) { const su = da.y > cy, bordo = su ? b.y : b.y + b.h; return a(limita(da.x, r.x + r.w * 0.36, r.x + r.w * 0.64), su ? Math.min(cy, bordo - 96) : Math.max(cy, bordo + 96)); }
+  const fianco = da.y > r.y && da.y < r.y + r.h, t = puntaVerso(da, { x: limita(da.x, r.x + r.w * 0.28, r.x + r.w * 0.72), y: r.y + r.h * (fianco ? (da.y > cy ? 0.3 : 0.7) : da.y < cy ? 0.12 : 0.88) }, cosa); return a(t.x, t.y);
+}
+
+/** Da dove parte la freccia che indica una cosa: dal suo nome, dai tasti, da nessuna parte. */
+export type DaDove = 'nome' | 'tasti' | 'nessuna';
+export const frecciaDi = (p: Pagina, s: ElSoggetto): DaDove => { const n = nomeDi(p, s), a = azioniDi(p, s); return a?.visibile && puntata(a) ? 'tasti' : n?.visibile && n.frecciaVisibile ? 'nome' : 'nessuna'; };
+export function conFreccia(p: Pagina, id: Id, da: DaDove, o: OpzioniInterazione): Pagina {
+  const s = trova(p, id); if (s?.tipo !== 'soggetto') return p; const n = nomeDi(p, s), a = azioniDi(p, s); let q = p;
+  if (n && n.frecciaVisibile !== (da === 'nome')) q = cambia(q, [n.id], () => ({ ...n, frecciaVisibile: da === 'nome' }));
+  if (a && puntata(a) !== (da === 'tasti')) q = cambia(q, [a.id], () => { if (da !== 'tasti') { const { punta: _, ...senza } = a; return a.disposto ? disponiAzioni(q, s, senza, o) : senza; } const con = { ...a, freccia: a.freccia ?? frecciaTasti(o.tema), punta: { x: 0, y: 1 } }; return a.disposto ? disponiAzioni(q, s, con, o) : indica(q, s, con, o); });
+  return q;
+}
+
+/** Un contorno nuovo può prendere più o meno posto: il nome e le azioni messi dall'app si spostano, quelli spostati a mano restano dove sono. */
+export function conContorno(p: Pagina, id: Id, f: (k: ElSoggetto['contorno']) => ElSoggetto['contorno'], o: OpzioniInterazione): Pagina {
+  const prima = trova(p, id); if (prima?.tipo !== 'soggetto') return p; const s: ElSoggetto = { ...prima, contorno: f(prima.contorno) }; let q = cambia(p, [id], () => s); if (conGiri(prima.contorno) === conGiri(s.contorno)) return q;
+  const n = nomeDi(q, s), a = azioniDi(q, s); if (n?.disposto && !n.bloccato) q = cambia(q, [n.id], () => disponiNome(q, s, n, o)); if (a?.disposto && !a.bloccato) q = cambia(q, [a.id], () => disponiAzioni(q, s, a, o)); return q;
 }
 
 export interface DatiInterazione { nome?: string; descrizione?: string; categoria?: CategoriaSoggetto; stato?: string; azioni?: Azione[]; disposizione?: ElPrompt['disposizione']; lingua?: Lingua; contorno?: ElSoggetto['contorno']; glifo?: ElPrompt['glifo'] }

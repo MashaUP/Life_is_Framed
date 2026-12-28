@@ -47,6 +47,8 @@ Definiti una volta sola in `src/stile/base.css`. Il contrasto è misurato sulla 
 - **Bersagli da 40 pixel, 44 con le dita.** Solo gli attrezzi dell'editor sul computer sono più piccoli.
 - **Ogni comando ha un nome** leggibile dai lettori di schermo, anche quando mostra solo un'icona.
 - **Un comando che non cambia niente non si mostra.** Il pannello delle proprietà mostra solo ciò che ha effetto sull'elemento scelto; una [prova](../tests/e2e/9-comandi.test.ts) li muove uno per uno e controlla la scena.
+- **Lo stesso tocco mette e toglie.** Effetti, cornici, atmosfere e contorni pronti restano accesi finché ci sono, e ripremendoli se ne vanno. Ciò che si può mettere più volte, come un adesivo, si toglie dal foglio.
+- **Ogni cassetto si apre dall'inizio.** In cima sta ciò che si cerca più spesso.
 - **Si usa anche senza mouse.** Il fuoco è sempre visibile. Aprendo una finestra il cursore è già nel primo campo; chiudendola si torna al comando di partenza. Nell'editor Tab passa da un elemento all'altro della scena e poi esce verso i comandi, le frecce spostano, Invio apre le proprietà, F6 salta da una zona all'altra. Solo le selezioni a mano libera chiedono un puntatore: da tastiera c'è quella automatica.
 - **Colore mai da solo:** ogni stato ha anche un'icona o una parola.
 - **Movimento** solo in risposta a un gesto o dentro le scene. Rispetta la richiesta di ridurre le animazioni del sistema, e c'è un interruttore.

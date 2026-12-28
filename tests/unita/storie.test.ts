@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { progettoValido, risorsaValida } from '../../src/dati/convalida.ts';
 import { citate, rinnovaTutto } from '../../src/dati/progetti.ts';
+import { sullaPagina } from '../../src/disegno/misure.ts';
 import { comparsa, mossa } from '../../src/disegno/pagina.ts';
 import { orario, pieghe, volumeA } from '../../src/esporta/audio.ts';
 import { comprimiGif, scegliColori, ScrittoreGif } from '../../src/esporta/gif.ts';
@@ -118,8 +119,8 @@ describe('campi nuovi da un file', () => {
   });
 });
 
-it('«Fine del capitolo»: tre scelte raggruppate, dentro la pagina anche in piedi', () => {
-  const m = MODELLI.find((x) => x.chiave === 'capitolo-fine')!; for (const f of [[], [{ id: 'foto-abcdefgh', w: 900, h: 1600 }], [{ id: 'foto-abcdefgh', w: 1600, h: 900 }]]) { const p = m.crea(t, f)[0]!, g = new Set(p.elementi.flatMap((e) => (e.gruppo ? [e.gruppo] : []))); assert.equal(g.size, 3); for (const e of p.elementi) if (e.gruppo) { assert.ok(e.x > 0 && e.x < p.w && e.y > 0 && e.y < p.h * 0.97, `${e.nome} a ${e.x},${e.y} su ${p.w}×${p.h}`); } }
+it('«Fine del capitolo»: tre scelte in un pezzo solo, con spunta e x, dentro la pagina anche in piedi', () => {
+  const m = MODELLI.find((x) => x.chiave === 'capitolo-fine')!; for (const f of [[], [{ id: 'foto-abcdefgh', w: 900, h: 1600 }], [{ id: 'foto-abcdefgh', w: 1600, h: 900 }]]) { const p = m.crea(t, f)[0]!, e = p.elementi.find((x) => x.tipo === 'scelta')!, r = sullaPagina(e, p); assert.ok(e.tipo === 'scelta'); assert.deepEqual(e.opzioni.map((o) => o.esito), ['si', 'no', 'si']); assert.ok(r.x > 0 && r.y > 0 && r.x + r.w < p.w && r.y + r.h < p.h, `${JSON.stringify(r)} su ${p.w}×${p.h}`); }
 });
 
 describe('raddrizzare', () => {
@@ -149,7 +150,8 @@ describe('capitoli', () => {
 });
 describe('comparse', () => {
   it('un gruppo conta per uno, la foto di fondo no, e tutto arriva entro i due terzi della scena', () => {
-    const p = MODELLI.find((x) => x.chiave === 'capitolo-fine')!.crea(t, [])[0]!, tutte = comparse(p), l = tutte.filter((v) => v.tipo !== 'overlay'); assert.equal(l.length, 4); assert.equal(tutte.length, 6, 'anche un velo o una vignettatura può arrivare a un certo punto'); assert.ok(l.some((v) => v.ids.length === 3 && /verità/.test(v.nome)));
+    const nuda = MODELLI.find((x) => x.chiave === 'capitolo-fine')!.crea(t, [])[0]!, p = { ...nuda, elementi: [...nuda.elementi, ...['uno', 'due'].flatMap((gruppo) => ['Una cosa detta', 'insieme', 'a un’altra'].map((testo) => creaTesto(t, { testo, gruppo })))] }, tutte = comparse(p), l = tutte.filter((v) => v.tipo !== 'overlay');
+    assert.equal(l.length, 4); assert.equal(tutte.length, 6, 'anche un velo o una vignettatura può arrivare a un certo punto'); assert.ok(l.some((v) => v.tipo === 'scelta' && /verità/.test(v.nome))); assert.equal(l.filter((v) => v.ids.length === 3 && v.nome === 'Una cosa detta').length, 2);
     const q = unaAllaVolta(p, 6), tempi = comparse(q).flatMap((v) => (v.entrata ? [v.entrata.dopo] : [])); assert.equal(tempi.length, 4, 'ma da soli gli effetti restano dall’inizio'); assert.ok(Math.max(...tempi) <= 0.3 + 6 * 0.66); assert.equal(new Set(tempi).size, tempi.length); assert.ok(comparse(tuttoSubito(q)).every((v) => !v.entrata && !v.uscita));
   });
 });

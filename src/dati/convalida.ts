@@ -2,7 +2,7 @@
 // ciò che ha un tipo sbagliato viene scartato: un file rovinato non deve mai rompere l'app né sostituire dati buoni.
 import type { Elemento, Entrata, Foglio, MossaCamera, Pagina, ProfiloEsportazione, Progetto, Punto, Risorsa, TipoElemento, TipoProgetto, TipoRisorsa, TracciaAudio, Tratto } from '../nucleo/tipi.ts';
 import { SCHEMA_PROGETTO } from '../nucleo/tipi.ts';
-import { creaAdesivo, creaCapitolo, creaConfronto, creaDialogo, creaDisegno, creaEtichetta, creaFoto, creaFreccia, creaFumetto, creaGlifo, creaHud, creaMirino, creaNota, creaOverlay, creaPagina, creaProgetto, creaPrompt, creaScelta, creaSoggetto, creaTesto, NOMI_EFFETTI, NOMI_HUD, NOMI_TIPO, regolazioniBase, temaDi } from '../nucleo/valori.ts';
+import { creaAdesivo, creaCapitolo, creaConfronto, creaDialogo, creaDisegno, creaEtichetta, creaFoto, creaFreccia, creaFumetto, creaGlifo, creaHud, creaMirino, creaNota, creaOverlay, creaPagina, creaProgetto, creaPrompt, creaScelta, creaSoggetto, creaTesto, frecciaTasti, NOMI_EFFETTI, NOMI_HUD, NOMI_TIPO, regolazioniBase, temaDi } from '../nucleo/valori.ts';
 import { trattiValidi } from '../nucleo/tratti.ts';
 import { nuovaVoce, nuovoLuogo, nuovoRicordo } from './ricordi.ts';
 import type { NomeTabella, Tabelle } from './db.ts';
@@ -46,6 +46,7 @@ const PARTENZA: Record<TipoElemento, (x: Oggetto) => Elemento> = {
   capitolo: () => creaCapitolo(t, 'cinema'), mirino: () => creaMirino(1440, 1080), confronto: () => creaConfronto(t, 1000, 600),
 };
 
+const coloreBuono = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{3,8}$/i.test(v);
 export function elementoValido(x: unknown): Elemento | null {
   if (!eOggetto(x) || typeof x.tipo !== 'string' || !Object.hasOwn(PARTENZA, x.tipo)) return null;
   const b = PARTENZA[x.tipo as TipoElemento](x), e = completa(b, x);
@@ -54,8 +55,10 @@ export function elementoValido(x: unknown): Elemento | null {
   if (e.tipo === 'foto') { const q = x.prospettiva; delete e.prospettiva; if (eOggetto(q) && typeof q.per === 'string' && typeof q.da === 'string' && Array.isArray(q.angoli) && q.angoli.length === 4 && q.angoli.every((a) => eOggetto(a) && Number.isFinite(a.x) && Number.isFinite(a.y))) e.prospettiva = { per: q.per, da: q.da, w: fra(q.w, 1, 100_000, 1), h: fra(q.h, 1, 100_000, 1), stira: fra(q.stira, -1, 1, 0), angoli: (q.angoli as { x: number; y: number }[]).map((a) => ({ x: fra(a.x, 0, 1, 0), y: fra(a.y, 0, 1, 0) })) as [Punto, Punto, Punto, Punto] }; }
   if (e.tipo === 'foto') { const q = x.cambio; delete e.cambio; if (eOggetto(q) && eOggetto(q.verso)) e.cambio = { verso: completa(regolazioniBase(), q.verso), dopo: fra(q.dopo, 0, 3600, 1), durata: fra(q.durata, 0.05, 600, 3) }; }
   if (e.tipo === 'soggetto') e.contorno.tratti = trattiValidi(e.contorno.tratti);
-  if (e.tipo === 'adesivo' && (typeof e.tinta !== 'string' || !/^#[0-9a-f]{3,8}$/i.test(e.tinta))) delete e.tinta;
-  if (e.tipo === 'prompt') { const q = una(['nessuno', 'spenti', 'chiari'] as const, e.altriTasti); if (q) e.altriTasti = q; else delete e.altriTasti; }
+  if (e.tipo === 'adesivo' && !coloreBuono(e.tinta)) delete e.tinta;
+  if (e.tipo === 'prompt') { const v = x.punta; delete e.punta; if (eOggetto(x.freccia)) e.freccia = completa(frecciaTasti(t), x.freccia); else delete e.freccia; if (e.freccia && eOggetto(v) && Number.isFinite(v.x) && Number.isFinite(v.y)) e.punta = { x: v.x as number, y: v.y as number }; const q = una(['nessuno', 'spenti', 'chiari'] as const, e.altriTasti); if (q) e.altriTasti = q; else delete e.altriTasti; }
+  // Un'opzione può non avere un tasto: senza tasto resta senza tasto, invece di prendere quello di partenza
+  if (e.tipo === 'scelta') { const righe = Array.isArray(x.opzioni) ? (x.opzioni as unknown[]) : []; e.opzioni = e.opzioni.map(({ esito, ...o }, i) => { const q = una(['si', 'no'] as const, esito), r = righe[i], v = eOggetto(r) && r.glifo === null ? { ...o, glifo: null } : o; return q ? { ...v, esito: q } : v; }); for (const k of ['coloreSi', 'coloreNo'] as const) if (!coloreBuono(e[k])) delete e[k]; }
   if (e.tipo === 'freccia' || e.tipo === 'etichetta') { const f = e.tipo === 'freccia' ? e.stile : e.freccia, q = una(['arco', 'onda', 'ricciolo', 'gomito', 'uncino'] as const, f.forma); if (q) f.forma = q; else delete f.forma; if (f.gesso !== true) delete f.gesso; }
   // Quando compare e quando sparisce, dentro una storia
   delete e.entrata; delete e.uscita; const come = eOggetto(x.entrata) ? una(ENTRATE, x.entrata.come) : null;
@@ -84,7 +87,7 @@ export function risorsaValida(x: unknown): Omit<Risorsa, 'blob' | 'mini'> | null
 export function paginaValida(x: unknown): Pagina | null {
   if (!eOggetto(x)) return null;
   const p = completa(creaPagina(), { ...x, elementi: [] }), el = Array.isArray(x.elementi) ? x.elementi.map(elementoValido).filter((e): e is Elemento => !!e) : [], ids = new Set(el.map((e) => e.id));
-  if (p.fermi !== true) delete p.fermi; delete p.camera; delete p.capitolo; const mossa = eOggetto(x.camera) ? una(MOSSE, x.camera.come) : null;
+  if (p.fermi !== true) delete p.fermi; if (p.rigidi !== true) delete p.rigidi; delete p.camera; delete p.capitolo; const mossa = eOggetto(x.camera) ? una(MOSSE, x.camera.come) : null;
   if (mossa) p.camera = { come: mossa, quanto: fra((x.camera as Oggetto).quanto, 0, 60, 14) }; if (eOggetto(x.capitolo)) p.capitolo = { titolo: parole(x.capitolo.titolo, 120), descrizione: parole(x.capitolo.descrizione, 800) };
   return { ...p, w: Math.min(20000, Math.max(40, p.w)), h: Math.min(20000, Math.max(40, p.h)), elementi: el.map((e) => ({ ...e, soggetto: e.soggetto && ids.has(e.soggetto) ? e.soggetto : null, dietro: e.dietro && ids.has(e.dietro) ? e.dietro : null })) };
 }

@@ -7,7 +7,7 @@ import { casuale } from '../nucleo/rumore.ts';
 import { migliore } from './disposizione.ts';
 import { applica, fattore, inversa, per, ruota, scala, sposta, type Matrice } from '../nucleo/matrice.ts';
 import type { Cornice, ElFoto, ElSoggetto, Elemento, Id, Pagina, Punto, Rett, StileTesto, TipoCornice } from '../nucleo/tipi.ts';
-import { corniceBase, creaFoto, sfondoBase } from '../nucleo/valori.ts';
+import { corniceBase, creaFoto, puntata, sfondoBase } from '../nucleo/valori.ts';
 import type { StileCopiato } from '../dati/tipi-dati.ts';
 import { incollaStile, type ParteStile } from './operazioni.ts';
 
@@ -52,7 +52,7 @@ export function conCornice(p: Pagina, id: Id, c: Cornice): Pagina {
     if (e.id === id) return dopo; if (e.tipo === 'soggetto' || FERMI.has(e.tipo)) return e;
     const q = applica(giu, e); if (Math.abs(q.x) > 0.51 || Math.abs(q.y) > 0.51) return e; // è appoggiato fuori dalla foto
     const s = applica(m, e), v = { ...e, x: s.x, y: s.y, scala: e.scala * (INTERI.has(e.tipo) ? k : Math.sqrt(k)) };
-    if (v.tipo === 'etichetta' && e.tipo === 'etichetta') { const a = applica(m, { x: e.x + e.punta.x, y: e.y + e.punta.y }); v.punta = { x: a.x - s.x, y: a.y - s.y }; }
+    if (puntata(v) && puntata(e)) { const a = applica(m, { x: e.x + e.punta.x, y: e.y + e.punta.y }); v.punta = { x: a.x - s.x, y: a.y - s.y }; }
     return v;
   });
   // Dietro si vede la stessa foto, sfocata e scura. Chi ha scelto un altro sfondo tiene il suo

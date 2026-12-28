@@ -148,13 +148,15 @@ const DI: Record<keyof typeof TOGLI, (e: Elemento) => boolean> = {
   contorni: () => false, nomi: (e) => e.tipo === 'etichetta', azioni: (e) => e.tipo === 'prompt' || e.tipo === 'glifo', dialoghi: (e) => e.tipo === 'dialogo' || e.tipo === 'fumetto', scelte: (e) => e.tipo === 'scelta', adesivi: (e) => e.tipo === 'adesivo' || e.tipo === 'disegno', interfaccia: (e) => e.tipo === 'hud' || e.tipo === 'mirino',
   cornice: () => false, effetti: (e) => e.tipo === 'overlay', colore: () => false, testi: (e) => e.tipo === 'testo' || e.tipo === 'capitolo' || e.tipo === 'nota', tutto: (e) => e.tipo !== 'foto' && e.tipo !== 'confronto',
 };
-/** «solo» restringe: a ciò che riguarda i soggetti con questi nomi, o a questi disegni. */
-export function pulisci(p: Pagina, che: readonly (keyof typeof TOGLI)[], solo: { nomi?: readonly string[] | null; disegni?: readonly string[] | undefined } = {}): Pagina {
-  const miei = solo.nomi ? soggetti(p).filter((s) => solo.nomi!.includes(s.nome.toLowerCase())).map((s) => s.id) : null, vale = (e: Elemento): boolean => (!miei || (!!e.soggetto && miei.includes(e.soggetto))) && (!solo.disegni?.length || (e.tipo === 'adesivo' && solo.disegni.includes(e.disegno ?? '')));
+/** «solo» restringe: a ciò che riguarda i soggetti con questi nomi, a questi disegni, a questi effetti. */
+export function pulisci(p: Pagina, che: readonly (keyof typeof TOGLI)[], solo: { nomi?: readonly string[] | null; disegni?: readonly string[] | undefined; effetti?: readonly string[] | undefined } = {}): Pagina {
+  const miei = solo.nomi ? soggetti(p).filter((s) => solo.nomi!.includes(s.nome.toLowerCase())).map((s) => s.id) : null, vale = (e: Elemento): boolean => (e.tipo === 'overlay' ? !miei && (!solo.effetti?.length || solo.effetti.includes(e.effetto)) : (!miei || (!!e.soggetto && miei.includes(e.soggetto))) && (!solo.disegni?.length || (e.tipo === 'adesivo' && solo.disegni.includes(e.disegno ?? ''))));
   let q = togliEl(p, p.elementi.filter((e) => !e.bloccato && che.some((k) => DI[k](e)) && vale(e)).map((e) => e.id));
   if (che.includes('contorni')) q = cambia(q, miei ?? soggetti(q).map((e) => e.id), (e) => (e.tipo === 'soggetto' && e.contorno.visibile ? { ...e, contorno: { ...e.contorno, visibile: false } } : e));
   const foto = q.elementi.filter((e) => e.tipo === 'foto').map((e) => e.id);
   if (che.includes('cornice')) q = foto.reduce((r, id) => conCornice(r, id, corniceBase('nessuna')), q);
+  // Grana e vignettatura sono anche due regolazioni della foto: chi le nomina non vuole più vederle, da qualunque parte vengano
+  const anche = (['grana', 'vignetta'] as const).filter((k) => !miei && che.includes('effetti') && solo.effetti?.includes(k)); if (anche.length) q = cambia(q, foto, (e) => (e.tipo === 'foto' && anche.some((k) => e.regolazioni[k]) ? { ...e, regolazioni: { ...e.regolazioni, ...Object.fromEntries(anche.map((k) => [k, 0])) } } : e));
   if (che.includes('colore') || che.includes('tutto')) q = cambia(q, foto, (e) => (e.tipo === 'foto' ? { ...e, regolazioni: regolazioniBase() } : e));
   return q;
 }

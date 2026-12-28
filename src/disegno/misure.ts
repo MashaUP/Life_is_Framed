@@ -3,9 +3,10 @@ import type { Maschera } from '../maschere/maschera.ts';
 import { angoliDi, contiene, distanzaSegmento, riquadroDi, trasformato, unisci } from '../nucleo/geometria.ts';
 import { applica, inversa } from '../nucleo/matrice.ts';
 import { percorsoFreccia } from '../nucleo/tratto.ts';
-import type { ElPrompt, ElScelta, ElSoggetto, Elemento, Pagina, Punto, Rett } from '../nucleo/tipi.ts';
+import type { ElNota, ElPrompt, ElScelta, ElSoggetto, Elemento, Pagina, Punto, Rett } from '../nucleo/tipi.ts';
 import { matriceDi, matriceSoggetto, riquadroSoggetto } from './contorno.ts';
-import { disponiPrompt, ingombro, lineaEtichetta, misuraScelta } from './elementi.ts';
+import { disponiPrompt, ingombro, lineaPuntata, misuraScelta, righeCaselle } from './elementi.ts';
+import { puntata } from '../nucleo/valori.ts';
 
 /** Riquadro occupato sulla pagina, rotazione compresa. */
 export function sullaPagina(e: Elemento, p: Pagina): Rett {
@@ -35,7 +36,7 @@ export function toccato(e: Elemento, p: Pagina, q: Punto, aria: number, maschera
   switch (e.tipo) {
     case 'overlay': return false;
     case 'soggetto': return sullaSagoma(p, e, maschera(e.maschera))(q);
-    case 'etichetta': if (e.frecciaVisibile && vicinoLinea({ x: q.x - e.x, y: q.y - e.y }, lineaEtichetta(e), aria + 6)) return true; break;
+    case 'etichetta': case 'prompt': if (puntata(e) && (e.tipo === 'prompt' || e.frecciaVisibile) && vicinoLinea({ x: q.x - e.x, y: q.y - e.y }, lineaPuntata(e), aria + 6)) return true; break;
     default:
   }
   const l = applica(inversa(matriceDi(e)), q), r = ingombro(e, p), a = aria / Math.max(0.05, e.scala);
@@ -59,3 +60,9 @@ export function azioneSotto(e: ElPrompt, q: Punto, aria = 12): number {
 }
 /** Quale opzione di una scelta sta sotto un punto della pagina; -1 se nessuna. */
 export function opzioneSotto(e: ElScelta, q: Punto, aria = 14): number { const l = applica(inversa(matriceDi(e)), q); return misuraScelta(e).voci.find((v) => contiene(allarga(v.r, aria), l))?.i ?? -1; }
+/** Tra i riquadri che il punto tocca, il più vicino: con un dito se ne prendono due insieme. */
+const ilPiuVicino = (l: readonly { i: number; r: Rett }[], q: Punto, aria: number): number => l.filter((x) => contiene(allarga(x.r, aria), q)).map((x) => ({ i: x.i, d: Math.hypot(q.x - x.r.x - x.r.w / 2, q.y - x.r.y - x.r.h / 2) })).sort((a, b) => a.d - b.d)[0]?.i ?? -1;
+/** Quale spunta o x sta sotto un punto della pagina: toccandola si cambia com'è andata. -1 se nessuna. */
+export function esitoSotto(e: ElScelta, q: Punto, aria = 8): number { return ilPiuVicino(misuraScelta(e).voci.flatMap((v) => v.segni.filter((s) => s.che === 'esito').map((s) => ({ i: v.i, r: { x: s.x - s.lato / 2, y: s.y - s.lato / 2, w: s.lato, h: s.lato } }))), applica(inversa(matriceDi(e)), q), aria / e.scala); }
+/** Quale casella di un biglietto sta sotto un punto della pagina: il numero della riga, -1 se nessuna. */
+export function casellaSotto(e: ElNota, q: Punto, aria = 10): number { const { x0, l, righe } = righeCaselle(e); return ilPiuVicino(righe.flatMap((r, i) => (r.casella ? [{ i, r: { x: x0, y: r.y + r.t.passo / 2 - l / 2, w: l, h: l } }] : [])), applica(inversa(matriceDi(e)), q), aria / e.scala); }

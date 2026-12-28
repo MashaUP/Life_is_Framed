@@ -2,7 +2,7 @@
 import { nuovoId } from '../nucleo/id.ts';
 import type { Elemento, ElFoto, Pagina, Tema, TipoProgetto } from '../nucleo/tipi.ts';
 import {
-  corniceBase, creaAdesivo, creaCapitolo, creaConfronto, creaDialogo, creaEtichetta, creaFoto, creaFreccia, creaFumetto, creaHud, creaMirino, creaNota, creaOverlay, creaPagina, creaPrompt, creaScelta, creaTesto, misuraPagina, regolazioniBase, sfondoBase,
+  corniceBase, creaAdesivo, creaCapitolo, creaConfronto, creaDialogo, creaEtichetta, creaFoto, creaFreccia, creaFumetto, creaHud, creaMirino, creaNota, creaOverlay, creaPagina, creaPrompt, creaScelta, creaScelteFatte, creaTesto, misuraPagina, regolazioniBase, sfondoBase,
   stileDiario, stileGioco, stileTesto,
 } from '../nucleo/valori.ts';
 import { disegno } from './disegni.ts';
@@ -50,14 +50,11 @@ function versa(pagine: Pagina[], foto: readonly FotoScelta[]): Pagina[] { let r 
 const NOME_DISEGNO = (k: string): string => disegno(k)?.nome ?? 'Adesivo';
 const segno = (t: Tema, w: number, h: number, disegno: string, x: number, y: number, lato: number, rot = 0, colore = t.inchiostro, piu: Partial<Parameters<typeof creaAdesivo>[1]> = {}): Elemento => { const l = Math.min(w, h) * lato; return creaAdesivo(t, { nome: NOME_DISEGNO(disegno), disegno, x: w * x, y: h * y, w: l, h: l, rot, colore, spessore: 4, ...piu }); };
 
-/** L'ultima schermata di un capitolo: il titolo e l'elenco delle scelte, ognuna un gruppo che si sposta intero. */
+/** L'ultima schermata di un capitolo: il titolo e l'elenco delle scelte, un pezzo solo con le sue spunte e le sue x. */
 function fine(t: Tema, w: number, h: number): Elemento[] {
-  const su = alto(w, h), L = Math.min(w * 0.84, 1020), passo = Math.min(h * (su ? 0.13 : 0.175), 190), lato = Math.min(82, passo * 0.5), x0 = (w - L) / 2, testo = L - lato - 44, xt = x0 + lato + 44 + testo / 2, corpo = Math.min(46, passo * 0.29);
-  const voci: readonly (readonly [string, string, string])[] = [['spunta', 'Hai detto a Leo la verità', 'Da allora vi sentite più spesso.'], ['croce', 'Non hai risposto a quel messaggio', 'È ancora lì, segnato come letto.'], ['spunta', 'Hai aspettato il tramonto', 'Nessuno vi ha chiesto dove eravate.']];
-  return [creaCapitolo(t, 'minimo', { numero: 'Fine del capitolo uno', titolo: 'Le tue scelte', sottotitolo: '', x: w / 2, y: h * (su ? 0.17 : 0.18), w: lar(w, 1100), stile: stileTesto(t.fontTitoli, Math.min(88, w * 0.075), t.colore, { spaziatura: 0.06, interlinea: 1.1 }) }), ...voci.flatMap(([segnetto, cosa, dopo], i): Elemento[] => {
-    const gruppo = nuovoId('gruppo'), y = h * (su ? 0.34 : 0.4) + i * passo, si = segnetto === 'spunta', entrata = { come: 'sale' as const, dopo: 0.9 + i * 0.8 };
-    return [creaAdesivo(t, { nome: NOME_DISEGNO(segnetto), disegno: segnetto, x: x0 + lato / 2, y: y + corpo * 0.35, w: lato, h: lato, colore: si ? '#a5a8ff' : '#ff94a4', spessore: 7, gruppo, entrata }), creaTesto(t, { nome: 'Scelta', testo: cosa, x: xt, y, w: testo, allinea: 'sinistra', stile: stileGioco(t, corpo), gruppo, entrata }), creaTesto(t, { nome: 'Conseguenza', testo: dopo, x: xt, y: y + corpo * 1.18, w: testo, allinea: 'sinistra', opacita: 0.78, stile: stileGioco(t, corpo * 0.66), gruppo, entrata })];
-  })];
+  const su = alto(w, h), passo = Math.min(h * (su ? 0.13 : 0.175), 190), corpo = Math.min(46, passo * 0.29);
+  return [creaCapitolo(t, 'minimo', { numero: 'Fine del capitolo uno', titolo: 'Le tue scelte', sottotitolo: '', x: w / 2, y: h * (su ? 0.17 : 0.18), w: lar(w, 1100), stile: stileTesto(t.fontTitoli, Math.min(88, w * 0.075), t.colore, { spaziatura: 0.06, interlinea: 1.1 }) }),
+    creaScelteFatte(t, { x: w / 2, y: h * (su ? 0.34 : 0.4) + passo + corpo * 0.36, w: Math.min(w * 0.84, 1020), distanza: 1.8, stile: stileGioco(t, corpo), entrata: { come: 'sale', dopo: 0.9 } })];
 }
 
 const S: ModelloPronto[] = [
@@ -81,7 +78,7 @@ const S: ModelloPronto[] = [
   { chiave: 'capitolo-luogo', nome: 'Arrivo in un luogo', descrizione: 'Il nome del posto in basso a sinistra, con data e ora.', gruppo: 'scene', tipo: 'scena', foto: 1, rapporto: 16 / 9, apri: 'testo', crea: (t, f) => [scena(f[0], 16 / 9, 'autunno', (w, h) => [creaCapitolo(t, 'luogo', { x: Math.min(w * 0.46, 500), y: h - 170, w: lar(w, 800), dettaglio: '7 ottobre, 6:42' })])] },
   { chiave: 'capitolo-diario', nome: 'Apertura da diario', descrizione: 'Il capitolo scritto a pennarello su una pagina di quaderno.', gruppo: 'scene', tipo: 'scena', foto: 1, rapporto: 4 / 3, apri: 'testo',
     crea: (t, f) => versa([pagina(4 / 3, { nome: 'Capitolo', modo: 'diario', sfondo: carta() }, (w, h) => [posto(w * 0.3, h * 0.5, w * 0.42, h * 0.6, { rot: -3, cornice: corniceBase('polaroid', { nastri: 1 }) }), creaCapitolo(t, 'diario', { x: w * 0.74, y: h * 0.42, w: w * 0.44 }), creaAdesivo(t, { nome: 'Rondine', disegno: 'rondine', x: w * 0.82, y: h * 0.74, w: 170, h: 170, colore: t.inchiostro })])], f) },
-  { chiave: 'capitolo-fine', nome: 'Fine del capitolo', descrizione: 'Le scelte fatte, una sotto l’altra, con una spunta o una croce di gesso. Nella storia compaiono una alla volta.', gruppo: 'scene', tipo: 'scena', foto: 1, rapporto: 16 / 9, apri: 'testo',
+  { chiave: 'capitolo-fine', nome: 'Fine del capitolo', descrizione: 'Le scelte fatte, una sotto l’altra, con una spunta o una croce di gesso. Nella storia compaiono una alla volta.', gruppo: 'scene', tipo: 'scena', foto: 1, rapporto: 16 / 9, apri: 'dialogo',
     crea: (t, f) => [scena(f[0], 16 / 9, 'blu', (w, h) => [creaOverlay('velo', { x: w / 2, y: h / 2, intensita: 62, colore: '#0b1130' }), creaOverlay('vignetta', { x: w / 2, y: h / 2, intensita: 60 }), ...fine(t, w, h)], { nome: 'Fine del capitolo', transizione: 'nero', durata: 7 })] },
   { chiave: 'confronto-divisa', nome: 'Prima e dopo', descrizione: 'Due foto divise da una linea tracciata a mano.', gruppo: 'scene', tipo: 'scena', foto: 2, rapporto: 4 / 3, apri: 'foto', crea: (t, f) => [confronto(t, f, 'divisa')] },
   { chiave: 'confronto-affiancata', nome: 'Fianco a fianco', descrizione: 'Le due versioni intere, una accanto all’altra.', gruppo: 'scene', tipo: 'scena', foto: 2, rapporto: 16 / 9, apri: 'foto', crea: (t, f) => [confronto(t, f, 'affiancata')] },

@@ -29,8 +29,8 @@ export function postiNome(s: Rett, w: number, h: number): Posto[] {
 }
 
 /** Posti possibili per le azioni: accanto in basso, come nel gioco, sulla parte bassa del soggetto, oppure in fondo alla pagina. */
-export function postiAzioni(s: Rett, w: number, h: number, pagina: { w: number; h: number }): Posto[] {
-  const cx = s.x + s.w / 2, d = 34;
+export function postiAzioni(s: Rett, w: number, h: number, pagina: { w: number; h: number }, /** Quanto stare lontani dal soggetto. */ d = 34): Posto[] {
+  const cx = s.x + s.w / 2;
   return [
     { x: s.x + s.w + w / 2 + d, y: s.y + s.h * 0.62 }, { x: s.x - w / 2 - d, y: s.y + s.h * 0.62 }, { x: cx, y: s.y + s.h * 0.82 }, { x: cx, y: s.y + s.h + h / 2 + d }, { x: s.x + s.w + w / 2 + d, y: s.y + s.h * 0.35 }, { x: s.x - w / 2 - d, y: s.y + s.h * 0.35 },
     ...[0.88, 0.72, 0.6, 0.48].flatMap((y) => [0.5, 0.72, 0.28].map((x) => ({ x: s.x + s.w * x, y: s.y + s.h * y }))), { x: pagina.w / 2, y: pagina.h - h / 2 - 60 }, { x: pagina.w * 0.76, y: pagina.h - h / 2 - 60 }, { x: pagina.w * 0.24, y: pagina.h - h / 2 - 60 }, { x: cx, y: s.y - h / 2 - d },

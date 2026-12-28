@@ -45,11 +45,17 @@ Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo. L'uni
 
 **…si sceglie un soggetto.** Il riquadro diventa un problema di taglio minimo: due miscele di colori, dentro e fuori, e un confine che costa meno dove la foto ha un bordo (GrabCut, con il taglio di Boykov e Kolmogorov). «Sì» e «No» aggiungono vincoli e il calcolo riparte. Gira in un worker, in pochi secondi. Il risultato è una maschera a 8 bit, al massimo 1536 pixel di lato, compressa con un formato proprio.
 
+**…si cerchia una cosa.** Lo strumento `cerchia` del selettore disegna i giri mentre si trascina, con lo stesso seme che avranno dopo. Al rilascio l'ovale diventa una maschera e nasce un soggetto col contorno a cerchi: da lì in poi è un soggetto come gli altri.
+
 **…si disegna il contorno.** Dalla maschera si calcola il campo di distanza, da lì le linee (marching squares), poi il tratto a mano le fa tremare quanto basta. La stessa sagoma serve anche per mettere un elemento dietro al soggetto.
 
 **…si dipinge una foto.** `dipinta.ts` lavora in due tempi. Prima *pensa* il quadro, a 1152 pixel: divide la foto in piani di colore che seguono i bordi, sceglie una tavolozza con le ombre tinte e prepara le pennellate, più fitte dove ci sono un volto (`volti.ts`) o il soggetto. Poi lo *stende* a qualunque misura: per questo l'anteprima e il file finale coincidono, senza ingrandire niente. Il pensiero sta in un worker, due o tre secondi; `quadri.ts` lo conserva, e muovendo un cursore si vede l'ultimo finito finché arriva il nuovo.
 
 **…si mette una cornice.** Se la foto occupa la pagina, si fa più piccola quanto basta e porta con sé ciò che le sta sopra; togliendola torna tutto dov'era (`modelli/cornici.ts`).
+
+**…si cambia modalità.** `cambiaModo` sposta tutto insieme alla foto. I pezzi di un gruppo restano rigidi tra loro, ciò che sta sopra una foto tiene i colori chiari, e le decorazioni si mettono solo dove non coprono niente. La pagina ricorda con `rigidi` che i gruppi sono stati mossi così: quelle passate in «Diario» con una versione vecchia tornano indietro con i conti di allora.
+
+**…si ripreme un effetto.** `giaMesso` dice se un pezzo della Libreria è già sulla scena. Per effetti e cornici il secondo tocco lo toglie; tutti gli altri pezzi si possono mettere più volte.
 
 **…si sposta un elemento.** Il tavolo ridisegna la pagina riusando i pezzi già pronti (foto regolata, contorni, carte). Al rilascio nasce un passo di cronologia e parte il salvataggio, 0,7 secondi dopo l'ultima modifica.
 

@@ -20,8 +20,8 @@ import { cambiaPreferenze, conMovimento, temi } from '../usa.ts';
 import { t } from '../../nucleo/lingue.ts';
 import type { Tavolo } from './tavolo.ts';
 
-export type Strumento = 'seleziona' | 'mano' | 'guidata' | 'pennello' | 'gomma' | 'lazo' | 'magnetico' | 'poligono' | 'punti' | 'bacchetta' | 'disegna' | 'ritaglia' | 'fuoco';
-export const DI_MASCHERA: ReadonlySet<Strumento> = new Set<Strumento>(['guidata', 'pennello', 'gomma', 'lazo', 'magnetico', 'poligono', 'punti', 'bacchetta']);
+export type Strumento = 'seleziona' | 'mano' | 'guidata' | 'pennello' | 'gomma' | 'lazo' | 'magnetico' | 'poligono' | 'punti' | 'bacchetta' | 'cerchia' | 'disegna' | 'ritaglia' | 'fuoco';
+export const DI_MASCHERA: ReadonlySet<Strumento> = new Set<Strumento>(['guidata', 'pennello', 'gomma', 'lazo', 'magnetico', 'poligono', 'punti', 'bacchetta', 'cerchia']);
 export type NomeCassetto = 'soggetti' | 'interazioni' | 'testo' | 'dialogo' | 'adesivi' | 'disegna' | 'interfaccia' | 'carta' | 'foto' | 'atmosfera' | 'effetti' | 'pagina' | 'libreria';
 export type Scheda = 'proprieta' | 'livelli' | 'cronologia';
 export type Salvataggio = 'salvato' | 'attesa' | 'salvo' | 'errore' | 'conflitto';
@@ -43,7 +43,7 @@ export interface Stato {
   adatta: boolean;
   pennello: { dimensione: number; durezza: number; pressione: boolean };
   matita: { strumento: StrumentoDisegno; colore: string; spessore: number; opacita: number };
-  maschera: { unione: Unione; tolleranza: number; contigua: boolean; guida: 'riquadro' | 'si' | 'no'; vista: 'velo' | 'nero' | 'nessuna'; dettaglio: number };
+  maschera: { unione: Unione; tolleranza: number; contigua: boolean; guida: 'riquadro' | 'si' | 'no'; vista: 'velo' | 'nero' | 'nessuna'; dettaglio: number; /** Cerchiando una cosa: un giro solo, o più d'uno. */ giri: 'uno' | 'tanti' };
   occupato: string | null;
   /** Come interrompere il lavoro in corso, quando si può. */
   ferma: (() => void) | null;
@@ -80,7 +80,7 @@ export class Editore {
     this.revisione = p.revisione; this.salvato = p; this.apertura = p;
     this.stato = {
       progetto: p, indice: i, scelti: [], strumento: 'seleziona', cassetto: null, scheda: 'proprieta', foglio: null, salvataggio: 'salvato', errore: '', passo: this.storia.posizione, passi: this.storia.elenco.length, vista: { zoom: 1, x: 0, y: 0 }, adatta: true,
-      pennello: { dimensione: 60, durezza: 70, pressione: true }, matita: { strumento: 'penna', colore: '#ffffff', spessore: 7, opacita: 1 }, maschera: { unione: 'aggiungi', tolleranza: 24, contigua: true, guida: 'riquadro', vista: 'velo', dettaglio: 50 },
+      pennello: { dimensione: 60, durezza: 70, pressione: true }, matita: { strumento: 'penna', colore: '#ffffff', spessore: 7, opacita: 1 }, maschera: { unione: 'aggiungi', tolleranza: 24, contigua: true, guida: 'riquadro', vista: 'velo', dettaglio: 50, giri: 'tanti' },
       occupato: null, ferma: null, confronto: false, anima: false, gesto: false,
     };
   }
@@ -231,8 +231,8 @@ export class Editore {
     if (e?.soggetto) { const s = trova(this.pagina, e.soggetto); if (s?.tipo === 'soggetto') return s; }
     return undefined;
   }
-  /** Assegna una maschera al soggetto attivo o ne crea uno nuovo. Una maschera vuota non crea niente. */
-  mettiMaschera(m: Maschera, nome: string, foto: ElFoto): Id | null {
+  /** Assegna una maschera al soggetto attivo o ne crea uno nuovo. Una maschera vuota non crea niente. «come» veste il soggetto che nasce. */
+  mettiMaschera(m: Maschera, nome: string, foto: ElFoto, come: Partial<Pick<ElSoggetto, 'contorno' | 'seme'>> & { passo?: string } = {}): Id | null {
     const s = this.soggettoAttivo, r = riquadroMaschera(m);
     if (!r) {
       if (!s) { avvisa('Non c’è niente nella selezione. Prova a ripassare il soggetto con il pennello.'); return null; }
@@ -241,8 +241,8 @@ export class Editore {
     const id = registraMaschera(m);
     void attendiScritture().catch((e: unknown) => segnalaErrore(e, 'La selezione non è stata salvata.'));
     if (s) { this.cambia<ElSoggetto>(nome, (e) => ({ ...e, maschera: id, riquadro: r.riquadro }), null, [s.id]); return s.id; }
-    const n = soggetti(this.pagina).length + 1, nuovo = creaSoggetto(this.tema, foto.id, { nome: `Soggetto ${n}`, maschera: id, riquadro: r.riquadro });
-    this.modifica('Nuovo soggetto', (p) => { const i = p.elementi.findIndex((e) => e.id === foto.id), ult = p.elementi.reduce((a, e, j) => (e.tipo === 'soggetto' && e.foto === foto.id ? j : a), i); return { ...p, elementi: [...p.elementi.slice(0, ult + 1), nuovo, ...p.elementi.slice(ult + 1)] }; }, null, [nuovo.id]);
+    const n = soggetti(this.pagina).length + 1, nuovo = creaSoggetto(this.tema, foto.id, { nome: `Soggetto ${n}`, maschera: id, riquadro: r.riquadro, ...(come.contorno ? { contorno: come.contorno } : {}), ...(come.seme ? { seme: come.seme } : {}) });
+    this.modifica(come.passo ?? 'Nuovo soggetto', (p) => { const i = p.elementi.findIndex((e) => e.id === foto.id), ult = p.elementi.reduce((a, e, j) => (e.tipo === 'soggetto' && e.foto === foto.id ? j : a), i); return { ...p, elementi: [...p.elementi.slice(0, ult + 1), nuovo, ...p.elementi.slice(ult + 1)] }; }, null, [nuovo.id]);
     return nuovo.id;
   }
   async mascheraDi(s: ElSoggetto | undefined): Promise<Maschera | null> { return s?.maschera ? prendiMaschera(s.maschera) : null; }

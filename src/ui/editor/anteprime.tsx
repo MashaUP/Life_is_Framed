@@ -54,7 +54,7 @@ export function paginaComponente(x: Componente, t: Tema, l: Lingua): Pagina {
 }
 /** Miniatura di un contorno sulla sagoma d'esempio. */
 export function paginaContorno(t: Tema, contorno: Tema['contorno']): Pagina {
-  const l = contorno.stile === 'cerchi' ? 290 : 400 /* i cerchi stanno larghi */, f = creaFoto({ x: 200, y: 200, w: l, h: l, risorsa: null, origine: { w: 300, h: 300 }, segnaposto: '' }), s = creaSoggetto(t, f.id, { maschera: 'maschera-esempio', riquadro: { x: 0.28, y: 0.05, w: 0.6, h: 0.92 }, contorno });
+  const l = contorno.stile === 'cerchi' || contorno.stile === 'cerchio' ? 290 : 400 /* i cerchi stanno larghi */, f = creaFoto({ x: 200, y: 200, w: l, h: l, risorsa: null, origine: { w: 300, h: 300 }, segnaposto: '' }), s = creaSoggetto(t, f.id, { maschera: 'maschera-esempio', riquadro: { x: 0.28, y: 0.05, w: 0.6, h: 0.92 }, contorno });
   return { ...creaPagina({ w: 400, h: 400, sfondo: sfondoBase('colore', '#2c3860') }), elementi: [{ ...f, visibile: false }, s] };
 }
 

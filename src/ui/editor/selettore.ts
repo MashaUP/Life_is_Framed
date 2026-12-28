@@ -5,9 +5,11 @@ import { daPunti, inPunti, type Anello } from '../../maschere/contorni.ts';
 import { ragnatela, strada, type CampoBordi, type Ragnatela } from '../../maschere/forbici.ts';
 import * as lavoro from '../../maschere/lavoro.ts';
 import { matriceDi } from '../../disegno/contorno.ts';
+import { giriIntorno, LARGHI_GIRI } from '../../nucleo/tratto.ts';
 import { creaTela, type Tela } from '../../disegno/tela.ts';
 import { perEditor, pixelFoto } from '../../dati/risorse.ts';
-import { distanzaSegmento, limita } from '../../nucleo/geometria.ts';
+import { conPronto, CONTORNI_PRONTI } from '../../modelli/contorni.ts';
+import { distanzaSegmento, ellisse, limita } from '../../nucleo/geometria.ts';
 import { applica, fattore, inversa, per } from '../../nucleo/matrice.ts';
 import { daFoto, disegnaRitaglio } from '../../disegno/foto.ts';
 import type { ElFoto, Id, Punto, Rett } from '../../nucleo/tipi.ts';
@@ -35,6 +37,7 @@ export class Selettore {
   private puntoScelto: { a: number; i: number } | null = null;
   private riq: Rett | null = null;
   private segno: { punti: PuntoPennello[]; si: boolean } | null = null;
+  private giro: { r: Rett; seme: number } | null = null;
   private readonly indicazioni = new Map<string, Indicazione>();
   private nostra: Id | null = null;
   cursore: string | null = null;
@@ -58,7 +61,7 @@ export class Selettore {
     this.m = id ? perEditor.maschera(id) : null; this.tingi(this.m, f);
     if (this.str === 'punti' && !(id && id === this.nostra && this.anelli)) { this.anelli = this.m ? inPunti(this.m, this.ed.stato.maschera.dettaglio) : null; this.puntoScelto = null; }
   }
-  private azzera(): void { this.percorso = []; this.anteprima = []; this.ragna = null; this.riq = null; this.segno = null; this.cursore = null; }
+  private azzera(): void { this.percorso = []; this.anteprima = []; this.ragna = null; this.riq = null; this.segno = null; this.giro = null; this.cursore = null; }
 
   // ── Coordinate ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -97,6 +100,7 @@ export class Selettore {
       case 'poligono': case 'magnetico': return this.punteggia(f, q);
       case 'punti': return this.trascinaPunto(f, q, e);
       case 'bacchetta': void this.bacchetta(f, q, this.unione(e)); return null;
+      case 'cerchia': return this.cerchia(f, q);
       case 'guidata': return s.maschera.guida === 'riquadro' ? this.riquadro(f, q) : this.indica(f, q, e, s.maschera.guida === 'si');
       default: return null;
     }
@@ -122,6 +126,26 @@ export class Selettore {
     return {
       muovi: (_, ev) => { for (const c of ev.getCoalescedEvents?.() ?? [ev]) { const p = this.inMaschera(f, this.t.aPagina(this.t.suPalco(c))), u = this.percorso[this.percorso.length - 1]!; if (Math.hypot(p.x - u.x, p.y - u.y) >= min) this.percorso.push(p); } },
       fine: (_, ev) => this.chiudiPercorso(f, this.unione(ev), 'Lazo'), annulla: () => { this.percorso = []; },
+    };
+  }
+
+  /** Cerchiare una cosa: si trascina intorno, e i giri si vedono subito. Ne nasce un soggetto come gli altri: ha un nome, delle azioni, e il cerchio si può cambiare in un altro contorno. */
+  private cerchia(f: ElFoto, a: Punto): Gesto {
+    const seme = 1 + Math.floor(Math.random() * 99_000), { zoom } = this.ed.stato.vista;
+    return {
+      cursore: 'crosshair',
+      muovi: (b, e) => { // con Alt si parte dal centro, con Maiusc il cerchio è tondo
+        let w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y); if (e.shiftKey) w = h = Math.max(w, h);
+        const cx = e.altKey ? a.x : a.x + (Math.sign(b.x - a.x) * w) / 2, cy = e.altKey ? a.y : a.y + (Math.sign(b.y - a.y) * h) / 2, k = (e.altKey ? 2 : 1) / LARGHI_GIRI; this.giro = { seme, r: { x: cx - (w * k) / 2, y: cy - (h * k) / 2, w: w * k, h: h * k } };
+      },
+      fine: () => {
+        const g = this.giro; this.giro = null; if (!g || g.r.w * zoom < 14 || g.r.h * zoom < 14) { avvisa('Trascina intorno alla cosa da cerchiare.'); return; }
+        const { ed } = this, d = this.misura(f), m = vuota(d.w, d.h), { r } = g, stile = ed.stato.maschera.giri === 'uno' ? 'cerchio' : 'cerchi', x = CONTORNI_PRONTI.find((c) => c.chiave === stile)!.x;
+        riempiPoligono(m, ellisse(r.x + r.w / 2, r.y + r.h / 2, r.w / 2, r.h / 2, 72).map((p) => this.inMaschera(f, p)), true);
+        // Ogni giro è una cosa nuova: non si somma a quella scelta prima
+        ed.scegli([]); const id = ed.mettiMaschera(m, 'Cerchia', f, { passo: 'Cerchia', seme: g.seme, contorno: conPronto(ed.tema.contorno, { ...x, distanza: 0 }) }); if (id) { ed.usa('seleziona'); ed.scegli([id]); if (!ed.telefono) ed.imposta({ scheda: 'proprieta' }); }
+      },
+      annulla: () => { this.giro = null; },
     };
   }
 
@@ -160,7 +184,7 @@ export class Selettore {
     if ((k === 'Backspace' || k === 'Delete') && this.str === 'punti' && this.puntoScelto) { this.togliPunto(f, this.puntoScelto); return true; }
     return false;
   }
-  interrompi(): boolean { if (!this.percorso.length && !this.segno && !this.riq) return false; this.azzera(); this.t.aggiorna(false); return true; }
+  interrompi(): boolean { if (!this.percorso.length && !this.segno && !this.riq && !this.giro) return false; this.azzera(); this.t.aggiorna(false); return true; }
   get inSospeso(): boolean { return this.percorso.length > 0; }
 
   private chiudiPercorso(f: ElFoto, u: Unione, nome: string): void {
@@ -277,6 +301,8 @@ export class Selettore {
 
   disegna(g: CanvasRenderingContext2D): void {
     const { ed, t } = this, f = ed.fotoAttiva, s = ed.stato, v = s.vista; if (!f) return;
+    if (this.giro) { const { r, seme } = this.giro, stile = s.maschera.giri === 'uno' ? 'cerchio' : 'cerchi', l = giriIntorno(r, stile, 0, seme), w = (CONTORNI_PRONTI.find((c) => c.chiave === stile)!.x.spessore ?? 5) * v.zoom; g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; for (const [spesso, colore] of [[w + 2.5, 'rgba(9,13,28,.4)'], [w, '#ffffff']] as const) { g.beginPath(); l.forEach((p, i) => { const a = t.aSchermo(p); if (i) g.lineTo(a.x, a.y); else g.moveTo(a.x, a.y); }); g.lineWidth = spesso; g.strokeStyle = colore; g.stroke(); } g.restore(); return; }
+    if (s.strumento === 'cerchia') return;
     if (this.tinta && s.maschera.vista !== 'nessuna' && (this.m || this.t.puntatore.dentro)) {
       const fm = matriceDi(f), scala = (): void => { g.translate(v.x, v.y); g.scale(v.zoom, v.zoom); g.transform(fm[0], fm[1], fm[2], fm[3], fm[4], fm[5]); };
       g.save();

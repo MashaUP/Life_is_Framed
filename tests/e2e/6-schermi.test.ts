@@ -140,7 +140,9 @@ describe('senza mouse, senza movimento', { concurrency: false }, () => {
   const finoA = async (p: Scheda['p'], nome: RegExp, passi = 120): Promise<void> => { for (let i = 0; i < passi; i++) { await p.keyboard.press('Tab'); const f = await fuoco(p); assert.ok(f.segnato || f.nome === '', `non si vede dove si è: ${f.nome}`); if (nome.test(f.nome)) return; } assert.fail(`con il tasto Tab non si arriva a ${nome}`); };
 
   it('una scena dal modello all’immagine, con la sola tastiera', async () => {
-    const s = await scheda(v), { p } = s; await finoA(p, /^Studio$/); await p.keyboard.press('Enter'); await p.locator('.modello').first().waitFor(); await finoA(p, /^Dialogo: /); await p.keyboard.press('Enter'); await p.locator('dialog[open]').waitFor(); await p.waitForTimeout(300);
+    const s = await scheda(v), { p } = s; await finoA(p, /^Studio$/); await p.keyboard.press('Enter');
+    // Si aspetta lo Studio dal suo titolo: i riquadri dei modelli ci sono già nella Home, e su un computer lento i 120 Tab finivano prima che la pagina si aprisse
+    await p.getByRole('heading', { name: 'Monta una scena' }).waitFor(); await finoA(p, /^Dialogo: /); await p.keyboard.press('Enter'); await p.locator('dialog[open]').waitFor(); await p.waitForTimeout(300);
     // Nella finestra il fuoco non esce, Esc la chiude e si torna da dove si era partiti
     for (let i = 0; i < 12; i++) { await p.keyboard.press('Tab'); const f = await fuoco(p); assert.ok(f.finestra || f.nome.startsWith('Life is Framed') || f.nome === '', `il fuoco è uscito dalla finestra: ${f.nome}`); } await p.keyboard.press('Escape'); await p.locator('dialog[open]').waitFor({ state: 'detached' }); assert.match((await fuoco(p)).nome, /^Dialogo: /);
     await p.keyboard.press('Enter'); await finoA(p, /^Inizia senza foto$/); await p.keyboard.press('Enter'); await p.waitForSelector('.tela-pagina'); await p.waitForTimeout(500);

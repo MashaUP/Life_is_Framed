@@ -4,7 +4,7 @@ import { nuovoId } from '../nucleo/id.ts';
 import { linguaApp, t as tt } from '../nucleo/lingue.ts';
 import type { Cornice, Elemento, ElFreccia, ElNota, Glifo, Tema, TipoCarta, TipoCornice, Lingua } from '../nucleo/tipi.ts';
 import {
-  creaAdesivo, creaCapitolo, creaDialogo, creaEtichetta, creaFreccia, creaFumetto, creaGlifo, creaHud, creaMirino, creaNota, creaOverlay, creaPrompt, creaScelta, creaTesto, NOMI_EFFETTI, NOMI_HUD, stileDiario, stileGioco, stileTesto,
+  creaAdesivo, creaCapitolo, creaDialogo, creaEtichetta, creaFreccia, creaFumetto, creaGlifo, creaHud, creaMirino, creaNota, creaOverlay, creaPrompt, creaScelta, creaScelteFatte, creaTesto, NOMI_EFFETTI, NOMI_HUD, stileDiario, stileGioco, stileTesto,
 } from '../nucleo/valori.ts';
 import { AZIONI, GLIFI, testoAzione } from './azioni.ts';
 import { DISEGNI, disegno, NOMI_CATEGORIE_DISEGNI } from './disegni.ts';
@@ -14,7 +14,7 @@ export const NOMI_COMPONENTI: Record<GruppoComponente, string> = {
   azioni: 'Azioni', tasti: 'Tasti', etichette: 'Nomi ed etichette', testi: 'Testi', dialoghi: 'Dialoghi', scelte: 'Scelte', hud: 'Interfaccia di gioco', capitoli: 'Titoli e luoghi', carta: 'Carta e nastro', adesivi: 'Adesivi', frecce: 'Frecce', fumetti: 'Fumetti', effetti: 'Effetti', cornici: 'Cornici',
 };
 
-export interface Componente { chiave: string; nome: string; gruppo: GruppoComponente; sezione?: string; tag?: string; crea: (t: Tema, lingua: Lingua) => Elemento[]; /** Le cornici non si aggiungono: vestono la foto scelta. */ cornice?: TipoCornice; /** Che cos'ha di diverso questa cornice da quella di serie. */ con?: Partial<Cornice>; /** Colore di sfondo dell'anteprima, se il pezzo è scuro. */ chiaro?: boolean }
+export interface Componente { chiave: string; nome: string; gruppo: GruppoComponente; sezione?: string; tag?: string; crea: (t: Tema, lingua: Lingua) => Elemento[]; /** Le cornici non si aggiungono: vestono la foto scelta. */ cornice?: TipoCornice; /** Che cos'ha di diverso questa cornice da quella di serie. */ con?: Partial<Cornice>; /** L'effetto che accende: con lo stesso tocco si spegne. */ effetto?: keyof typeof NOMI_EFFETTI; /** Colore di sfondo dell'anteprima, se il pezzo è scuro. */ chiaro?: boolean }
 
 const c = (chiave: string, nome: string, gruppo: GruppoComponente, crea: Componente['crea'], x: Partial<Componente> = {}): Componente => ({ chiave, nome, gruppo, crea, ...x });
 const b = (chi: string, testo: string, lato: 'sinistra' | 'destra' = 'sinistra', colore = ''): { id: string; chi: string; testo: string; colore: string; ritratto: null; lato: 'sinistra' | 'destra' } => ({ id: nuovoId(), chi, testo, colore, ritratto: null, lato });
@@ -72,6 +72,7 @@ const scelte: Componente[] = [
   c('scelta:lista', 'Tre risposte', 'scelte', (t) => [creaScelta(t, { disposizione: 'lista', scelta: 1, domanda: 'Come rispondo?', opzioni: [op('Hai ragione.', 'X'), op('Non ne sono sicura.', 'Y'), op('Cambiamo argomento?', 'B')] })]),
   c('scelta:croce', 'Quattro opzioni a croce', 'scelte', (t) => [creaScelta(t, { disposizione: 'croce', scelta: -1, domanda: '', w: 760, opzioni: [op('Entrare', 'Y'), op('Bussare', 'X'), op('Aspettare', 'B'), op('Andarsene', 'A')] })]),
   c('scelta:icone', 'Con icone e conseguenze', 'scelte', (t) => [creaScelta(t, { fondo: 'riquadro', scelta: -1, opzioni: [op('Tenere la lettera', 'X', 'Nessuno lo saprà', 'lettera'), op('Restituirla', 'B', 'Marta capirà', 'cuore')] })]),
+  c('scelta:esiti', 'Scelte fatte, con spunta e x', 'scelte', (t) => [creaScelteFatte(t)], { tag: 'fine capitolo riepilogo tick spunta croce sì no conseguenze' }),
 ];
 
 const CARTE: readonly [TipoCarta, string, string, Partial<ElNota>][] = [
@@ -137,7 +138,7 @@ export const COMPONENTI: readonly Componente[] = [
   ...carta,
   ...DISEGNI.map((d) => c(`adesivo:${d.chiave}`, d.nome, 'adesivi', (t) => { const r = d.rapporto ?? 1; return [creaAdesivo(t, { nome: d.nome, disegno: d.chiave, ...(d.pieno ? { riempi: t.colore } : {}), w: r >= 1 ? 160 * Math.min(1.8, r) : 160 * r, h: r >= 1 ? (160 * Math.min(1.8, r)) / r : 160 })]; }, { sezione: NOMI_CATEGORIE_DISEGNI[d.categoria], ...(d.tag ? { tag: d.tag } : {}) })),
   ...scritte, ...frecce, ...fumetti,
-  ...(Object.keys(NOMI_EFFETTI) as (keyof typeof NOMI_EFFETTI)[]).map((k) => c(`effetto:${k}`, NOMI_EFFETTI[k], 'effetti', () => [creaOverlay(k)])),
+  ...(Object.keys(NOMI_EFFETTI) as (keyof typeof NOMI_EFFETTI)[]).map((k) => c(`effetto:${k}`, NOMI_EFFETTI[k], 'effetti', () => [creaOverlay(k)], { effetto: k })),
   ...cornici,
 ];
 const INDICE = new Map(COMPONENTI.map((x) => [x.chiave, x]));

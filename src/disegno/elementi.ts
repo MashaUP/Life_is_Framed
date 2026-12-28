@@ -1,8 +1,10 @@
 // Misura e disegno di ogni tipo di elemento. Tutto è in coordinate locali: l'origine è il centro dell'elemento.
+import { conEsiti, PASSO_ESITI } from '../modelli/comparse.ts';
 import { disegno as voceDisegno } from '../modelli/disegni.ts';
 import { conAlfa, leggibileSu, luce, mescola } from '../nucleo/colore.ts';
 import { ammorbidisci, bezier, limita, riquadroDi, tra, unisci } from '../nucleo/geometria.ts';
-import { applica, inversa, per, ruota, scala } from '../nucleo/matrice.ts';
+import { applica, inversa, per, ruota, scala, sposta as trasla } from '../nucleo/matrice.ts';
+import { puntata, type Puntata } from '../nucleo/valori.ts';
 import { casuale } from '../nucleo/rumore.ts';
 import { arco, baffi, cerchioMano, direzioneFinale, nastro as striscia, percorsoFreccia, spirale } from '../nucleo/tratto.ts';
 import type {
@@ -71,7 +73,9 @@ export function disponiPrompt(e: ElPrompt): { voci: VocePrompt[]; box: Rett; /**
 }
 
 function prompt(c: Contesto, e: ElPrompt): void {
-  const { g } = c, { voci, altri } = disponiPrompt(e), st = suCarta(e.testo, e.fondo === 'nastro' || e.fondo === 'carta'), seme = semeOra(c, e.seme, e.anima === 'tremolio'), tot = voci.length + altri.length, q = c.svelo ?? 1;
+  const { g } = c, { voci, altri } = disponiPrompt(e), st = suCarta(e.testo, e.fondo === 'nastro' || e.fondo === 'carta'), seme = semeOra(c, e.seme, e.anima === 'tremolio'), tot = voci.length + altri.length, tutto = c.svelo ?? 1, q = puntata(e) ? Math.min(1, tutto / 0.6) : tutto;
+  // Prima i tasti, poi la freccia. Come quella dei nomi vive nello spazio della pagina: girare o ingrandire i tasti non cambia ciò che indica
+  if (puntata(e) && tutto > 0.6) { g.save(); g.scale(1 / e.scala, 1 / e.scala); g.rotate((-e.rot * Math.PI) / 180); disegnaLineaFreccia({ ...c, k: c.k / e.scala, svelo: tutto < 1 ? (tutto - 0.6) / 0.4 : undefined }, lineaPuntata(e), e.freccia, seme + 90); g.restore(); }
   /** Mentre si disegna, i tasti arrivano uno dopo l'altro. */
   const arrivo = (i: number): number => (q >= 1 ? 1 : limita(q * (tot + 0.6) - i, 0, 1));
   for (const [i, a] of altri.entries()) { const v = arrivo(voci.length + i); if (v <= 0) continue; const al = g.globalAlpha; g.globalAlpha = al * v * (e.altriTasti === 'chiari' ? 1 : 0.62); disegnaGlifo(c, a.glifo, e.altriTasti === 'chiari' ? e.glifo : { ...e.glifo, colore: '#565d6e', coloreSegno: '#14161f' }, a.x, a.y, seme + 60 + i * 5); g.globalAlpha = al; }
@@ -130,9 +134,9 @@ export function misuraEtichetta(e: ElEtichetta): MisuraEtichetta {
   return { t, d, s, st, sd, ss, w, h, box: centrato(w + px * 2, h + py * 2) };
 }
 
-/** Linea della freccia di un'etichetta, in unità di pagina rispetto al centro (senza rotazione). */
-export function lineaEtichetta(e: ElEtichetta): Punto[] {
-  const { box } = misuraEtichetta(e), m = per(ruota(e.rot), scala(e.scala)), q = applica(inversa(m), e.punta), stacco = 10 + e.stile.corpo * 0.12;
+/** Linea della freccia di un nome o dei tasti, in unità di pagina rispetto al centro dell'elemento (senza rotazione). */
+export function lineaPuntata(e: Puntata): Punto[] {
+  const box = e.tipo === 'etichetta' ? misuraEtichetta(e).box : disponiPrompt(e).box, cx = box.x + box.w / 2, cy = box.y + box.h / 2, m = per(per(ruota(e.rot), scala(e.scala)), trasla(cx, cy)), q = applica(inversa(m), e.punta), stacco = 10 + (e.tipo === 'etichetta' ? e.stile.corpo : e.testo.corpo) * 0.12;
   // Parte dal lato che guarda la punta: di solito sotto, come una didascalia scritta di fretta.
   const versoLato = Math.abs(q.y) < box.h * 0.75 && Math.abs(q.x) > box.w / 2;
   const inizio = versoLato ? { x: Math.sign(q.x) * (box.w / 2 + stacco), y: limita(q.y * 0.3, -box.h * 0.2, box.h * 0.2) } : { x: limita(q.x * 0.22, -box.w * 0.32, box.w * 0.32), y: Math.sign(q.y || 1) * (box.h / 2 + stacco * 0.35) };
@@ -146,7 +150,7 @@ const SEGNI_STATO: Record<string, string> = { nuovo: 'stella', visto: 'spunta', 
 function etichetta(c: Contesto, e: ElEtichetta): void {
   const { g } = c, m = misuraEtichetta(e);
   // La freccia vive nello spazio della pagina: ruotare il nome non sposta ciò che indica.
-  const q = c.svelo ?? 1; if (e.frecciaVisibile && q > 0.5) disegnaLineaFreccia({ ...c, svelo: q < 1 ? (q - 0.5) * 2 : undefined }, lineaEtichetta(e), e.freccia, semeOra(c, e.seme, e.anima === 'tremolio'));
+  const q = c.svelo ?? 1; if (e.frecciaVisibile && q > 0.5) disegnaLineaFreccia({ ...c, svelo: q < 1 ? (q - 0.5) * 2 : undefined }, lineaPuntata(e), e.freccia, semeOra(c, e.seme, e.anima === 'tremolio'));
   g.save(); g.rotate((e.rot * Math.PI) / 180); g.scale(e.scala, e.scala); if (q < 0.55) { g.beginPath(); g.rect(m.box.x - 30, m.box.y - 30, (m.box.w + 60) * (q / 0.55), m.box.h + 60); g.clip(); }
   if (e.prospettiva.x || e.prospettiva.y) g.transform(1, Math.tan((e.prospettiva.y * Math.PI) / 180), Math.tan((-e.prospettiva.x * Math.PI) / 180), 1, 0, 0);
   if (e.fondo !== 'nessuno') fondo(c, e.fondo, m.box.w, m.box.h, e.coloreFondo, 0.74, e.seme);
@@ -211,43 +215,57 @@ function dialogo(c: Contesto, e: ElDialogo): void {
 
 // ── Scelte ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-interface VoceScelta { i: number; r: Rett; t: Composto; n: Composto | null; gx: number; gy: number; tx: number; ty: number; allinea: Allineamento }
+/** Ciò che sta accanto al testo di un'opzione: com'è andata, il tasto, l'icona. */
+interface SegnoScelta { che: 'esito' | 'tasto' | 'icona'; x: number; y: number; lato: number }
+interface VoceScelta { i: number; r: Rett; t: Composto; n: Composto | null; segni: SegnoScelta[]; tx: number; ty: number; allinea: Allineamento }
+/** I colori di serie della spunta e della x. */
+export const COLORI_ESITO = { si: '#a5a8ff', no: '#ff94a4' } as const;
 export function misuraScelta(e: ElScelta): { domanda: Composto | null; voci: VoceScelta[]; w: number; h: number; dy: number } {
-  const D = e.glifo.dimensione, n = Math.max(1, e.opzioni.length), pad = e.stile.corpo * 0.6, sn = piccolo(e.stile, 0.62), domanda = e.domanda ? componi(e.domanda, e.stileDomanda, e.w) : null, alto = domanda ? domanda.h + 18 * e.distanza : 0, voci: VoceScelta[] = [];
-  const conSegno = (i: number): boolean => !!(e.opzioni[i]?.glifo ?? e.opzioni[i]?.icona);
+  const D = e.glifo.dimensione, corpo = e.stile.corpo, n = Math.max(1, e.opzioni.length), pad = corpo * 0.6, sn = piccolo(e.stile, 0.62), domanda = e.domanda ? componi(e.domanda, e.stileDomanda, e.w) : null, alto = domanda ? domanda.h + 18 * e.distanza : 0, voci: VoceScelta[] = [], esiti = conEsiti(e);
+  // Tasto e icona stanno insieme: prima, con il tasto, l'icona spariva
+  const segni = e.opzioni.map((o): { che: SegnoScelta['che']; lato: number }[] => [...(o.esito ? [{ che: 'esito' as const, lato: corpo * 1.7 }] : []), ...(o.glifo ? [{ che: 'tasto' as const, lato: D }] : []), ...(o.icona ? [{ che: 'icona' as const, lato: o.glifo ? Math.max(D, corpo * 1.15) : D }] : [])]), stretto = pad * 0.5, largo = (l: readonly { lato: number }[]): number => l.reduce((a, x) => a + x.lato, 0) + stretto * Math.max(0, l.length - 1);
+  const inFila = (l: readonly { che: SegnoScelta['che']; lato: number }[], x: number, y: number): SegnoScelta[] => { let q = x; return l.map((z) => { const s = { ...z, x: q + z.lato / 2, y }; q += z.lato + stretto; return s; }); };
   if (e.disposizione === 'lista') {
-    let y = alto;
-    e.opzioni.forEach((o, i) => { const sg = conSegno(i) ? D + pad * 0.6 : 0, t = componi(o.testo, e.stile, e.w - pad * 2 - sg), q = o.nota ? componi(o.nota, sn, e.w - pad * 2 - sg) : null, h = Math.max(sg ? D * 1.1 : 0, t.h + (q?.h ?? 0)) + pad * 0.7; voci.push({ i, r: { x: -e.w / 2, y, w: e.w, h }, t, n: q, gx: -e.w / 2 + pad + D / 2, gy: y + h / 2, tx: -e.w / 2 + pad + sg, ty: y + (h - t.h - (q?.h ?? 0)) / 2, allinea: 'sinistra' }); y += h + 14 * e.distanza; });
-    const h = y - (n ? 14 * e.distanza : 0);
+    // Con spunte e x i testi partono tutti dalla stessa riga, anche accanto a chi non ha segni
+    const tutti = esiti ? Math.max(...segni.map(largo)) + pad : 0, passo = (esiti ? corpo * 0.95 : 14) * e.distanza; let y = alto;
+    e.opzioni.forEach((o, i) => { const l = segni[i]!, sg = esiti ? tutti : l.length ? largo(l) + pad * 0.6 : 0, t = componi(o.testo, e.stile, e.w - pad * 2 - sg), q = o.nota ? componi(o.nota, sn, e.w - pad * 2 - sg) : null, h = Math.max(l.length ? Math.max(...l.map((z) => z.lato)) * (esiti ? 1 : 1.1) : 0, t.h + (q?.h ?? 0)) + pad * 0.7; voci.push({ i, r: { x: -e.w / 2, y, w: e.w, h }, t, n: q, segni: inFila(l, -e.w / 2 + pad, y + h / 2), tx: -e.w / 2 + pad + sg, ty: y + (h - t.h - (q?.h ?? 0)) / 2, allinea: 'sinistra' }); y += h + passo; });
+    const h = y - (n ? passo : 0);
     return { domanda, voci: sposta(voci, -h / 2), w: e.w, h, dy: -h / 2 };
   }
   const col = e.disposizione === 'croce' ? 2 : n, stacco = 34 * e.distanza, lw = (e.w - stacco * (Math.min(n, col) - 1)) / Math.min(n, col);
   let y = alto;
   for (let da = 0; da < e.opzioni.length; da += col) {
-    const riga = e.opzioni.slice(da, da + col), m = riga.map((o, k) => { const t = componi(o.testo, e.stile, lw - pad * 2); return { t, q: o.nota ? componi(o.nota, sn, lw - pad * 2) : null, sg: conSegno(da + k) ? D + pad * 0.35 : 0 }; }), h = Math.max(...m.map((x) => x.sg + x.t.h + (x.q?.h ?? 0))) + pad * 1.5, larga = riga.length * lw + (riga.length - 1) * stacco;
-    m.forEach((x, k) => { const rx = -larga / 2 + k * (lw + stacco), dentro = y + (h - x.sg - x.t.h - (x.q?.h ?? 0)) / 2; voci.push({ i: da + k, r: { x: rx, y, w: lw, h }, t: x.t, n: x.q, gx: rx + lw / 2, gy: dentro + D / 2, tx: rx + (lw - x.t.w) / 2, ty: dentro + x.sg, allinea: 'centro' }); });
+    const riga = e.opzioni.slice(da, da + col), m = riga.map((o, k) => { const t = componi(o.testo, e.stile, lw - pad * 2), l = segni[da + k]!, D1 = l.length ? Math.max(...l.map((z) => z.lato)) : 0; return { t, q: o.nota ? componi(o.nota, sn, lw - pad * 2) : null, l, D1, sg: D1 ? D1 + pad * 0.35 : 0 }; }), h = Math.max(...m.map((x) => x.sg + x.t.h + (x.q?.h ?? 0))) + pad * 1.5, larga = riga.length * lw + (riga.length - 1) * stacco;
+    m.forEach((x, k) => { const rx = -larga / 2 + k * (lw + stacco), dentro = y + (h - x.sg - x.t.h - (x.q?.h ?? 0)) / 2; voci.push({ i: da + k, r: { x: rx, y, w: lw, h }, t: x.t, n: x.q, segni: inFila(x.l, rx + lw / 2 - largo(x.l) / 2, dentro + x.D1 / 2), tx: rx + (lw - x.t.w) / 2, ty: dentro + x.sg, allinea: 'centro' }); });
     y += h + stacco * 0.7;
   }
   const h = y - stacco * 0.7;
   return { domanda, voci: sposta(voci, -h / 2), w: e.w, h, dy: -h / 2 };
 }
-const sposta = (v: VoceScelta[], dy: number): VoceScelta[] => v.map((x) => ({ ...x, r: { ...x.r, y: x.r.y + dy }, gy: x.gy + dy, ty: x.ty + dy }));
+const sposta = (v: VoceScelta[], dy: number): VoceScelta[] => v.map((x) => ({ ...x, r: { ...x.r, y: x.r.y + dy }, segni: x.segni.map((s) => ({ ...s, y: s.y + dy })), ty: x.ty + dy }));
 
 function scelta(c: Contesto, e: ElScelta): void {
-  const { g } = c, m = misuraScelta(e), D = e.glifo.dimensione, sn = piccolo(e.stile, 0.62, { colore: mescola(e.stile.colore, '#8f98b8', 0.25) });
+  const { g } = c, m = misuraScelta(e), sn = piccolo(e.stile, 0.62, { colore: mescola(e.stile.colore, '#8f98b8', 0.25) }), trema = semeOra(c, e.seme, e.anima === 'tremolio'), quando = c.scena && e.entrata && conEsiti(e) ? c.scena.t - Math.max(0, e.entrata.dopo) : null;
   if (m.domanda) scrivi(c, m.domanda, e.stileDomanda, -m.w / 2, m.dy, m.w, 'centro', { seme: e.seme });
-  for (const v of m.voci) {
+  m.voci.forEach((v, n) => {
+    // Dentro una storia le scelte fatte arrivano una alla volta; alla prima pensa già la comparsa dell'elemento
+    const p = quando === null || !n ? 1 : limita((quando - n * PASSO_ESITI) / 0.7, 0, 1); if (p <= 0) return;
     const o = e.opzioni[v.i]!, si = e.scelta === v.i, a = g.globalAlpha, larga = v.r.w, cx = v.r.x + v.r.w / 2, cy = v.r.y + v.r.h / 2;
-    if (e.scelta >= 0 && !si) g.globalAlpha = a * 0.78;
+    g.save(); if (p < 1) { g.globalAlpha *= p; g.translate(0, (1 - p * p * (3 - 2 * p)) * 46); }
+    if (e.scelta >= 0 && !si) g.globalAlpha *= 0.78;
     g.save(); g.translate(cx, cy);
     if (e.fondo !== 'nessuno') fondo(c, e.fondo, larga, v.r.h, si ? mescola(e.coloreFondo, e.coloreScelta, 0.3) : e.coloreFondo, e.opacitaFondo, e.seme + v.i * 9);
-    if (si) { const x = larga / 2 + 7, y = v.r.h / 2 + 6; soloBagliore(c, conAlfa(e.coloreScelta, 0.75), 20, (h) => { h.strokeStyle = '#fff'; h.lineWidth = 4; h.beginPath(); h.roundRect(-x, -y, 2 * x, 2 * y, 10); h.stroke(); }); segno(g, [{ x: -x, y: -y }, { x, y: -y }, { x, y }, { x: -x, y }], { colore: e.coloreScelta, spessore: 4, tremolio: 34, seme: semeOra(c, e.seme, e.anima === 'tremolio'), chiusa: true, passate: 2, segmenti: 2 }); }
+    if (si) { const x = larga / 2 + 7, y = v.r.h / 2 + 6; soloBagliore(c, conAlfa(e.coloreScelta, 0.75), 20, (h) => { h.strokeStyle = '#fff'; h.lineWidth = 4; h.beginPath(); h.roundRect(-x, -y, 2 * x, 2 * y, 10); h.stroke(); }); segno(g, [{ x: -x, y: -y }, { x, y: -y }, { x, y }, { x: -x, y }], { colore: e.coloreScelta, spessore: 4, tremolio: 34, seme: trema, chiusa: true, passate: 2, segmenti: 2 }); }
     g.restore();
-    if (o.glifo) disegnaGlifo(c, o.glifo, e.glifo, v.gx, v.gy, semeOra(c, e.seme, e.anima === 'tremolio') + v.i, si); else if (o.icona) { g.save(); g.translate(v.gx, v.gy); icona(g, o.icona, D, e.stile.colore, 4, e.seme + v.i); g.restore(); }
+    for (const s of v.segni) {
+      if (s.che === 'tasto') { disegnaGlifo(c, o.glifo!, e.glifo, s.x, s.y, trema + v.i, si); continue; }
+      const col = s.che === 'icona' ? e.stile.colore : o.esito === 'no' ? e.coloreNo || COLORI_ESITO.no : e.coloreSi || COLORI_ESITO.si;
+      g.save(); g.translate(s.x, s.y); icona(g, s.che === 'icona' ? o.icona! : o.esito === 'no' ? 'croce' : 'spunta', s.lato, col, s.che === 'icona' ? 4 : s.lato * 0.085, trema + v.i); g.restore();
+    }
     scrivi(c, v.t, e.stile, v.allinea === 'centro' ? v.r.x : v.tx, v.ty, v.allinea === 'centro' ? larga : v.t.w, v.allinea, { seme: e.seme });
     if (v.n) scrivi(c, v.n, sn, v.allinea === 'centro' ? v.r.x : v.tx, v.ty + v.t.h, v.allinea === 'centro' ? larga : v.n.w, v.allinea);
-    g.globalAlpha = a;
-  }
+    g.restore(); g.globalAlpha = a;
+  });
 }
 
 // ── Adesivi e disegni ───────────────────────────────────────────────────────────────────────────────────────
@@ -284,7 +302,7 @@ function adesivo(c: Contesto, e: ElAdesivo): void {
     } else if (e.ombra > 0) { g.shadowColor = `rgba(4,7,18,${0.55 * (e.ombra / 100)})`; g.shadowBlur = 18 * c.k; g.shadowOffsetY = 6 * c.k; }
     g.imageSmoothingQuality = 'high'; g.drawImage(e.tinta ? tinto(img, e.tinta) : img, -w / 2, -h / 2, w, h);
   } else {
-    const v = voceDisegno(e.disegno), kx = (e.w / 100) * ali(c, e.disegno, e.seme), ky = e.h / 100, seme = semeOra(c, e.seme, e.anima === 'tremolio'), sv = c.svelo ?? 1, spesso = e.spessore * (v?.sottile ?? 1);
+    const v = voceDisegno(e.disegno), kx = (e.w / 100) * ali(c, e.disegno, e.seme), ky = e.h / 100, seme = semeOra(c, e.seme, e.anima === 'tremolio'), sv = c.svelo ?? 1, spesso = e.spessore * Math.min(1, (v?.sottile ?? 1) * Math.max(1, Math.max(e.w, e.h) / 200)); // in grande i giri sono lontani, e la linea torna piena
     if (v) {
       const P = (l: string): { punti: Punto[]; chiuso: boolean }[] => percorso(l, e.seme).map((p) => ({ chiuso: p.chiuso, punti: p.punti.map((q) => ({ x: (q.x - 50) * kx, y: (q.y - 50) * ky })) }));
       if (e.ombra > 0) { g.shadowColor = `rgba(4,7,18,${0.55 * (e.ombra / 100)})`; g.shadowBlur = 14 * c.k; g.shadowOffsetY = 4 * c.k; }
@@ -346,16 +364,21 @@ function disegnoLibero(c: Contesto, e: ElDisegno): void {
 
 // ── Biglietti e fumetti ─────────────────────────────────────────────────────────────────────────────────────
 
+/** Le righe di un biglietto con le caselle: ognuna sa se è spuntata e a che altezza sta. */
+export function righeCaselle(e: ElNota): { x0: number; w: number; l: number; righe: { casella: boolean; fatta: boolean; t: Composto; y: number }[] } {
+  const px = e.w * (e.carta === 'righe' ? 0.09 : e.carta === 'etichetta' ? 0.14 : 0.07) + 6, x0 = -e.w / 2 + px + (e.carta === 'righe' ? Math.min(62, e.w * 0.15) - 14 : e.carta === 'etichetta' ? e.h * 0.16 : 0), w = e.w / 2 - px * 0.8 - x0, l = e.stile.corpo * 0.62;
+  const righe = !e.caselle ? [] : e.testo.split('\n').map((r) => { const m = /^\s*\[( |x|X)\]\s?(.*)$/.exec(r); return { casella: !!m, fatta: !!m && m[1] !== ' ', t: componi(m ? m[2]! : r, e.stile, w - (m ? l * 1.6 : 0)), y: 0 }; });
+  let y = -righe.reduce((s, r) => s + r.t.h, 0) / 2; for (const r of righe) { r.y = y; y += r.t.h; }
+  return { x0, w, l, righe };
+}
 function nota(c: Contesto, e: ElNota): void {
   carta(c, e.carta, e.w, e.h, e.colore, e.seme, { nastro: e.nastro });
-  const px = e.w * (e.carta === 'righe' ? 0.09 : e.carta === 'etichetta' ? 0.14 : 0.07) + 6, x0 = -e.w / 2 + px + (e.carta === 'righe' ? Math.min(62, e.w * 0.15) - 14 : e.carta === 'etichetta' ? e.h * 0.16 : 0), w = e.w / 2 - px * 0.8 - x0;
+  const { x0, w, l, righe } = righeCaselle(e);
   if (!e.caselle) { const t = componi(e.testo, e.stile, w); scrivi(c, t, e.stile, x0, -t.h / 2, w, e.allinea, { seme: e.seme }); return; }
-  const l = e.stile.corpo * 0.62, righe = e.testo.split('\n').map((r) => { const m = /^\s*\[( |x|X)\]\s?(.*)$/.exec(r); return { casella: !!m, fatta: !!m && m[1] !== ' ', t: componi(m ? m[2]! : r, e.stile, w - (m ? l * 1.6 : 0)) }; });
-  let y = -righe.reduce((s, r) => s + r.t.h, 0) / 2;
   for (const r of righe) {
+    const y = r.y;
     if (r.casella) { const cy = y + r.t.passo / 2; segno(c.g, [{ x: x0, y: cy - l / 2 }, { x: x0 + l, y: cy - l / 2 }, { x: x0 + l, y: cy + l / 2 }, { x: x0, y: cy + l / 2 }], { colore: e.stile.colore, spessore: 2.4, tremolio: 26, seme: e.seme + y, chiusa: true }); if (r.fatta) segno(c.g, [{ x: x0 + l * 0.12, y: cy }, { x: x0 + l * 0.42, y: cy + l * 0.34 }, { x: x0 + l * 1.12, y: cy - l * 0.62 }], { colore: e.stile.colore, spessore: 3.4, tremolio: 12, seme: e.seme, punte: 0.6 }); }
     scrivi(c, r.t, e.stile, x0 + (r.casella ? l * 1.6 : 0), y, w - (r.casella ? l * 1.6 : 0), r.casella ? 'sinistra' : e.allinea);
-    y += r.t.h;
   }
 }
 

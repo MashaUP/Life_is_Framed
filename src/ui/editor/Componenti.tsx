@@ -1,17 +1,18 @@
 // Cassetti dei pezzi pronti: ricerca, sezioni, preferiti, usati di recente e raccolte personali.
 import { useMemo, useState, type ReactElement } from 'react';
-import { Heart } from 'lucide-react';
+import { Check, Heart } from 'lucide-react';
 import { COMPONENTI, cercaComponenti, componente, NOMI_COMPONENTI, type Componente, type GruppoComponente } from '../../modelli/componenti.ts';
 import { insieme, sullaPagina } from '../../disegno/misure.ts';
 import { migliore } from '../../modelli/disposizione.ts';
 import { cambiaTipo, conCornice } from '../../modelli/cornici.ts';
-import { conSeguito, trova } from '../../modelli/operazioni.ts';
+import { COME_NEL_GIOCO, eGiro } from '../../modelli/disegni.ts';
+import { conSeguito, soggetti, trova } from '../../modelli/operazioni.ts';
 import { senzaFoto } from '../../modelli/pagine.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import { metti } from '../../dati/db.ts';
 import { rinnovaElementi } from '../../dati/progetti.ts';
 import type { VoceLibreria } from '../../dati/tipi-dati.ts';
-import type { ElFoto, ElOverlay, Elemento, Id, Pagina, Punto, TipoElemento } from '../../nucleo/tipi.ts';
+import type { ElFoto, Elemento, Id, Pagina, Punto, TipoElemento } from '../../nucleo/tipi.ts';
 import { creaAdesivo } from '../../nucleo/valori.ts';
 import { avvisa, chiediTesto, segnalaErrore } from '../avvisi.tsx';
 import { Cerca, Foto } from '../comuni.tsx';
@@ -30,6 +31,12 @@ export function postoLibero(ed: Editore, p: Pagina, w: number, h: number): Punto
 /** Dove appoggiare un pezzo nuovo: al centro di ciò che si vede, ma non sopra altri testi. */
 export function colloca(ed: Editore, el: Elemento[]): Elemento[] {
   const p = ed.pagina, primo = el[0]; if (!primo) return el;
+  // Un cerchio serve a cerchiare: va intorno al soggetto scelto, o all'unico che c'è. Senza, nasce abbastanza grande da starci intorno, e si allarga dai lati
+  if (el.length === 1 && eGiro(primo)) {
+    const tutti = soggetti(p).filter((s) => s.maschera), s = ed.soggettoAttivo?.maschera ? ed.soggettoAttivo : tutti.length === 1 ? tutti[0]! : null;
+    if (s) { const r = sullaPagina(s, p); return [{ ...primo, x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w * 1.42, h: r.h * 1.42 }]; }
+    const k = (Math.min(p.w, p.h) * 0.42) / Math.max(primo.w, primo.h); el = [{ ...primo, w: primo.w * k, h: primo.h * k }];
+  }
   if (primo.tipo === 'overlay') return el.map((e) => ({ ...e, x: p.w / 2, y: p.h / 2 }));
   if (primo.tipo === 'mirino') return [{ ...primo, x: p.w / 2, y: p.h / 2, w: p.w * 0.9, h: p.h * 0.9 }];
   const t = ed.tavolo, c = t ? t.aPagina({ x: t.w / 2, y: t.h / 2 }) : { x: p.w / 2, y: p.h / 2 }, r = insieme(el, p), w = Math.min(r.w, p.w * 0.9), h = r.h, cx = Math.max(p.w * 0.12, Math.min(p.w * 0.88, c.x)), cy = Math.max(p.h * 0.12, Math.min(p.h * 0.88, c.y));
@@ -40,15 +47,23 @@ export function colloca(ed: Editore, el: Elemento[]): Elemento[] {
   return el.map((e) => { const n = { ...e, x: e.x + dx, y: e.y + dy }; if ('w' in n && (n.tipo === 'dialogo' || n.tipo === 'scelta' || n.tipo === 'capitolo')) n.w = Math.min(n.w, p.w * 0.92); return n; });
 }
 
+const daIncorniciare = (ed: Editore): ElFoto[] => { const f = ed.sceltiEl.filter((e): e is ElFoto => e.tipo === 'foto'); return f.length ? f : ed.fotoAttiva ? [ed.fotoAttiva] : []; };
+/** Vero se questo pezzo è già sulla scena. Effetti e cornici si mettono e si tolgono con lo stesso tocco. */
+export function giaMesso(ed: Editore, x: Componente): boolean {
+  if (x.effetto) return ed.pagina.elementi.some((e) => e.tipo === 'overlay' && e.effetto === x.effetto);
+  if (!x.cornice) return false; const l = daIncorniciare(ed);
+  return l.length > 0 && l.every(({ cornice: c }) => c.tipo === x.cornice && (c.usura ?? 0) > 0 === (x.con?.usura ?? 0) > 0 && (c.pila ?? 0) > 0 === (x.con?.pila ?? 0) > 0);
+}
+
 export function usaComponente(ed: Editore, x: Componente): void {
-  segnaRecente(x.chiave);
+  segnaRecente(x.chiave); const gia = giaMesso(ed, x);
   if (x.cornice) {
-    const f = ed.sceltiEl.filter((e): e is ElFoto => e.tipo === 'foto'), quali = f.length ? f : ed.fotoAttiva ? [ed.fotoAttiva] : []; if (!quali.length) { avvisa('Scegli prima la foto da incorniciare.'); return; }
+    const quali = daIncorniciare(ed); if (!quali.length) { avvisa('Scegli prima la foto da incorniciare.'); return; }
+    if (gia) { if (x.cornice !== 'nessuna') ed.modifica('Togli la cornice', (p) => ed.risistema(quali.reduce((q, e) => conCornice(q, e.id, cambiaTipo({ ...e.cornice, usura: 0, pila: 0 }, 'nessuna')), p))); return; }
     const tipo = x.cornice; ed.modifica(`Cornice «${x.nome.toLowerCase()}»`, (p) => ed.risistema(quali.reduce((q, e) => conCornice(q, e.id, { ...cambiaTipo(e.cornice, tipo), usura: 0, pila: 0, ...x.con }), p))); return;
   }
-  const el = x.crea(ed.tema, ed.stato.progetto.lingua), e0 = el[0];
-  // Un effetto già presente si seleziona, invece di sommarne un altro identico
-  if (e0?.tipo === 'overlay') { const c = ed.pagina.elementi.find((e): e is ElOverlay => e.tipo === 'overlay' && e.effetto === e0.effetto); if (c) { ed.scegli([c.id]); ed.imposta({ scheda: 'proprieta' }); avvisa(`«${c.nome}» c’è già: ne trovi l’intensità nelle proprietà.`); return; } }
+  if (gia) { ed.elimina(ed.pagina.elementi.filter((e) => e.tipo === 'overlay' && e.effetto === x.effetto).map((e) => e.id)); return; }
+  const el = x.crea(ed.tema, ed.stato.progetto.lingua);
   ed.metti(`Aggiungi «${x.nome}»`, colloca(ed, el));
 }
 export function usaVoce(ed: Editore, v: VoceLibreria): void {
@@ -74,9 +89,9 @@ export function PezziMiei({ di }: { di: readonly TipoElemento[] }): ReactElement
 
 /** Pezzi che si riconoscono solo in grande e con il nome accanto. */
 const LARGHI: ReadonlySet<GruppoComponente> = new Set<GruppoComponente>(['dialoghi', 'scelte', 'hud', 'capitoli', 'effetti', 'cornici']);
-export function Pezzo({ x }: { x: Componente }): ReactElement {
-  const ed = useEditore(), { preferiti } = usePreferenze(), on = preferiti.includes(x.chiave), lingua = useStato((s) => s.progetto.lingua);
-  return <div className="pezzo"><button type="button" title={x.nome} aria-label={x.cornice ? x.nome : `Aggiungi «${x.nome}»`} onClick={() => usaComponente(ed, x)}><AnteprimaComponente x={x} t={ed.tema} lingua={lingua} lato={LARGHI.has(x.gruppo) ? 240 : 150} /></button>{LARGHI.has(x.gruppo) && <span className="nome-pezzo">{x.nome}</span>}<button type="button" className="cuore" aria-pressed={on} aria-label={on ? `Togli «${x.nome}» dai preferiti` : `Metti «${x.nome}» nei preferiti`} onClick={() => alternaPreferito(x.chiave)}><Heart size={14} fill={on ? 'currentColor' : 'none'} /></button></div>;
+export function Pezzo({ x, nome = LARGHI.has(x.gruppo) }: { x: Componente; /** Il nome scritto sotto. */ nome?: boolean }): ReactElement {
+  const ed = useEditore(), { preferiti } = usePreferenze(), on = preferiti.includes(x.chiave), lingua = useStato((s) => s.progetto.lingua), gia = useStato(() => giaMesso(ed, x));
+  return <div className={`pezzo${gia ? ' acceso' : ''}`}><button type="button" title={gia && x.cornice !== 'nessuna' ? `Togli «${x.nome}»` : x.nome} aria-label={x.cornice ? x.nome : gia ? `Togli «${x.nome}»` : `Aggiungi «${x.nome}»`} aria-pressed={x.cornice || x.effetto ? gia : undefined} onClick={() => usaComponente(ed, x)}><AnteprimaComponente x={x} t={ed.tema} lingua={lingua} lato={LARGHI.has(x.gruppo) ? 240 : 150} />{gia && <span className="segno-acceso"><Check size={14} /></span>}</button>{nome && <span className="nome-pezzo">{x.nome}</span>}<button type="button" className="cuore" aria-pressed={on} aria-label={on ? `Togli «${x.nome}» dai preferiti` : `Metti «${x.nome}» nei preferiti`} onClick={() => alternaPreferito(x.chiave)}><Heart size={14} fill={on ? 'currentColor' : 'none'} /></button></div>;
 }
 export function PezzoMio({ v }: { v: VoceLibreria }): ReactElement | null {
   const ed = useEditore();
@@ -89,7 +104,7 @@ export function PanComponenti({ gruppi, sopra, sotto }: { gruppi: readonly Grupp
   const divide = (x: Componente): string => (gruppi.length > 1 ? NOMI_COMPONENTI[x.gruppo] : x.sezione ?? ''), sezioni = [...new Set(gruppi.flatMap((g) => COMPONENTI.filter((x) => x.gruppo === g)).map(divide))], mostra = sez ? trovati.filter((x) => divide(x) === sez) : trovati;
   return (
     <div className="colonna">
-      {sopra}
+      {!t.trim() && sopra /* chi cerca vede subito ciò che ha trovato */}
       {COMPONENTI.filter((x) => gruppi.includes(x.gruppo)).length > 14 && <Cerca valore={t} cambia={setT} segnaposto="Cerca" />}
       {sezioni.length > 1 && <div className="gettoni"><button type="button" className="gettone" aria-pressed={!sez} onClick={() => setSez(null)}>Tutto</button>{sezioni.map((s) => <button key={s} type="button" className="gettone" aria-pressed={sez === s} onClick={() => setSez(sez === s ? null : s)}>{s}</button>)}</div>}
       {sezioni.filter((s) => mostra.some((x) => divide(x) === s)).map((s) => <section key={s} className="gruppo-pezzi">{sezioni.length > 1 && !sez && <h3>{s}</h3>}<div className={`pezzi${mostra.some((x) => divide(x) === s && LARGHI.has(x.gruppo)) ? ' larghi' : ''}`}>{mostra.filter((x) => divide(x) === s).map((x) => <Pezzo key={x.chiave} x={x} />)}</div></section>)}
@@ -98,6 +113,9 @@ export function PanComponenti({ gruppi, sopra, sotto }: { gruppi: readonly Grupp
     </div>
   );
 }
+
+/** I disegni che si vedono nelle foto ispirate al gioco, con il loro nome: per trovarli non serve scorrere tutti gli altri. */
+export function ComeNelGioco(): ReactElement { return <section className="gruppo-pezzi come-nel-gioco"><h3>Come nel gioco</h3><div className="pezzi">{COME_NEL_GIOCO.map((k) => { const x = componente(`adesivo:${k}`); return x ? <Pezzo key={k} x={x} nome /> : null; })}</div></section>; }
 
 /** I miei pezzi: preferiti, recenti, importati, raccolte. */
 export function PanLibreria(): ReactElement {

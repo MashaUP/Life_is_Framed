@@ -24,7 +24,7 @@ export const COMANDI: readonly Comando[] = [
   { id: 'elimina', nome: 'Elimina', gruppo: 'Modifica', tasti: 'Delete', fai: (ed) => ed.elimina() },
   { id: 'salva', nome: 'Salva subito', gruppo: 'Modifica', tasti: 'Ctrl+S', fai: (ed) => void ed.salva() },
   { id: 'esporta', nome: 'Esporta', gruppo: 'Modifica', tasti: 'Ctrl+E', fai: (_, x) => x.esporta() },
-  s('seleziona', 'Seleziona e sposta', 'V'), s('mano', 'Sposta la vista', 'H'), s('guidata', 'Selezione guidata', 'S'), s('pennello', 'Pennello', 'B'), s('gomma', 'Gomma', 'E'), s('lazo', 'Lazo', 'L'), s('magnetico', 'Lazo magnetico', 'M'), s('poligono', 'Poligono', 'P'), s('punti', 'Punti del bordo', 'N'), s('bacchetta', 'Bacchetta', 'W'), s('ritaglia', 'Ritaglia la foto', 'C'),
+  s('seleziona', 'Seleziona e sposta', 'V'), s('mano', 'Sposta la vista', 'H'), s('guidata', 'Selezione guidata', 'S'), s('pennello', 'Pennello', 'B'), s('gomma', 'Gomma', 'E'), s('lazo', 'Lazo', 'L'), s('magnetico', 'Lazo magnetico', 'M'), s('poligono', 'Poligono', 'P'), s('punti', 'Punti del bordo', 'N'), s('bacchetta', 'Bacchetta', 'W'), s('cerchia', 'Cerchia una cosa', 'Q'), s('ritaglia', 'Ritaglia la foto', 'C'),
   { id: 'strumento-disegna', nome: 'Disegna', gruppo: 'Strumenti', tasti: 'D', fai: (ed) => ed.apri('disegna', true) },
   { id: 'piu-piccolo', nome: 'Pennello più piccolo', gruppo: 'Strumenti', tasti: '[', fai: (ed) => grandezza(ed, 0.85) },
   { id: 'piu-grande', nome: 'Pennello più grande', gruppo: 'Strumenti', tasti: ']', fai: (ed) => grandezza(ed, 1.18) },

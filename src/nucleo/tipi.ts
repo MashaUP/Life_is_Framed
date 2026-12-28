@@ -249,6 +249,9 @@ export interface ElPrompt extends Base {
   attiva: number;
   /** A croce: i tasti che non fanno niente non si vedono, si vedono spenti, oppure chiari come gli altri. */
   altriTasti?: 'nessuno' | 'spenti' | 'chiari';
+  /** La freccia che parte dai tasti: dove arriva, rispetto al centro e in unità di pagina. Senza, non si vede. */
+  punta?: Punto;
+  freccia?: StileFreccia;
 }
 
 export type PuntaFreccia = 'aperta' | 'piena' | 'triangolo' | 'punto' | 'cerchio' | 'nessuna';
@@ -329,7 +332,7 @@ export interface ElDialogo extends Base {
   opacitaFondo: number;
 }
 
-export interface Opzione { id: Id; testo: string; nota: string; glifo: Glifo | null; icona: string | null; /** Scena a cui porta, quando si guarda la storia. */ vai?: Id | null }
+export interface Opzione { id: Id; testo: string; nota: string; glifo: Glifo | null; icona: string | null; /** Scena a cui porta, quando si guarda la storia. */ vai?: Id | null; /** Com'è andata: una spunta o una x a mano accanto alla scelta, come alla fine di un capitolo. */ esito?: 'si' | 'no' }
 
 export interface ElScelta extends Base {
   tipo: 'scelta';
@@ -346,6 +349,9 @@ export interface ElScelta extends Base {
   coloreFondo: string;
   opacitaFondo: number;
   coloreScelta: string;
+  /** Colore della spunta e della x di chi ha un esito. Senza, quelli di serie. */
+  coloreSi?: string;
+  coloreNo?: string;
 }
 
 export interface ElGlifo extends Base { tipo: 'glifo'; glifo: Glifo; stile: StileGlifo }
@@ -539,6 +545,8 @@ export interface Pagina {
   data: string;
   /** I disegni a mano restano fermi anche nei video. */
   fermi?: boolean;
+  /** Pagina di diario nata dalla 1.5.0 in poi: i gruppi si sono rimpiccioliti tutti interi, e tornando indietro si fa il contrario. */
+  rigidi?: boolean;
   camera?: Camera;
   /** Da questa scena comincia un capitolo della storia. */
   capitolo?: { titolo: string; descrizione: string };

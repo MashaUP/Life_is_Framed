@@ -2,6 +2,33 @@
 
 Le versioni sono `x.y.z`: la prima cifra cambia se i dati vanno convertiti, la seconda con le funzioni nuove, la terza con le correzioni.
 
+## 1.5.0 — 28 dicembre 2026
+
+Correzioni e funzioni nuove. Progetti, backup e preferenze di prima si aprono senza conversioni: per questo cambia la seconda cifra.
+
+**Nuovo**
+- «Cerchia una cosa»: scegli «Più giri» o «Un giro», trascini intorno a qualcosa nella foto e i giri si disegnano lì. Quella cosa diventa anche un soggetto: il nome, la freccia e le azioni che le dai si mettono fuori dai giri. Sta in «Seleziona», «Disegna» e «Adesivi»; con la tastiera è il tasto Q.
+- La freccia può partire dai tasti invece che dal nome: si sceglie tra «Dal nome», «Dai tasti» e «Nessuna» nel pannello del soggetto. È curva, ha la punta piena, i tasti si mettono alla distanza giusta, e se li sposti continua a indicare lo stesso punto.
+- In cima agli «Adesivi» c'è «Come nel gioco»: i quindici disegni che si vedono nelle schermate, con il loro nome. Cerchi, cerchio e ovale si mettono intorno al soggetto scelto e si allargano anche da un lato solo.
+- Un pezzo nuovo, «Scelte fatte, con spunta e x», in «Dialoghi». E ogni scelta che hai già può dire com'è andata: «Con la spunta», «Con la x», colori a parte.
+- La spunta e la x si cambiano toccandole sulla scena. Vale anche per le caselle dei biglietti.
+- L'assistente capisce «cerchia il gatto», toglie un effetto per nome («togli la pioggia») e riporta la foto com'era («togli il bianco e nero»).
+
+**Corretti**
+- *Gli effetti non si toglievano.* Ripremendo un effetto l'app rispondeva «c'è già» e lo lasciava lì, anche se l'aiuto diceva il contrario; per toglierlo bisognava trovarlo nei livelli. Ora un tocco lo mette e un altro lo toglie, il riquadro resta acceso finché c'è, e in alto ognuno ha il suo cestino, con «Togli tutti». Anche cornici, atmosfere e contorni pronti si tolgono ripremendoli, e tra i contorni c'è «Nessuno».
+- *I cerchi c'erano, ma non si trovavano.* L'adesivo stava dopo più di centocinquanta altri disegni e arrivava piccolo in mezzo alla pagina; il contorno a cerchi era il quindicesimo e chiedeva prima un soggetto ritagliato. Ora si trascina e basta.
+- *Le tre scelte con la spunta e la x si scomponevano in «Diario» e «Ibrido».* Erano nove pezzi separati, e cambiando modalità ognuno si spostava per conto suo: le spunte finivano sulle parole, i testi diventavano scuri sulla foto e un biglietto copriva la terza scelta. Ora sono un pezzo solo. I pezzi raggruppati si muovono insieme, ciò che sta sulla foto resta chiaro e le decorazioni vanno solo dove c'è posto. Una scena già rovinata si sistema tornando «In gioco» e poi di nuovo in «Diario».
+- *In una scelta l'icona non si vedeva mai se c'era anche il tasto.* Si disegnava uno solo dei due. Ora stanno accanto.
+- *Una scelta senza tasto, riaperta da un backup, si ritrovava la X.* Il controllo dei file la prendeva per rovinata. Ora la lascia com'è.
+- *Con dei cerchi intorno, nome e azioni finivano sopra le linee.* Contavano solo la cosa, non i giri. Ora stanno fuori, e la freccia si ferma lì.
+- *Passando da un cassetto all'altro si restava a metà elenco*, e la prima parte non si vedeva. Ora ognuno si apre dall'inizio. Sul telefono l'avviso con «Annulla» non copre più i cassetti.
+- *«Togli la vignettatura» toglieva i dialoghi*, e «aggiungi la vignettatura» apriva un fumetto. L'assistente scambiava le due parole.
+- Senza una foto, l'invito «Aggiungi una foto» non finisce più sopra le scritte, e nel file salvato non compare.
+- In inglese, francese e tedesco due effetti avevano lo stesso nome.
+
+**Prove**
+- Su GitHub una prova con la sola tastiera falliva: contava i tasti prima che lo «Studio» avesse finito di aprirsi. Era la prova, non l'app: ora aspetta la pagina.
+
 ## 1.4.0 — 28 dicembre 2026
 
 Funzioni nuove e correzioni. Progetti, backup e preferenze di prima si aprono senza conversioni: per questo cambia la seconda cifra.

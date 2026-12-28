@@ -1,56 +1,51 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "date": "2026-12-28",
   "notes": [
-    "Corretto: nell'immagine salvata la foto c'è sempre, non solo gli effetti. Se un file manca, l'app lo dice prima di salvare",
-    "Corretto: «Istantanea» e le altre cornici adesso si vedono anche con la foto a tutta pagina",
-    "«Foto dipinta»: la foto diventa un'illustrazione, come le istantanee dentro il gioco. Tutto sul tuo dispositivo",
-    "Linee e gesso dentro la sagoma, cerchi a mano, frecce nuove, tasti spenti, luce di pellicola, pioggia, lampi, neve e data della macchina",
-    "Un'istantanea accanto al soggetto, carta vissuta, pile di foto e i tuoi PNG con lo sfondo tolto da solo",
-    "Filmati vivi: il contorno si disegna da solo, la farfalla batte le ali, la luce cambia. Con l'anteprima prima di salvare",
-    "Collezione in quattro viste: copertine grandi, libreria, scaffale e catalogo",
-    "Le tue copertine: incollate, trascinate o scelte tutte insieme, e ognuna trova il suo gioco"
+    "Corretto: gli effetti si tolgono. Un tocco li mette, un altro li toglie; in più il cestino accanto a ognuno e «Togli tutti». Vale anche per cornici, atmosfere e contorni",
+    "«Cerchia una cosa»: trascini intorno a qualcosa nella foto e i giri di penna si disegnano lì. È in Seleziona, Disegna e Adesivi",
+    "La freccia può partire dai tasti invece che dal nome",
+    "Corretto: le tre scelte con la spunta e la x restano in ordine in ogni modalità. Toccando la spunta diventa una x, e il contrario",
+    "I disegni che si vedono nel gioco sono in cima agli Adesivi, con il loro nome",
+    "Corretto: in una scelta si vedono insieme il tasto e l'icona",
+    "L'assistente capisce «cerchia il gatto» e toglie un effetto per nome, lasciando gli altri"
   ],
   "translations": {
     "en": [
-      "Fixed: the photo is always in the saved image, not just the effects. If a file is missing, the app says so before saving",
-      "Fixed: “Instant photo” and the other frames now show even when the photo fills the page",
-      "“Painted photo”: the photo becomes an illustration, like the instant photos inside the game. All on your device",
-      "Lines and chalk inside the shape, hand-drawn circles, new arrows, switched-off buttons, light leaks, rain, lightning, snow and the camera date",
-      "An instant photo beside the subject, worn paper, piles of photos, and your own PNGs with the background removed by itself",
-      "Living films: the outline draws itself, the butterfly beats its wings, the light changes. With a preview before saving",
-      "Four views for the Collection: large covers, library, shelf and catalogue",
-      "Your own covers: pasted, dragged or chosen all at once, and each one finds its game"
+      "Fixed: effects can be removed. One tap adds them, another takes them away; there is also a bin next to each one and “Remove all”. The same goes for frames, moods and outlines",
+      "“Circle something”: drag around a thing in the photo and the pen loops are drawn right there. Find it in Select, Draw and Stickers",
+      "The arrow can start from the buttons instead of the name",
+      "Fixed: the three choices with a tick and a cross stay in order in every mode. Tap the tick to turn it into a cross, and back",
+      "The drawings seen in the game are at the top of Stickers, with their names",
+      "Fixed: a choice shows its button and its icon together",
+      "The assistant understands “circle the cat” and removes one effect by name, leaving the others"
     ],
     "fr": [
-      "Corrigé : la photo est toujours dans l’image enregistrée, pas seulement les effets. S’il manque un fichier, l’app le dit avant d’enregistrer",
-      "Corrigé : « Photo instantanée » et les autres cadres se voient aussi quand la photo remplit la page",
-      "« Photo peinte » : la photo devient une illustration, comme les instantanés dans le jeu. Tout sur ton appareil",
-      "Lignes et craie dans la silhouette, cercles à la main, nouvelles flèches, touches éteintes, fuites de lumière, pluie, éclairs, neige et date de l’appareil",
-      "Un instantané à côté du sujet, papier usé, piles de photos, et tes PNG avec le fond enlevé tout seul",
-      "Des films vivants : le contour se dessine tout seul, le papillon bat des ailes, la lumière change. Avec un aperçu avant d’enregistrer",
-      "Quatre vues pour la Collection : grandes jaquettes, bibliothèque, étagère et catalogue",
-      "Tes jaquettes : collées, glissées ou choisies toutes d’un coup, et chacune trouve son jeu"
+      "Corrigé : les effets s’enlèvent. Une touche les met, une autre les enlève ; il y a aussi une corbeille à côté de chacun et « Tout enlever ». Pareil pour les cadres, les ambiances et les contours",
+      "« Entoure quelque chose » : trace autour d’une chose sur la photo et les tours de stylo se dessinent là. C’est dans Sélection, Dessin et Autocollants",
+      "La flèche peut partir des touches au lieu du nom",
+      "Corrigé : les trois choix avec coche et croix restent en ordre dans chaque mode. Touche la coche pour en faire une croix, et inversement",
+      "Les dessins qu’on voit dans le jeu sont en haut des Autocollants, avec leur nom",
+      "Corrigé : un choix montre ensemble sa touche et son icône",
+      "L’assistant comprend « entoure le chat » et enlève un effet par son nom, sans toucher aux autres"
     ],
     "de": [
-      "Behoben: Im gespeicherten Bild ist immer das Foto, nicht nur die Effekte. Fehlt eine Datei, sagt die App es vor dem Speichern",
-      "Behoben: „Sofortbild“ und die anderen Rahmen sieht man jetzt auch, wenn das Foto die Seite füllt",
-      "„Gemaltes Foto“: Das Foto wird zur Illustration, wie die Sofortbilder im Spiel. Alles auf deinem Gerät",
-      "Linien und Kreide in der Silhouette, Kreise von Hand, neue Pfeile, ausgegraute Tasten, Lichteinfall, Regen, Blitze, Schnee und das Datum der Kamera",
-      "Ein Sofortbild neben dem Motiv, gebrauchtes Papier, Fotostapel und eigene PNGs, bei denen der Hintergrund von selbst verschwindet",
-      "Lebendige Filme: Die Kontur zeichnet sich von selbst, der Schmetterling schlägt mit den Flügeln, das Licht wechselt. Mit Vorschau vor dem Speichern",
-      "Vier Ansichten für die Sammlung: große Cover, Bibliothek, Regal und Katalog",
-      "Deine Cover: eingefügt, hineingezogen oder alle auf einmal gewählt, und jedes findet sein Spiel"
+      "Behoben: Effekte lassen sich entfernen. Ein Tippen setzt sie, das nächste nimmt sie weg; dazu ein Papierkorb neben jedem und „Alle entfernen“. Das gilt auch für Rahmen, Stimmungen und Konturen",
+      "„Etwas einkreisen“: Zieh auf dem Foto um eine Sache herum, und genau dort entstehen die Stiftrunden. Zu finden unter Auswahl, Zeichnen und Sticker",
+      "Der Pfeil kann bei den Tasten beginnen statt beim Namen",
+      "Behoben: Die drei Entscheidungen mit Haken und Kreuz bleiben in jedem Modus geordnet. Tipp auf den Haken, und er wird zum Kreuz, und umgekehrt",
+      "Die Zeichnungen aus dem Spiel stehen jetzt oben bei den Stickern, mit ihrem Namen",
+      "Behoben: Eine Entscheidung zeigt Taste und Symbol zusammen",
+      "Der Assistent versteht „Kreise die Katze ein“ und entfernt einen Effekt beim Namen, die anderen bleiben"
     ],
     "es": [
-      "Corregido: en la imagen guardada siempre está la foto, no solo los efectos. Si falta un archivo, la app lo dice antes de guardar",
-      "Corregido: «Instantánea» y los demás marcos ya se ven también con la foto a toda página",
-      "«Foto pintada»: la foto se convierte en una ilustración, como las instantáneas dentro del juego. Todo en tu dispositivo",
-      "Líneas y tiza dentro de la silueta, círculos a mano, flechas nuevas, botones apagados, fuga de luz, lluvia, relámpagos, nieve y la fecha de la cámara",
-      "Una instantánea junto al sujeto, papel gastado, montones de fotos y tus PNG con el fondo quitado solo",
-      "Vídeos vivos: el contorno se dibuja solo, la mariposa bate las alas, la luz cambia. Con vista previa antes de guardar",
-      "Cuatro vistas para la Colección: portadas grandes, biblioteca, estantería y catálogo",
-      "Tus portadas: pegadas, arrastradas o elegidas todas a la vez, y cada una encuentra su juego"
+      "Corregido: los efectos se quitan. Un toque los pone y otro los quita; además hay una papelera junto a cada uno y «Quitar todos». También vale para marcos, atmósferas y contornos",
+      "«Rodea algo»: arrastra alrededor de una cosa en la foto y las vueltas de lápiz se dibujan ahí. Está en Seleccionar, Dibujar y Pegatinas",
+      "La flecha puede salir de los botones en lugar del nombre",
+      "Corregido: las tres decisiones con marca y cruz siguen en orden en todos los modos. Toca la marca y se convierte en cruz, y al revés",
+      "Los dibujos que se ven en el juego están arriba en Pegatinas, con su nombre",
+      "Corregido: una opción muestra juntos su botón y su icono",
+      "El asistente entiende «rodea el gato» y quita un efecto por su nombre, sin tocar los demás"
     ]
   }
 }

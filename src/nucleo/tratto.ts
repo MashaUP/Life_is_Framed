@@ -106,6 +106,11 @@ export function cerchiVeloci(r: Rett, seme: number, giri = 4, aria = 0.12): Punt
   return fuori;
 }
 
+/** I giri a mano intorno a un riquadro: uno solo, o qualcuno di fila. Li disegna il contorno, e si vedono già mentre si cerchia una cosa. */
+export const giriIntorno = (r: Rett, stile: 'cerchio' | 'cerchi', distanza: number, seme: number): Punto[] => (stile === 'cerchi' ? cerchiVeloci({ x: r.x - distanza, y: r.y - distanza, w: r.w + 2 * distanza, h: r.h + 2 * distanza }, seme, 4) : cerchioMano(r.x + r.w / 2, r.y + r.h / 2, (r.w / 2) * 1.2 + distanza, (r.h / 2) * 1.2 + distanza, seme, 1.05));
+/** Quanto i giri stanno più larghi del loro riquadro. */
+export const LARGHI_GIRI = 1.19;
+
 export function spirale(cx: number, cy: number, r0: number, r1: number, giri: number, seme: number, schiaccia = 0.9): Punto[] {
   const n = Math.max(24, Math.round(giri * 44)), fuori: Punto[] = [];
   for (let i = 0; i <= n; i++) {

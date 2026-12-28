@@ -1,11 +1,11 @@
 // Costruttore di interazioni: nome, azioni e contorno di ogni soggetto, e la panoramica di tutti quelli della scena.
 import { useState, type ReactElement } from 'react';
-import { BookmarkPlus, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Scissors, StickyNote, Trash2, WandSparkles } from 'lucide-react';
+import { Ban, BookmarkPlus, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Scissors, StickyNote, Trash2, WandSparkles } from 'lucide-react';
 import { metti } from '../../dati/db.ts';
 import { sullaPagina } from '../../disegno/misure.ts';
 import { ritagliaSoggetto } from '../../esporta/ritaglia.ts';
 import { glifiPer, NOMI_CATEGORIE, NOMI_LINGUE, SUGGERITE, testoAzione } from '../../modelli/azioni.ts';
-import { azioniDi, cambia, componiInterazione, inModello, nomeDi, riordinaTesti, soggetti, sovrapposti, spostaLivello, traduci, trova, type DatiInterazione } from '../../modelli/operazioni.ts';
+import { azioniDi, cambia, componiInterazione, conContorno, conFreccia, frecciaDi, inModello, nomeDi, riordinaTesti, soggetti, sovrapposti, spostaLivello, traduci, trova, type DatiInterazione } from '../../modelli/operazioni.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import type { Azione, CategoriaSoggetto, ElPrompt, ElSoggetto, Id } from '../../nucleo/tipi.ts';
 import { creaAdesivo } from '../../nucleo/valori.ts';
@@ -16,7 +16,7 @@ import { useLibreria, useTelefono } from '../usa.ts';
 import { Anteprima, paginaContorno } from './anteprime.tsx';
 import { conPronto, CONTORNI_PRONTI } from '../../modelli/contorni.ts';
 import { ContornoEditor, Sezione } from './controlli.tsx';
-import { ElencoAzioni } from './Proprieta.tsx';
+import { ElencoAzioni, TastiAzioni } from './Proprieta.tsx';
 import { aggiungiIstantanea } from './istantanea.ts';
 import { useEditore, usePagina, useStato, type Editore } from './stato.ts';
 import { eNomeDato, t, tn } from '../../nucleo/lingue.ts';
@@ -32,8 +32,9 @@ export function interazioneVeloce(ed: Editore, id: Id, categoria?: CategoriaSogg
 }
 
 export function ContorniPronti({ s }: { s: ElSoggetto }): ReactElement {
-  const ed = useEditore(), t = ed.tema;
-  return <div className="contorni-pronti">{CONTORNI_PRONTI.map((c) => { const k = conPronto({ ...s.contorno, soloEsterno: false }, c.x), on = Object.entries({ tratti: null, ...c.x }).every(([a, b]) => JSON.stringify(s.contorno[a as keyof typeof s.contorno] ?? null) === JSON.stringify(b)); return <button key={c.chiave} type="button" aria-pressed={on} title={c.nome} onClick={() => ed.cambia<ElSoggetto>(`Contorno ${c.nome.toLowerCase()}`, (q) => ({ ...q, contorno: conPronto(q.contorno, c.x) }), null, [s.id])}><Anteprima chiave={`contorno|${c.chiave}`} pagina={() => paginaContorno(t, k)} lato={92} alt="" /><span>{c.nome}</span></button>; })}</div>;
+  const ed = useEditore(), t = ed.tema, nudo = !s.contorno.visibile || s.contorno.opacita <= 0, metti = (nome: string, f: (k: ElSoggetto['contorno']) => ElSoggetto['contorno']): void => ed.modifica(nome, (p) => conContorno(p, s.id, f, ed.opzioniInterazione(s))), togli = (): void => metti('Togli il contorno', (k) => ({ ...k, visibile: false }));
+  // Un tocco su quello acceso lo toglie, come per gli effetti
+  return <div className="contorni-pronti"><button type="button" aria-pressed={nudo} title="Nessun contorno" onClick={togli}><span className="nessuno"><Ban size={26} strokeWidth={1.4} /></span><span>Nessuno</span></button>{CONTORNI_PRONTI.map((c) => { const k = conPronto({ ...s.contorno, soloEsterno: false }, c.x), on = !nudo && Object.entries({ tratti: null, ...c.x }).every(([a, b]) => (a === 'distanza' && c.x.stile?.startsWith('cerchi')) /* quanto sono larghi i giri lo decide il gesto */ || JSON.stringify(s.contorno[a as keyof typeof s.contorno] ?? null) === JSON.stringify(b)); return <button key={c.chiave} type="button" aria-pressed={on} title={c.nome} onClick={() => (on ? togli() : metti(`Contorno ${c.nome.toLowerCase()}`, (q) => conPronto(q, c.x)))}><Anteprima chiave={`contorno|${c.chiave}`} pagina={() => paginaContorno(t, k)} lato={92} alt="" /><span>{c.nome}</span></button>; })}</div>;
 }
 
 export function PannelloSoggetto({ id }: { id: Id }): ReactElement | null {
@@ -51,8 +52,10 @@ export function PannelloSoggetto({ id }: { id: Id }): ReactElement | null {
         <><Scelte etichetta="Che cos’è" valore={s.categoria} capo voci={(Object.keys(NOMI_CATEGORIE) as CategoriaSoggetto[]).map((v) => ({ v, nome: NOMI_CATEGORIE[v] }))} cambia={(categoria) => ed.cambia<ElSoggetto>('Categoria', (q) => ({ ...q, categoria }), null, [id])} />
           <Sezione titolo="Azioni">
             {a ? <ElencoAzioni azioni={a.azioni} lingua={a.lingua} tipo={s.categoria} cambia={(azioni, g) => su({ azioni }, 'Azioni', g)} /> : <button type="button" className="p" onClick={() => interazioneVeloce(ed, id)}><Plus size={16} />Aggiungi le azioni</button>}
+            {a && a.azioni.length > 0 && <TastiAzioni e={a} su={(x, g, nome) => ed.cambia<ElPrompt>(nome ?? 'Tasti', (q) => ({ ...q, ...x }), g ?? null, [a.id])} />}
             {a && avanzate && <><div className="due"><Campo nome="Disposizione"><Tendina valore={a.disposizione} voci={{ croce: 'A croce', lista: 'In elenco', riga: 'In riga', arco: 'Intorno al mouse' }} cambia={(disposizione) => ed.cambia<ElPrompt>('Disposizione', (q) => ({ ...q, disposizione }), null, [a.id])} /></Campo><Campo nome="Lingua"><Tendina valore={a.lingua} voci={NOMI_LINGUE} cambia={(l) => { ed.cambia<ElPrompt>('Lingua', (q) => traduci(q, l), null, [a.id]); }} /></Campo></div><button type="button" className="p piccolo" onClick={() => ed.scegli([a.id])}>Tutte le proprietà delle azioni</button></>}
           </Sezione>
+          {((e?.visibile) || (a?.visibile && a.azioni.length > 0)) && <div className="campo"><span className="nome">Freccia</span><Scelte etichetta="Da dove parte la freccia" valore={frecciaDi(p, s)} cambia={(da) => ed.modifica('Freccia', (q) => conFreccia(q, id, da, ed.opzioniInterazione(s)))} voci={[...(e?.visibile ? [{ v: 'nome' as const, nome: 'Dal nome' }] : []), ...(a?.visibile && a.azioni.length ? [{ v: 'tasti' as const, nome: 'Dai tasti' }] : []), { v: 'nessuna' as const, nome: 'Nessuna' }]} /></div>}
           {avanzate && <Sezione titolo="Descrizione e stato"><Campo nome="Descrizione"><Area value={s.descrizione} placeholder="Si legge sotto il nome e nell’esplorazione" onChange={(x) => su({ descrizione: x.target.value }, 'Descrizione', 'descrizione')} /></Campo><Campo nome="Stato"><Testo value={s.stato} placeholder="Nuovo, visto, importante…" onChange={(x) => su({ stato: x.target.value }, 'Stato', 'stato')} /></Campo>{!e && <button type="button" className="p" onClick={() => su({ nome: s.nome }, 'Aggiungi il nome')}><Plus size={16} />Mostra il nome</button>}{e && <button type="button" className="p piccolo" onClick={() => ed.scegli([e.id])}>Tutte le proprietà del nome</button>}</Sezione>}
         </>
       )}

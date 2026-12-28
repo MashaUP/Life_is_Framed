@@ -2,7 +2,7 @@
 
 > Scritto da `node scripts/catalogo.mjs` leggendo il codice. Non si modifica a mano.
 
-La Libreria ha **447 pezzi**, 16 contorni, 14 atmosfere, 6 temi, 43 modelli e 31 font. Tutto è disegnato dal codice dell'app: nessuna immagine viene da un gioco.
+La Libreria ha **448 pezzi**, 16 contorni, 14 atmosfere, 6 temi, 43 modelli e 31 font. Tutto è disegnato dal codice dell'app: nessuna immagine viene da un gioco.
 
 Ogni pezzo diventa un elemento normale della scena: si sposta, si ruota, si ridimensiona, si cambia di colore e di testo. Si definisce in `src/modelli/componenti.ts` con una riga: chiave, nome, gruppo e una funzione che crea gli elementi a partire dal tema.
 
@@ -15,7 +15,7 @@ Ogni pezzo diventa un elemento normale della scena: si sposta, si ruota, si ridi
 | Nomi ed etichette | 9 | Nome con freccia, Oggetto, Nome e descrizione, Nome con stato, Linea tratteggiata, Su nastro di carta, In prospettiva, Annotazione, Segnaposto |
 | Testi | 6 | Testo, Scritto a mano, Titolo sottile, Pennarello, Macchina da scrivere, Pensiero |
 | Dialoghi | 8 | Sottotitolo, Chi parla, e cosa dice, Riquadro di dialogo, Con ritratto, Conversazione a due, Più battute, una alla volta, Cinematografico, Messaggi sul telefono |
-| Scelte | 4 | Due strade, Tre risposte, Quattro opzioni a croce, Con icone e conseguenze |
+| Scelte | 5 | Due strade, Tre risposte, Quattro opzioni a croce, Con icone e conseguenze, Scelte fatte, con spunta e x |
 | Interfaccia di gioco | 14 | Obiettivo, Avviso di conseguenza, Spirale del tempo, Salvataggio, Nuovo messaggio, Indicatore, Data e ora, Oggetti raccolti, Data della macchina, Conseguenza con la farfalla, Tieni premuto per riavvolgere, Precedente, successiva, indietro, Due strade e il mouse, Mirino della fotocamera |
 | Titoli e luoghi | 4 | Capitolo essenziale, Capitolo da cinema, Nome del luogo, Apertura da diario |
 | Carta e nastro | 12 | Foglio strappato, Pagina a righe, Pagina a quadretti, Foglietto adesivo, Cartoncino, Cartellino, Striscia di nastro, Nastro azzurro, Nastro rosa, Nastro da pacchi, Elenco con caselle, Biglietto con nastro |
@@ -46,7 +46,7 @@ Guarda, Esamina, Parla, Scatta una foto, Usa, Apri, Chiudi, Leggi, Raccogli, Asc
 
 ## Contorni
 
-Seguono la sagoma vera della selezione: Bianco sottile, Bianco spesso, Con bagliore, Alone morbido, Linee dentro, Scarabocchiato, Gesso pieno, Cerchio, A ciuffi, Con i dettagli, Tratteggiato, Schizzato, Gesso, Animato, Cerchi, Memoria blu. Di ognuno si cambiano colore, spessore, distanza dalla sagoma, opacità, bagliore, sfocatura, tremolio, levigatura, velo interno, animazione e velocità.
+Seguono la sagoma vera della selezione: Bianco sottile, Bianco spesso, Con bagliore, Alone morbido, Linee dentro, Scarabocchiato, Gesso pieno, Cerchi, Cerchio, A ciuffi, Con i dettagli, Tratteggiato, Schizzato, Gesso, Animato, Memoria blu. Di ognuno si cambiano colore, spessore, distanza dalla sagoma, opacità, bagliore, sfocatura, tremolio, levigatura, velo interno, animazione e velocità.
 
 ## Atmosfere
 
@@ -182,6 +182,6 @@ Si cambiano in Impostazioni › Scorciatoie. Su Mac, Cmd al posto di Ctrl.
 | Gruppo | Comandi |
 | --- | --- |
 | Modifica | Annulla `Ctrl+Z`, Ripeti `Ctrl+Shift+Z`, Copia `Ctrl+C`, Taglia `Ctrl+X`, Duplica `Ctrl+D`, Copia lo stile `Ctrl+Alt+C`, Incolla lo stile `Ctrl+Alt+V`, Seleziona tutto `Ctrl+A`, Elimina `Delete`, Salva subito `Ctrl+S`, Esporta `Ctrl+E` |
-| Strumenti | Seleziona e sposta `V`, Sposta la vista `H`, Selezione guidata `S`, Pennello `B`, Gomma `E`, Lazo `L`, Lazo magnetico `M`, Poligono `P`, Punti del bordo `N`, Bacchetta `W`, Ritaglia la foto `C`, Disegna `D`, Pennello più piccolo `[`, Pennello più grande `]` |
+| Strumenti | Seleziona e sposta `V`, Sposta la vista `H`, Selezione guidata `S`, Pennello `B`, Gomma `E`, Lazo `L`, Lazo magnetico `M`, Poligono `P`, Punti del bordo `N`, Bacchetta `W`, Cerchia una cosa `Q`, Ritaglia la foto `C`, Disegna `D`, Pennello più piccolo `[`, Pennello più grande `]` |
 | Vista | Adatta alla finestra `Ctrl+0`, Dimensioni reali `Ctrl+1`, Ingrandisci `Ctrl++`, Riduci `Ctrl+-`, Mostra o nascondi le guide `Ctrl+'`, Righelli `Ctrl+R`, Vedi la foto originale `O`, Anteprima a tutto schermo `F`, Vai alla zona successiva `F6`, Vai alla zona precedente `Shift+F6`, Elenco delle scorciatoie `?` |
 | Elementi | Porta avanti `Ctrl+]`, Porta indietro `Ctrl+[`, Porta davanti a tutto `Ctrl+Shift+]`, Porta dietro a tutto `Ctrl+Shift+[`, Crea la scena da sola `Shift+A`, Raggruppa `Ctrl+G`, Separa il gruppo `Ctrl+Shift+G`, Blocca o sblocca `Ctrl+L`, Mostra o nascondi `Ctrl+Shift+H` |

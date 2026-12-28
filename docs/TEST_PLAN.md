@@ -13,13 +13,13 @@ BROWSER=firefox node --test tests/e2e/1-editor.test.ts   # altro browser: firefo
 
 Serve un Chromium: quello di sistema, Chrome, oppure `npx playwright-core install chromium`. Le prove nel browser usano il sito finito, servito sotto `/Life_is_Framed/` come su GitHub Pages, e passano dall'interfaccia: clic, trascinamenti, tasti, file scelti e scaricati. La rete verso l'esterno è bloccata.
 
-## Risultati della 1.4.0
+## Risultati della 1.5.0
 
-Ultima esecuzione completa: 28 dicembre 2026, Linux, Chromium senza finestra. **763 prove superate su 763.** I giri completi sono stati due. Nel primo ne erano fallite quattro, che aspettavano il comportamento di prima (il numero degli effetti, il comando delle animazioni, i nomi delle piattaforme, un selettore). Nel secondo una, un testo spezzato nella vista libreria: corretto quello, sono state rifatte quella prova e tutto `23-collezione`.
+Ultima esecuzione completa: 28 dicembre 2026, Linux, Chromium senza finestra. **826 prove superate su 826.** I giri completi nel browser sono stati due, e in tutti e due è fallita una prova sola, sempre quella dei «Cerchi» in `22-disegni-vivi`. Nel primo perché cercando un adesivo restavano in vista le sezioni sopra i risultati: corretta l'app. Nel secondo perché ingrandiva quattro volte un adesivo che adesso nasce già grande, e i giri uscivano dal foglio: corretta la prova, e rifatto tutto il gruppo.
 
 | Gruppo | Superate | Che cosa copre |
 | --- | ---: | --- |
-| Unità | 473 / 473 | Riconoscimento, maschere, contorni, cornici, foto dipinta, volti, sfondo dei PNG, disegni che si tracciano, copertine abbinate dal nome, disposizione, operazioni sulle pagine, riquadri delle tavole, modelli, traduzioni, ZIP, PDF, GIF, stampa, controllo dei file, pacchetti, collezione e tabelle, statistiche, linea del tempo, legami, assistente, automazioni, contenitori dei video, suoni dell'app, nomi imparati, personaggi, dati da Wikidata, foto HEIC, server facoltativo, annuncio su Discord, versioni, report |
+| Unità | 529 / 529 | Riconoscimento, maschere, contorni, scelte con spunta e x, cambio di modalità dei gruppi, nome e azioni fuori dai giri, freccia dei tasti, cornici, foto dipinta, volti, sfondo dei PNG, disegni che si tracciano, copertine abbinate dal nome, disposizione, operazioni sulle pagine, riquadri delle tavole, modelli, traduzioni, ZIP, PDF, GIF, stampa, controllo dei file, pacchetti, collezione e tabelle, statistiche, linea del tempo, legami, assistente, automazioni, contenitori dei video, suoni dell'app, nomi imparati, personaggi, dati da Wikidata, foto HEIC, server facoltativo, annuncio su Discord, versioni, report |
 | `1-editor` | 14 / 14 | Importazione, tutti gli strumenti di selezione, annulla e ripeti, nome e azioni, contorno, modalità, trascinamento, salvataggio, PNG e JPEG a piena misura, poca memoria |
 | `2-studio` | 26 / 26 | Dialoghi, scelte, schermata completa, più soggetti, esplorazione fino a premere le azioni, storie, PDF, ZIP, storyboard, video, vignette, ordine e misure dei riquadri, esportazione interrotta, condivisione, confronto tra foto e scena, tutti gli effetti, animazioni, copia dello stile, disegno, ritaglio, pezzi propri, versioni |
 | `3-diario-collezione` | 16 / 16 | Pagine, linea del tempo, luoghi, sfide, moduli lasciati a metà, ricordi portati su un muro, copie, partite, recensioni, filtri, statistiche, file di scambio |
@@ -43,6 +43,7 @@ Ultima esecuzione completa: 28 dicembre 2026, Linux, Chromium senza finestra. **
 | `21-foto-dipinta` | 3 / 3 | Il filtro dal cassetto, le sue regolazioni, la stessa pittura nel file a piena misura |
 | `22-disegni-vivi` | 9 / 9 | Ogni cornice cambia davvero la pagina, istantanea accanto, tasti spenti, linee dentro la sagoma, PNG propri con e senza sfondo, disegni vivi, luce che cambia, anteprima e video di una scena sola |
 | `23-collezione` | 13 / 13 | Le quattro viste, i gruppi, le viste di prima ritrovate, il catalogo in ordine, cinque larghezze di schermo; copertine scelte, trascinate, incollate, abbinate dal nome, annullate; un indirizzo web al posto dell'immagine |
+| `24-togliere-e-cerchiare` | 7 / 7 | Ogni effetto messo e tolto con lo stesso tocco, uno per uno; cestini e «Togli tutti»; cornici, atmosfere e contorni ripremuti; cerchiare una cosa col mouse, con Q e col dito; la freccia dai tasti, spostata e tolta; «Fine del capitolo» in ogni modalità, spunta e x toccate sulla scena e riaperte; le tre scelte una alla volta nel filmato; tasto e icona insieme |
 
 Ogni gruppo nel browser finisce controllando che la console non abbia errori.
 
@@ -52,24 +53,29 @@ Misurate su due processori e senza scheda grafica: un computer normale fa meglio
 
 | Che cosa | Tempo |
 | --- | ---: |
-| Importare una foto da 24 megapixel | 2,5 s |
+| Importare una foto da 24 megapixel | 2,4-2,8 s |
 | Ricerca guidata del soggetto | 2,0 s |
 | Esportarla a 6000 × 4000 | 0,6 s |
 | Dipingere una foto, piccola o da 24 megapixel | 2,3-2,9 s |
 | Esportarla dipinta a 6000 × 4000 | 3,5 s |
-| Ridisegnare una scena con 82 elementi | 4 ms |
+| Ridisegnare una scena con 82 elementi | 5 ms |
 | Salvare la stessa scena | 0,4 s |
-| Memoria prima e dopo 300 spostamenti annullati | 11 → 11 MB |
-| Aprire una collezione di 1010 giochi, cercare | 0,8 s, 0,3 s |
+| Memoria prima e dopo 300 spostamenti annullati | 13 → 15 MB |
+| Aprire una collezione di 1010 giochi, cercare | 1,4 s, 0,1 s |
 | Elenco di 301 progetti | 0,4 s |
 
 ### Controlli fatti a parte
 
-Sulla 1.4.0:
+Sulla 1.5.0:
 
-- Ogni difetto corretto riprodotto sulla 1.3.0 pubblicata: `20-come-si-vede` fallisce dieci volte su dieci, e «ogni cornice» di `22-disegni-vivi` fallisce alla prima («Istantanea» cambiava lo 0,98% della pagina).
-- Prove a caso (`tests/a-caso.ts`): 1210 azioni in sei giri sulla versione consegnata, tra editor e resto dell'app, computer e telefono. Nessun errore, nessun progetto rovinato, niente che esca dallo schermo.
+- I difetti riprodotti sulla 1.4.0 pubblicata: di `24-togliere-e-cerchiare` ne falliscono sei su sette (la settima, le scelte una alla volta nel filmato, andava già). Tra le prove di unità falliscono la spunta sul testo in «Diario», l'icona che spariva e la X rimessa da un backup.
+- La prova fallita su GitHub («una scena dal modello all'immagine, con la sola tastiera») riprodotta rallentando apposta la pagina: con l'attesa di prima non arriva mai, con quella nuova bastano 17 tasti.
+- Prove a caso (`tests/a-caso.ts`): 1162 azioni in sei giri, tra editor e resto dell'app, computer e telefono. Nessun errore, nessun progetto rovinato, niente che esca dallo schermo.
 - Le 58 schermate di [SCHERMATE.md](SCHERMATE.md) rifatte.
+- «Fine del capitolo» guardata in gioco, in diario e in ibrido, con una foto coricata, una in piedi e senza foto.
+
+Sulla 1.4.0, e non ripetuti:
+
 - Un video esportato con i disegni vivi, guardato fotogramma per fotogramma: contorno, linee, nome, tasti uno alla volta, farfalla, luce che passa alla notte.
 - «Foto dipinta» provata su sedici foto: persone, animali, oggetti, stanze, paesaggi.
 - Le 31 frasi che l'assistente suggerisce fanno la stessa cosa in tutte e cinque le lingue. Chiesti per nome, in ogni lingua, si trovano i 196 disegni e le 219 cose riconoscibili, con undici eccezioni elencate nella prova.
@@ -95,7 +101,7 @@ Sulle versioni prima, e non ripetuti:
 | **L'APK** su un telefono | GitHub lo costruisce (primo giro riuscito il 27 dicembre 2026), ma non è ancora stato installato |
 | **Un telefono vero**, anche nel browser | Provati il tocco e le misure, non la velocità, la fotocamera, la memoria poca davvero |
 | **Firefox, Edge, Safari, Brave** | Non disponibili lì. C'è il lavoro «Altri browser» su GitHub |
-| **Due lavori di GitHub**: Release (con l'annuncio su Discord) e Altri browser | Controlli, sito e APK sono andati a buon fine il 27 dicembre 2026; questi due non sono ancora partiti |
+| **Tre lavori di GitHub** | Release (con l'annuncio su Discord) e Altri browser non sono ancora partiti. Il giro di prove su GitHub è da rivedere: il 28 dicembre 2026 era fallita la prova con la sola tastiera, corretta in questa versione |
 | **Motori di testo veri** | Chrome, Ollama e il server sono provati con risposte finte |
 | **Un microfono vero** | Provato quello finto di Chromium |
 | **Video MP4 con audio AAC** | Il Chromium delle prove non comprime in AAC: lì l'MP4 esce con audio Opus. Chrome ed Edge di solito lo sanno fare |

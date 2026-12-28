@@ -1,7 +1,7 @@
 // I cassetti dell'editor: uno per ogni tipo di cosa che si può aggiungere o cambiare.
 import { segnala } from '../assistente/eventi.ts';
 import { useState, type ReactElement } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Aperture, BookHeart, Gamepad2, Image as Foto1, ImagePlus, Lasso, LayoutPanelTop, MessageCircle, PanelTop, PencilLine, Plus, Shapes, Sparkles, Sticker, StickyNote, Type } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Aperture, BookHeart, Gamepad2, Image as Foto1, ImagePlus, Lasso, LayoutPanelTop, MessageCircle, PanelTop, PencilLine, Plus, Shapes, Sparkles, Sticker, StickyNote, Trash2, Type } from 'lucide-react';
 import { sullaPagina } from '../../disegno/misure.ts';
 import { fotoLibera, istantanea, paginaDaFoto, riempiPosti, FORMATI, cambiaFormato, conFoto } from '../../modelli/pagine.ts';
 import { cambiaModo, applicaTema } from '../../modelli/modi.ts';
@@ -14,7 +14,8 @@ import { Area, Campo, Colori, Cursore, Foto, Levetta, ScegliFoto, Scelte, Tendin
 import { cambiaPreferenze, useLibreria, usePreferenze } from '../usa.ts';
 import { Anteprima, paginaTema } from './anteprime.tsx';
 import { PanAtmosfera } from './Atmosfera.tsx';
-import { PanComponenti, PanLibreria, PezziMiei, PezzoMio, postoLibero, usaVoce } from './Componenti.tsx';
+import { Cerchia } from './Cerchia.tsx';
+import { ComeNelGioco, PanComponenti, PanLibreria, PezziMiei, PezzoMio, postoLibero, usaVoce } from './Componenti.tsx';
 import { FrecciaEditor, Sezione } from './controlli.tsx';
 import { PanInterazioni } from './Interazioni.tsx';
 import { PanSelezione } from './Selezione.tsx';
@@ -71,6 +72,7 @@ function PanAdesivi(): ReactElement {
     }).then(() => undefined)}><ImagePlus size={16} />Aggiungi i tuoi PNG</ScegliFoto>
     <p className="minuto">Lo sfondo nero, bianco o a quadretti se ne va da solo. Restano su questo dispositivo, pronti per ogni scena.</p>
     {miei.length > 0 && <section className="gruppo-pezzi"><h3>I tuoi</h3><div className="pezzi">{miei.map((v) => <PezzoMio key={v.id} v={v} />)}</div></section>}
+    <Cerchia /><ComeNelGioco /><h3 className="titoletto">Tutti i disegni</h3>
   </>} />;
 }
 
@@ -83,7 +85,7 @@ function PanDisegna(): ReactElement {
   const ed = useEditore(), s = useStato((x) => x.strumento), e = ed.scelto; useStato((x) => x.scelti);
   return <PanComponenti gruppi={FRECCE} sopra={<>
     {s === 'disegna' ? <p className="tenue aiuto">Disegna sulla scena. {e?.tipo === 'disegno' ? <>I tratti si aggiungono a «{e.nome}». <button type="button" className="link" onClick={() => ed.scegli([])}>Inizia un disegno nuovo</button></> : 'Con la penna del tablet conta anche la pressione.'}</p> : <button type="button" className="p" onClick={() => ed.usa('disegna')}><PencilLine size={17} />Disegna a mano libera</button>}
-    <OpzioniMatita /><hr /><h3 className="titoletto">Frecce pronte</h3>{e?.tipo === 'freccia' && <Sezione titolo={`Modifica «${e.nome}»`}><FrecciaEditor s={e.stile} cambia={(x, g) => ed.cambia<typeof e>('Freccia', (q) => ({ ...q, stile: { ...q.stile, ...x } }), g)} /></Sezione>}
+    <OpzioniMatita /><Cerchia /><h3 className="titoletto">Frecce pronte</h3>{e?.tipo === 'freccia' && <Sezione titolo={`Modifica «${e.nome}»`}><FrecciaEditor s={e.stile} cambia={(x, g) => ed.cambia<typeof e>('Freccia', (q) => ({ ...q, stile: { ...q.stile, ...x } }), g)} /></Sezione>}
   </>} />;
 }
 
@@ -116,7 +118,7 @@ function Strumentini(): ReactElement | null {
 function PanEffetti(): ReactElement {
   const ed = useEditore(), l = usePagina().elementi.filter((e) => e.tipo === 'overlay').reverse(), anima = useStato((s) => s.anima);
   return <PanComponenti gruppi={EFFETTI} sopra={<>
-    {l.length > 0 && <div className="colonna">{l.map((e) => (e.tipo === 'overlay' ? <Cursore key={e.id} nome={e.nome} valore={e.intensita} min={0} max={100} cambia={(intensita) => ed.cambia<typeof e>(`Intensità di «${e.nome}»`, (q) => ({ ...q, intensita }), 'intensita', [e.id])} /> : null))}</div>}
+    {l.length > 0 && <section className="effetti-messi" aria-label="Effetti sulla scena"><header><h3>Sulla scena</h3>{l.length > 1 && <button type="button" className="p piccolo vuoto" onClick={() => ed.elimina(l.map((e) => e.id))}>Togli tutti</button>}</header>{l.map((e) => (e.tipo === 'overlay' ? <div key={e.id} className="messo"><Cursore nome={e.nome} valore={e.intensita} min={0} max={100} cambia={(intensita) => ed.cambia<typeof e>(`Intensità di «${e.nome}»`, (q) => ({ ...q, intensita }), 'intensita', [e.id])} /><button type="button" className="pi mini via" aria-label={`Togli «${e.nome}»`} title={`Togli «${e.nome}»`} onClick={() => ed.elimina([e.id])}><Trash2 size={17} /></button></div> : null))}</section>}
     <Levetta nome="Vedi le animazioni mentre lavori" spiega="Scie, pulviscolo, contorni e adesivi animati" attiva={anima} cambia={(v) => ed.imposta({ anima: v })} /></>} />;
 }
 

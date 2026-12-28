@@ -191,6 +191,7 @@ dialog.finestra::backdrop { background: rgba(5, 8, 20, 0.72); }
 
 .avvisi { position: fixed; z-index: 90; left: 50%; bottom: calc(24px + var(--sicuro-giu)); transform: translateX(-50%); display: grid; gap: 8px; justify-items: center; width: max-content; max-width: calc(100vw - 24px); pointer-events: none; }
 .guscio.con-barra .avvisi { bottom: calc(84px + var(--sicuro-giu)); }
+@media (max-width: 820px) { .guscio.senza-barra .avvisi { bottom: calc(76px + var(--sicuro-giu)); } } /* sopra i cassetti dell'editor, che altrimenti non si toccano */
 dialog > .avvisi { top: calc(14px + var(--sicuro-su)); bottom: auto; } /* in alto: in basso ci sono i pulsanti della finestra */
 .avviso { display: flex; align-items: center; gap: 12px; max-width: 520px; padding: 11px 14px 11px 18px; border-radius: 12px; background: var(--gesso); color: #1a2140; font-weight: 550; box-shadow: 0 10px 36px #0009; pointer-events: auto; animation: entra 0.18s ease-out; }
 .avviso.errore { background: #ffd9df; color: #571526; }

@@ -9,7 +9,10 @@ import { casuale } from '../nucleo/rumore.ts';
 import { pennellataPiena, strappo } from '../nucleo/tratto.ts';
 import type { ElFoto, ElSoggetto, Pagina, Rett, Sfondo, StileTesto } from '../nucleo/tipi.ts';
 import { senzaRegolazioni, stileTesto } from '../nucleo/valori.ts';
+import { siToccano, trasformato } from '../nucleo/geometria.ts';
 import { formaDi, nastro, ombraSotto, stendi } from './carta.ts';
+import { matriceDi } from './contorno.ts';
+import { sullaPagina } from './misure.ts';
 import { segno, traccia } from './pennello.ts';
 import { componi, scrivi } from './testo.ts';
 import { creaTela, Memoria, pesoTela, type Contesto, type Fornitore, type Immagine, type Pennello, type Tela } from './tela.ts';
@@ -271,8 +274,11 @@ export function disegnaFoto(c: Contesto, f: ElFoto): void {
 /** Spazio vuoto in attesa di una foto. */
 function segnaposto(c: Contesto, f: ElFoto): void {
   const { g } = c, x = f.w / 2, y = f.h / 2, l = Math.min(f.w, f.h);
-  g.fillStyle = '#222b47'; g.fillRect(-x, -y, f.w, f.h);
+  g.fillStyle = '#222b47'; g.fillRect(-x, -y, f.w, f.h); if (c.esatto) return; // in un file salvato il posto vuoto è solo un fondo: niente tratteggio né inviti
   g.strokeStyle = 'rgba(165,168,255,.55)'; g.lineWidth = 3; g.setLineDash([14, 12]); g.strokeRect(-x + 12, -y + 12, f.w - 24, f.h - 24); g.setLineDash([]);
   const s = stileTesto('coming-soon-400', Math.max(18, Math.min(38, l * 0.1)), '#c9cdf6', { rinforzo: 0.6 }), t = componi(f.segnaposto, s, f.w * 0.8);
-  if (t.h < f.h * 0.8) scrivi(c, t, s, -x, -t.h / 2, f.w, 'centro');
+  if (t.h >= f.h * 0.8) return;
+  // Se il centro è occupato, la scritta va in basso o in alto: non finisce in mezzo alle altre cose della scena
+  const m = matriceDi(f), presi = c.pagina.elementi.filter((e) => e.visibile && e.tipo !== 'foto' && e.tipo !== 'overlay' && e.tipo !== 'mirino' && e.tipo !== 'soggetto').map((e) => sullaPagina(e, c.pagina)), posti = [-t.h / 2, y - t.h - 40, 40 - y];
+  scrivi(c, t, s, -x, posti.find((q) => { const r = trasformato({ x: -t.w / 2, y: q, w: t.w, h: t.h }, m); return !presi.some((o) => siToccano(o, r, 6)); }) ?? posti[1]!, f.w, 'centro');
 }

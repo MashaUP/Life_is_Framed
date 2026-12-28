@@ -20,7 +20,9 @@ export const LESSICO = {
 
   // ── Che cosa ──
   contorno: g('contorn*|outline*|border around|contour*|kontur*|umriss*|umrand*|silhouett*|sagom*|siluet*'),
-  evidenzia: g('evidenzi*|destaca*|cerchia|cerchialo|cerchiala|cerchiami|highlight*|circle the|circle my|circle it|entoure*|surlign*|mets en evidence|hervorheb*|hebe|umkreis*|einkreis*|resalta*|rodea*'),
+  /** Chi dice «cerchia» vuole proprio i cerchi, non un contorno qualsiasi. */
+  cerchiare: g('cerchia|cerchialo|cerchiala|cerchiami|cerchiare|circle the|circle my|circle it|entoure*|umkreis*|einkreis*|kreis die|kreis den|kreis das|kreise die|kreise den|kreise das|rodea*'),
+  evidenzia: g('evidenzi*|destaca*|cerchia|cerchialo|cerchiala|cerchiami|highlight*|circle the|circle my|circle it|entoure*|surlign*|mets en evidence|hervorheb*|hebe|umkreis*|einkreis*|kreis die|kreis den|kreis das|kreise die|kreise den|kreise das|resalta*|rodea*'),
   soggetto: g('soggett*|subject*|sujet*|motiv*|objekt*|sujeto*'),
   sfondo: g('sfond*|background*|arriere plan|fond|hintergrund*|fondo'),
   scena: g('scena|scene|schermata|screenshot|screen|esplorativ*|esplorazione|explor*|ecran|szene*|bildschirm*|spielbildschirm*|spielszene*|spielansicht*|escena*|pantalla*|erkund*'),
@@ -64,7 +66,7 @@ export const LESSICO = {
 
   // ── Da creare ──
   storia: g('storia|storie|racconta*|raccontare|racconto|narra*|story|stories|tell|histoire*|raconte*|geschichte*|erzahl*|historia*|cuent*|contar|contarme|relato'),
-  fumetto: g('fumett*|vignett*|comic*|bande dessinee|bd|manga|comics|vineta*|tebeo*|historieta'),
+  fumetto: g('fumett*|vignetta|vignette|comic*|bande dessinee|bd|manga|comics|vineta*|tebeo*|historieta'),
   nuvoletta: g('nuvoletta|nuvolette|balloon*|speech bubble*|bubble|bubbles|bulle|bulles|phylactere*|sprechblase*|bocadillo*|globo de dialogo|globos de dialogo|globo de texto'),
   storyboard: g('storyboard*'),
   album: g('album*|fotoalbum*|albumes'),
@@ -129,7 +131,7 @@ export const LESSICO = {
   contrasto: g('contrast*|kontrast*'),
   vivi: g('satura|saturi|saturo|sature|saturer|saturat*|saturaz*|saturac*|saturad*|saturier*|colori vivi|vivac*|vivid*|vibrant*|couleurs vives|eclatant*|kraftige farben|lebendig*|sattig*|colores vivos|vivos'),
   grana: g('grana|granulos*|grain*|korn*|kornung|grano'),
-  vignetta: g('vignettatura|vignettier*|vignetta|vignett*|vineteado|vineta'),
+  vignetta: g('vignettatura|vignettature|vignettier*|vignetting|vignettage|vineteado'),
   polvere: g('polvere|dust|poussiere*|staub|polvo'),
   graffi: g('graffi*|scratch*|rayure*|kratzer|aranazo*'),
   nebbia: g('nebbi*|foschi*|fog|foggy|mist|haze|brouillard|brume*|nebel*|dunst|niebla|neblina|bruma'),

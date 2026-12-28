@@ -3,14 +3,16 @@
 import { guardaVicino, lasciaVicine, perEditor, perVicino, quandoPronta } from '../../dati/risorse.ts';
 import { matriceDi } from '../../disegno/contorno.ts';
 import { ingombro } from '../../disegno/elementi.ts';
-import { angoliPagina, insieme, sullaPagina, toccato } from '../../disegno/misure.ts';
+import { angoliPagina, casellaSotto, esitoSotto, insieme, sullaPagina, toccato } from '../../disegno/misure.ts';
 import { disegnaPagina } from '../../disegno/pagina.ts';
+import { eGiro } from '../../modelli/disegni.ts';
 import { cambia, conSeguito, muovi, siMuove, trova } from '../../modelli/operazioni.ts';
 import { soloOriginale } from '../../modelli/pagine.ts';
 import { angolo, limita, siToccano } from '../../nucleo/geometria.ts';
 import { applica, inversa, per, ruota, scala, sposta, type Matrice } from '../../nucleo/matrice.ts';
 import { arco } from '../../nucleo/tratto.ts';
-import type { ElFoto, Elemento, Guida, Id, Pagina, Punto, Rett } from '../../nucleo/tipi.ts';
+import type { ElFoto, Elemento, ElNota, ElScelta, Guida, Id, Pagina, Punto, Rett } from '../../nucleo/tipi.ts';
+import { puntata } from '../../nucleo/valori.ts';
 import { preferenze } from '../usa.ts';
 import { DI_MASCHERA, type Editore } from './stato.ts';
 import { Selettore } from './selettore.ts';
@@ -209,10 +211,10 @@ export class Tavolo {
     const e = scelti[0]!, m = matriceDi(e), r = ingombro(e, p), z = ed.stato.vista.zoom * e.scala;
     if (e.tipo === 'freccia') { const l = arco(e.da, e.a, e.stile.curva); metti('da', applica(m, e.da)); metti('a', applica(m, e.a)); metti('curva', applica(m, l[Math.floor(l.length / 2)]!)); return f; }
     if (e.tipo === 'fumetto' && e.forma !== 'didascalia') metti('coda', applica(m, e.coda));
-    if (e.tipo === 'etichetta' && e.frecciaVisibile) metti('punta', { x: e.x + e.punta.x, y: e.y + e.punta.y });
+    if (puntata(e) && (e.tipo === 'prompt' || e.frecciaVisibile)) metti('punta', { x: e.x + e.punta.x, y: e.y + e.punta.y });
     for (const k of ['nw', 'ne', 'se', 'sw'] as const) metti(k, applica(m, { x: r.x + r.w * ANGOLI[k]![0], y: r.y + r.h * ANGOLI[k]![1] }));
-    if (LARGHI.has(e.tipo) && r.w * z > 60 && !(e.tipo === 'testo' && !e.w && r.w * z < 90)) for (const k of ['e', 'w'] as const) metti(k, applica(m, { x: r.x + r.w * ANGOLI[k]![0], y: r.y + r.h * 0.5 }));
-    if (ALTI.has(e.tipo) && r.h * z > 60) for (const k of ['n', 's'] as const) metti(k, applica(m, { x: r.x + r.w * 0.5, y: r.y + r.h * ANGOLI[k]![1] }));
+    if ((LARGHI.has(e.tipo) || eGiro(e)) && r.w * z > 60 && !(e.tipo === 'testo' && !e.w && r.w * z < 90)) for (const k of ['e', 'w'] as const) metti(k, applica(m, { x: r.x + r.w * ANGOLI[k]![0], y: r.y + r.h * 0.5 }));
+    if ((ALTI.has(e.tipo) || eGiro(e)) && r.h * z > 60) for (const k of ['n', 's'] as const) metti(k, applica(m, { x: r.x + r.w * 0.5, y: r.y + r.h * ANGOLI[k]![1] }));
     const alto = applica(m, { x: r.x + r.w / 2, y: r.y }), a = (e.rot * Math.PI) / 180, s = this.aSchermo(alto); let rx = s.x + Math.sin(a) * 30, ry = s.y - Math.cos(a) * 30;
     if (ry < 14 || rx < 14 || rx > this.w - 14) { const b = this.aSchermo(applica(m, { x: r.x + r.w / 2, y: r.y + r.h })); rx = b.x - Math.sin(a) * 30; ry = b.y + Math.cos(a) * 30; } // se sopra non c'è posto, la rotazione passa sotto
     f.push({ presa: 'ruota', x: rx, y: ry });
@@ -275,7 +277,7 @@ export class Tavolo {
     const s = this.ed.stato, q = this.puntatore.s; let c = 'default';
     if (this.gesto?.cursore) c = this.gesto.cursore; else if (this.puntatore.dentro && s.strumento !== 'ritaglia' && !this.gesto && this.righelloSotto(q)) c = this.righelloSotto(q) === 'x' ? 'col-resize' : 'row-resize'; else if (this.spazio || s.strumento === 'mano') c = this.gesto ? 'grabbing' : 'grab'; else if (s.strumento === 'pennello' || s.strumento === 'gomma' || s.strumento === 'disegna' || (s.strumento === 'guidata' && s.maschera.guida !== 'riquadro')) c = 'none'; else if (DI_MASCHERA.has(s.strumento) || s.strumento === 'fuoco') c = this.selettore.cursore ?? 'crosshair'; else if (s.strumento === 'ritaglia') c = this.ritaglio.cursore(q); else {
       const m = this.presaA(q, false), e = this.ed.scelto;
-      if (m) { const gradi = e?.rot ?? 0, i = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'].indexOf(m.presa); c = i < 0 ? (m.presa === 'ruota' ? 'grab' : 'move') : ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][(((Math.round((i * 45 + gradi) / 45) % 4) + 4) % 4)]!; } else if (this.guidaA(q)) c = this.guidaA(q)!.asse === 'x' ? 'col-resize' : 'row-resize'; else { const x = this.sfiorato ? trova(this.ed.pagina, this.sfiorato) : undefined; if (x) c = x.tipo === 'soggetto' || x.bloccato ? 'pointer' : 'move'; }
+      if (m) { const gradi = e?.rot ?? 0, i = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'].indexOf(m.presa); c = i < 0 ? (m.presa === 'ruota' ? 'grab' : 'move') : ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][(((Math.round((i * 45 + gradi) / 45) % 4) + 4) % 4)]!; } else if (this.guidaA(q)) c = this.guidaA(q)!.asse === 'x' ? 'col-resize' : 'row-resize'; else { const x = this.sfiorato ? trova(this.ed.pagina, this.sfiorato) : undefined; if (x) c = x.tipo === 'soggetto' || x.bloccato || (e?.id === x.id && this.segnoSotto(this.puntatore.q) >= 0) ? 'pointer' : 'move'; }
     }
     this.palco.style.cursor = c;
   }
@@ -291,7 +293,7 @@ export class Tavolo {
     const q = this.aPagina(this.suPalco(e)), str = this.ed.stato.strumento;
     if (DI_MASCHERA.has(str)) { this.selettore.doppio(q); return; }
     if (str !== 'seleziona') return;
-    const x = this.sotto1(q, 5); if (!x) return;
+    const x = this.sotto1(q, 5); if (!x || (this.ed.stato.scelti.includes(x.id) && this.segnoSotto(q) >= 0)) return;
     if (x.gruppo && this.ed.stato.scelti.length > 1) { this.ed.tocca(x.id, false, true); return; }
     this.ed.tocca(x.id, false, true); this.quandoDoppio?.(x);
   };
@@ -321,7 +323,7 @@ export class Tavolo {
     this.ed.modifica(nome, (p) => ({ ...p, elementi: p.elementi.map((e) => {
       const b = base.get(e.id); if (!b || b.bloccato || b.tipo === 'soggetto' || b.tipo === 'overlay') return e;
       const q = applica(m, b), n = { ...b, x: q.x, y: q.y, scala: limita(b.scala * k, 0.04, 60), rot: angolo(b.rot + rot) } as Elemento; delete n.disposto;
-      if (n.tipo === 'etichetta' && b.tipo === 'etichetta') { const a = applica(m, { x: b.x + b.punta.x, y: b.y + b.punta.y }); n.punta = { x: a.x - q.x, y: a.y - q.y }; }
+      if (puntata(n) && puntata(b)) { const a = applica(m, { x: b.x + b.punta.x, y: b.y + b.punta.y }); n.punta = { x: a.x - q.x, y: a.y - q.y }; }
       return n;
     }) }), gruppo);
   }
@@ -341,7 +343,11 @@ export class Tavolo {
 
   private iniziaSelezione(q: Punto, s: Punto, e: PointerEvent): Gesto {
     const dita = e.pointerType === 'touch', { ed } = this, m = this.presaA(s, dita);
-    if (m) return this.afferra(m, q);
+    if (m) {
+      // Le maniglie, larghe come un dito, coprono le spunte e le caselle vicine al bordo: chi tocca senza trascinare vuole il segno che c'è sotto
+      const g = this.afferra(m, q), io = ed.stato.scelti[0]; if (!io || this.segnoSotto(q) < 0) return g; let mosso = false;
+      return { ...g, muovi: (a, ev) => { if (!mosso && Math.hypot(a.x - q.x, a.y - q.y) * ed.stato.vista.zoom < 6) return; mosso = true; g.muovi(a, ev); }, fine: (a, ev) => { if (mosso) g.fine?.(a, ev); else this.spunta(io, q); } };
+    }
     const gu = dita ? undefined : this.guidaA(s);
     if (gu) return this.trascinaGuida(gu, gu.asse);
     const giaScelto = (x: Elemento | undefined): boolean => !!x && ed.stato.scelti.includes(x.id), piu = e.shiftKey || e.ctrlKey || e.metaKey;
@@ -351,12 +357,21 @@ export class Tavolo {
     if (x && !x.bloccato && x.tipo !== 'soggetto') {
       const gia = giaScelto(x), id = x.id;
       if (!gia) ed.tocca(id, piu); else if (piu) { ed.tocca(id, true); return { muovi: () => {} }; }
-      return this.sposta(q, () => { if (gia && ed.stato.scelti.length > 1 && !piu) ed.tocca(id, false); });
+      return this.sposta(q, () => { if (gia && ed.stato.scelti.length > 1 && !piu) ed.tocca(id, false); else if (gia) this.spunta(id, q); });
     }
     // Su un soggetto, su un elemento bloccato o sul vuoto: trascinando si apre un riquadro di selezione, toccando si sceglie.
     const prima = piu ? ed.stato.scelti : [];
     return { muovi: () => { const a = this.puntatore.q, r = { x: Math.min(q.x, a.x), y: Math.min(q.y, a.y), w: Math.abs(a.x - q.x), h: Math.abs(a.y - q.y) }; if (r.w + r.h < 8 / ed.stato.vista.zoom) return; this.scelta = r; const p = ed.pagina, dentro = p.elementi.filter((y) => y.visibile && !y.bloccato && y.tipo !== 'soggetto' && y.tipo !== 'overlay' && siToccano(r, sullaPagina(y, p))).map((y) => y.id); ed.scegli([...new Set([...prima, ...dentro])]); },
       fine: () => { if (!this.scelta) { if (x) ed.tocca(x.id, piu); else if (!piu) ed.scegli([]); this.toccoLungo(q, x); } this.scelta = null; }, annulla: () => { this.scelta = null; ed.scegli(prima); } };
+  }
+  /** Dove sta, in ciò che è già scelto, un segno che si cambia con un tocco: la spunta o la x di una scelta, la casella di un biglietto. */
+  private segnoSotto(q: Punto): number { const e = this.ed.scelto, aria = (this.puntatore.tipo === 'touch' ? 14 : 5) / this.ed.stato.vista.zoom; return e?.bloccato ? -1 : e?.tipo === 'scelta' ? esitoSotto(e, q, aria) : e?.tipo === 'nota' && e.caselle ? casellaSotto(e, q, aria) : -1; }
+  private spuntato = 0;
+  /** Un tocco su un segno lo cambia sul posto. Un doppio clic vale come uno, se no tornerebbe com'era. */
+  private spunta(id: Id, q: Punto): void {
+    const { ed } = this, i = this.segnoSotto(q), e = ed.scelto, ora = performance.now(); if (i < 0 || !e || e.id !== id || ora - this.spuntato < 420) return; this.spuntato = ora;
+    if (e.tipo === 'scelta') ed.cambia<ElScelta>(e.opzioni[i]!.esito === 'si' ? 'Dalla spunta alla x' : 'Dalla x alla spunta', (s) => ({ ...s, opzioni: s.opzioni.map((o, j) => (j === i ? { ...o, esito: o.esito === 'si' ? 'no' : 'si' } : o)) }), null, [id]);
+    else ed.cambia<ElNota>('Spunta la casella', (n) => ({ ...n, testo: n.testo.split('\n').map((r, j) => (j === i ? r.replace(/^(\s*\[)( |x|X)(\])/, (_, a: string, b: string, c: string) => `${a}${b === ' ' ? 'x' : ' '}${c}`) : r)).join('\n') }), null, [id]);
   }
   /** Sul telefono due tocchi veloci valgono come un doppio clic. */
   private toccoLungo(q: Punto, x: Elemento | undefined): void { const t = performance.now(), u = this.ultimoTocco; this.ultimoTocco = { quando: t, x: q.x, y: q.y }; if (x && this.puntatore.tipo === 'touch' && t - u.quando < 320 && Math.hypot(q.x - u.x, q.y - u.y) < 40) this.quandoDoppio?.(x); }
@@ -395,7 +410,7 @@ export class Tavolo {
     const { ed } = this, p = ed.pagina, scelti = ed.sceltiEl.filter((e) => !e.bloccato && e.tipo !== 'soggetto' && e.tipo !== 'overlay'), e0 = scelti[0]!, g = gestoNuovo(m.presa), nome = e0.nome;
     const ids = conSeguito(p, scelti.map((e) => e.id)), base = new Map(ids.map((id) => [id, trova(p, id)!])), torna = (): void => { ed.modifica('Trasforma', (n) => cambia(n, ids, (x) => base.get(x.id)!), g); };
     const uno = <T extends Elemento>(n: string, f: (e: T) => T): void => { this.inGesto(); ed.modifica(n, (x) => cambia(x, [e0.id], () => f(e0 as T)), g); };
-    if (m.presa === 'punta' && e0.tipo === 'etichetta') return { cursore: 'move', annulla: torna, muovi: (q) => uno<typeof e0>(`Sposta la freccia di «${nome}»`, (e) => ({ ...e, punta: { x: q.x - e.x, y: q.y - e.y } })) };
+    if (m.presa === 'punta' && puntata(e0)) return { cursore: 'move', annulla: torna, muovi: (q) => uno<typeof e0>(`Sposta la freccia di «${nome}»`, (e) => ({ ...e, punta: { x: q.x - e.x, y: q.y - e.y } })) };
     if (m.presa === 'coda' && e0.tipo === 'fumetto') { const inv = inversa(matriceDi(e0)); return { cursore: 'move', annulla: torna, muovi: (q) => uno<typeof e0>('Sposta la coda del fumetto', (e) => ({ ...e, coda: applica(inv, q) })) }; }
     if (e0.tipo === 'freccia' && (m.presa === 'da' || m.presa === 'a' || m.presa === 'curva')) {
       const inv = inversa(matriceDi(e0)), k = m.presa;
@@ -474,7 +489,8 @@ function allargaLato(e: Elemento, oriz: boolean, d: number, segno: number, r: Re
     case 'testo': return { ...e, w: Math.max(40, (e.w || r.w) + d) };
     case 'dialogo': case 'scelta': case 'capitolo': case 'hud': return { ...e, w: Math.max(120, e.w + d) };
     case 'nota': case 'fumetto': case 'mirino': case 'confronto': return { ...e, w: Math.max(60, e.w + d) };
+    case 'adesivo': return eGiro(e) ? { ...e, w: Math.max(30, e.w + d) } : e;
     default: return e;
   }
-  return e.tipo === 'nota' || e.tipo === 'fumetto' || e.tipo === 'mirino' || e.tipo === 'confronto' ? { ...e, h: Math.max(40, e.h + d) } : e;
+  return e.tipo === 'nota' || e.tipo === 'fumetto' || e.tipo === 'mirino' || e.tipo === 'confronto' ? { ...e, h: Math.max(40, e.h + d) } : e.tipo === 'adesivo' && eGiro(e) ? { ...e, h: Math.max(30, e.h + d) } : e;
 }

@@ -6,8 +6,8 @@ import { t as tt } from './lingue.ts';
 import {
   SCHEMA_PROGETTO,
   type Azione, type Base, type CategoriaSoggetto, type Cornice, type DisposizionePrompt, type ElAdesivo, type ElCapitolo, type ElConfronto, type ElDialogo, type ElDisegno, type ElEtichetta,
-  type ElFoto, type ElFreccia, type ElFumetto, type ElGlifo, type ElHud, type ElMirino, type ElNota, type ElOverlay, type ElPrompt, type ElScelta, type ElSoggetto, type ElTesto,
-  type Id, type Lingua, type Modo, type Pagina, type Progetto, type Regolazioni, type Sfondo, type StileTesto, type Tema, type TipoCornice, type TipoProgetto,
+  type ElFoto, type ElFreccia, type ElFumetto, type ElGlifo, type ElHud, type ElMirino, type ElNota, type ElOverlay, type ElPrompt, type ElScelta, type ElSoggetto, type ElTesto, type Elemento,
+  type Id, type Lingua, type Modo, type Pagina, type Progetto, type Punto, type Regolazioni, type Sfondo, type StileFreccia, type StileTesto, type Tema, type TipoCornice, type TipoProgetto,
 } from './tipi.ts';
 
 /** Lato corto di ogni pagina, in unità di pagina: stili e spessori valgono allo stesso modo per ogni foto. */
@@ -67,6 +67,12 @@ export function creaAzioni(chiavi: readonly string[], lingua: Lingua, aCroce: bo
   return chiavi.map((k, i) => ({ id: nuovoId(), glifo: g[i] ?? { genere: 'lettera', valore: 'A' }, testo: testoAzione(k, lingua), verbo: k, icona: null }));
 }
 
+/** Una cosa che ne indica un'altra con la sua freccia: un nome, oppure dei tasti. */
+export type Puntata = ElEtichetta | (ElPrompt & { punta: Punto; freccia: StileFreccia });
+export const puntata = (e: Elemento): e is Puntata => e.tipo === 'etichetta' || (e.tipo === 'prompt' && !!e.punta && !!e.freccia);
+/** La freccia dei tasti è quella del tema, con la punta grossa e piena. */
+export const frecciaTasti = (t: Tema): StileFreccia => ({ ...t.freccia, punta: 'triangolo', grandezza: Math.max(24, t.freccia.grandezza) });
+
 export function creaPrompt(t: Tema, x: Su<ElPrompt> & { chiavi?: readonly string[]; categoria?: CategoriaSoggetto } = {}): ElPrompt {
   const { chiavi, categoria, ...su } = x;
   const disposizione: DisposizionePrompt = su.disposizione ?? 'croce', lingua = su.lingua ?? 'it';
@@ -99,6 +105,11 @@ export const creaScelta = (t: Tema, x: Su<ElScelta> = {}): ElScelta => ({
     { id: nuovoId(), testo: 'Dire la verità', nota: '', glifo: { genere: 'lettera', valore: 'X' }, icona: null },
     { id: nuovoId(), testo: 'Tenerlo segreto', nota: '', glifo: { genere: 'lettera', valore: 'B' }, icona: null },
   ], ...x,
+});
+/** Le scelte già fatte, una sotto l'altra, con una spunta o una x e che cosa ne è venuto. È un pezzo solo: righe e segni restano allineati da soli. */
+export const creaScelteFatte = (t: Tema, x: Su<ElScelta> = {}): ElScelta => creaScelta(t, {
+  nome: 'Scelte fatte', disposizione: 'lista', scelta: -1, domanda: '', fondo: 'nessuno', w: 1000, distanza: 1,
+  opzioni: ([['si', 'Hai detto a Leo la verità', 'Da allora vi sentite più spesso.'], ['no', 'Non hai risposto a quel messaggio', 'È ancora lì, segnato come letto.'], ['si', 'Hai aspettato il tramonto', 'Nessuno vi ha chiesto dove eravate.']] as const).map(([esito, testo, nota]) => ({ id: nuovoId(), testo, nota, glifo: null, icona: null, esito })), ...x,
 });
 
 export const creaGlifo = (t: Tema, x: Su<ElGlifo> = {}): ElGlifo => ({ ...base('Tasto', 0, 0), tipo: 'glifo', glifo: { genere: 'lettera', valore: 'A' }, stile: { ...t.glifo, dimensione: 84 }, ...x });

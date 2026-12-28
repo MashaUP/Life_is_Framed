@@ -8,7 +8,7 @@ import { lunghezza, ricampiona, riquadroDi } from '../nucleo/geometria.ts';
 import { applica, inversa, per, ruota, scala, sposta, type Matrice } from '../nucleo/matrice.ts';
 import { casuale, rumore1 } from '../nucleo/rumore.ts';
 import { tratteggia, trattiValidi } from '../nucleo/tratti.ts';
-import { cerchioMano, cerchiVeloci, pennellate, preparaAnello } from '../nucleo/tratto.ts';
+import { giriIntorno, pennellate, preparaAnello } from '../nucleo/tratto.ts';
 import type { Base, Contorno, ElFoto, ElSoggetto, Pagina, Punto, Rett, Tratti } from '../nucleo/tipi.ts';
 import { daFoto, disegnaRitaglio, sagoma } from './foto.ts';
 import { aGesso, aParte, soloBagliore, svela, traccia, tracciaMorbida } from './pennello.ts';
@@ -96,12 +96,7 @@ function tratta(c: Contesto, k: Contorno, s: ElSoggetto, m: Matrice, quanto = 1)
   const { g } = c, seme = semeOra(c, s.seme, k.animato && k.stile !== 'tratteggio' && k.stile !== 'alone', k.velocita), w = k.spessore;
   const chiave = `${s.maschera}|${m.map(giroCorto).join()}|${JSON.stringify([k.stile, w, k.distanza, k.tremolio, k.leviga, k.soloEsterno])}|${seme}`;
   const pronto = segni.prendi(chiave, () => {
-    if (k.stile === 'cerchi') {
-      const r = riquadroSoggetto(c.pagina, s) ?? { x: 0, y: 0, w: 1, h: 1 }, d = k.distanza;
-      const l = [{ punti: cerchiVeloci({ x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d }, seme, 4), chiusa: false }];
-      return { linee: l, pezzi: poligoni(l, k, seme) };
-    }
-    if (k.stile === 'cerchio') { const r = riquadroSoggetto(c.pagina, s) ?? { x: 0, y: 0, w: 1, h: 1 }, l = [{ punti: cerchioMano(r.x + r.w / 2, r.y + r.h / 2, (r.w / 2) * 1.2 + k.distanza, (r.h / 2) * 1.2 + k.distanza, seme, 1.05), chiusa: false }]; return { linee: l, pezzi: poligoni(l, k, seme) }; }
+    if (k.stile === 'cerchi' || k.stile === 'cerchio') { const l = [{ punti: giriIntorno(riquadroSoggetto(c.pagina, s) ?? { x: 0, y: 0, w: 1, h: 1 }, k.stile, k.distanza, seme), chiusa: false }]; return { linee: l, pezzi: poligoni(l, k, seme) }; }
     const l = contorniPagina(c, s, m).map((x) => ({ chiusa: x.chiusa, punti: k.stile === 'pelo' ? pelo(x.punti, x.chiusa, w, seme) : x.chiusa ? preparaAnello(x.punti, 3.2, 0) : x.punti }));
     return { linee: l, pezzi: k.stile === 'pulito' || k.stile === 'tratteggio' || k.stile === 'alone' ? [] : poligoni(l, k, seme) };
   });

@@ -3,6 +3,8 @@
 //
 // Linee: M L H V C Q Z come in SVG, più «E cx cy rx ry» per le ellissi. Il secondo elenco, se c'è, è ciò che si può riempire di colore.
 
+import type { ElAdesivo, Elemento } from '../nucleo/tipi.ts';
+
 export type CategoriaDisegno = 'simboli' | 'oggetti' | 'natura' | 'persone' | 'luoghi' | 'viaggio' | 'segni' | 'frecce';
 
 export interface Disegno {
@@ -46,7 +48,7 @@ export const DISEGNI: readonly Disegno[] = [
   d('stella', 'Stella', 'simboli', [STELLA], { pieni: [STELLA], tag: 'preferito' }),
   d('stella-linea', 'Stella di getto', 'simboli', ['M22 90 L50 8 L80 90 L8 38 L92 36 L22 90']),
   d('asterisco', 'Asterisco', 'simboli', ['M50 14 L50 86', 'M18 32 L82 68', 'M82 32 L18 68']),
-  d('spirale', 'Spirale', 'simboli', ['@spirale'], { tag: 'tempo riavvolgi vortice' }),
+  d('spirale', 'Spirale', 'simboli', ['@spirale'], { tag: 'tempo riavvolgi vortice cerchi' }),
   d('occhio', 'Occhio', 'simboli', ['M8 52 Q50 12 92 52 Q50 88 8 52', 'E50 51 16 16', 'E50 51 5 5', 'M26 28 L20 17', 'M50 20 L50 8', 'M74 28 L80 17'], { pieni: ['E50 51 5 5'], tag: 'guarda look' }),
   d('lente', 'Lente', 'simboli', ['E41 41 27 27', 'M61 61 L90 90', 'M26 39 Q29 26 41 25'], { tag: 'esamina cerca' }),
   d('fumetto', 'Fumetto', 'simboli', ['M20 22 Q50 8 80 21 Q95 40 82 58 Q64 72 47 68 L25 88 L31 65 Q8 56 11 38 Q13 28 20 22', 'E34 42 2 2', 'E49 42 2 2', 'E64 42 2 2'], { tag: 'parla speak' }),
@@ -254,3 +256,8 @@ export const DISEGNI: readonly Disegno[] = [
 
 const INDICE = new Map(DISEGNI.map((x) => [x.chiave, x]));
 export const disegno = (chiave: string | null): Disegno | undefined => (chiave ? INDICE.get(chiave) : undefined);
+const GIRI: ReadonlySet<string> = new Set(['cerchi', 'cerchio', 'ovale']);
+/** Un segno che si mette intorno a una cosa: si allarga dai lati, senza restare tondo per forza. */
+export const eGiro = (e: Elemento): e is ElAdesivo => e.tipo === 'adesivo' && !!e.disegno && GIRI.has(e.disegno);
+/** I disegni che si vedono nelle foto ispirate al gioco: stanno in cima agli adesivi, senza doverli cercare tra gli altri. */
+export const COME_NEL_GIOCO: readonly string[] = ['cerchi', 'cerchio', 'ovale', 'spirale', 'farfalla-tratti', 'mouse-cerchio', 'diario-chiuso', 'istantanea-foto', 'freccione-sinistra', 'freccione-destra', 'accendino', 'buco', 'occhio-triangolo', 'a-cerchiata', 'freccia-ricciolo'];

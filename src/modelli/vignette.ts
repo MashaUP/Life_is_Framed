@@ -2,6 +2,7 @@
 import { girata } from '../disegno/foto.ts';
 import { limita } from '../nucleo/geometria.ts';
 import type { Cornice, Elemento, ElFoto, Id, Pagina, Punto, Rett } from '../nucleo/tipi.ts';
+import { puntata } from '../nucleo/valori.ts';
 import { ritaglioPer } from './pagine.ts';
 
 /** Bordi di un riquadro: sinistra, sopra, destra, sotto. */
@@ -52,7 +53,7 @@ function rimappa(p: Pagina, l: readonly ElFoto[], nuovi: readonly Lati[]): Pagin
     const punta = (q: Punto, k = 1): Punto => ({ x: (X(e.x + q.x * k) - x) / k, y: (Y(e.y + q.y * k) - y) / k });
     // Una didascalia larga quanto il riquadro resta larga quanto lui
     const largo = 'w' in e && Math.abs(e.w * e.scala - (r[2] - r[0])) < 4 ? { w: (n[2] - n[0]) / e.scala } : {};
-    return { ...e, x, y, ...largo, ...(e.tipo === 'etichetta' ? { punta: punta(e.punta) } : e.tipo === 'fumetto' ? { coda: punta(e.coda, e.scala) } : e.tipo === 'freccia' ? { da: punta(e.da, e.scala), a: punta(e.a, e.scala) } : {}) } as Elemento;
+    return { ...e, x, y, ...largo, ...(puntata(e) ? { punta: punta(e.punta) } : e.tipo === 'fumetto' ? { coda: punta(e.coda, e.scala) } : e.tipo === 'freccia' ? { da: punta(e.da, e.scala), a: punta(e.a, e.scala) } : {}) } as Elemento;
   }) };
 }
 

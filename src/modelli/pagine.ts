@@ -5,7 +5,7 @@ import { daFoto, girata } from '../disegno/foto.ts';
 import { limita } from '../nucleo/geometria.ts';
 import { applica, inversa, per, type Matrice } from '../nucleo/matrice.ts';
 import type { ElFoto, Elemento, Id, Pagina, Progetto, Rett } from '../nucleo/tipi.ts';
-import { corniceBase, creaFoto, creaPagina, misuraPagina, regolazioniBase } from '../nucleo/valori.ts';
+import { corniceBase, creaFoto, creaPagina, misuraPagina, puntata, regolazioniBase } from '../nucleo/valori.ts';
 import { incorniciata, senzaCornice } from './cornici.ts';
 import { fotoPrincipale } from './operazioni.ts';
 
@@ -55,7 +55,7 @@ export function ricomponi(p: Pagina, prima: ElFoto, dopo: ElFoto, w: number, h: 
     if (e.tipo === 'confronto') return { ...e, x: w / 2, y: h / 2, w: (e.w / p.w) * w, h: (e.h / p.h) * h };
     // Ciò che appartiene alla foto la segue; il resto (dialoghi, titoli, obiettivi) tiene il suo posto sulla pagina.
     const legato = !!e.soggetto || !!e.dietro, q = legato ? applica(m, e) : { x: (e.x / p.w) * w, y: (e.y / p.h) * h }, n = { ...e, x: limita(q.x, aria, Math.max(aria, w - aria)), y: limita(q.y, aria, Math.max(aria, h - aria)) };
-    if (n.tipo === 'etichetta' && e.tipo === 'etichetta' && legato) { const a = applica(m, { x: e.x + e.punta.x, y: e.y + e.punta.y }); n.punta = { x: a.x - n.x, y: a.y - n.y }; }
+    if (puntata(n) && puntata(e) && legato) { const a = applica(m, { x: e.x + e.punta.x, y: e.y + e.punta.y }); n.punta = { x: a.x - n.x, y: a.y - n.y }; }
     if ('w' in n && (n.tipo === 'dialogo' || n.tipo === 'scelta' || n.tipo === 'capitolo' || n.tipo === 'testo')) n.w = Math.min(n.w, w * 0.94);
     return n;
   });

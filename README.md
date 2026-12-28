@@ -30,9 +30,9 @@ Tutte le schermate: [docs/SCHERMATE.md](docs/SCHERMATE.md).
 ## La prima scena, in un minuto
 
 1. Nella Home premi **Importa una foto**.
-2. Premi **Crea la scena da sola**, oppure trascina un riquadro intorno al soggetto: il bordo si trova da solo. Per correggere, tocca con «Sì, questo» o «No, questo», oppure usa pennello, gomma e lazo.
+2. Premi **Crea la scena da sola**, oppure trascina un riquadro intorno al soggetto: il bordo si trova da solo. Per correggere, tocca con «Sì, questo» o «No, questo», oppure usa pennello, gomma e lazo. Se vuoi solo dei giri di penna intorno a una cosa, usa **Cerchia una cosa** e trascina.
 3. Tocca **Persona**, **Animale**, **Oggetto** o **Luogo**: compaiono nome e azioni. Cambiali come vuoi.
-4. Aggiungi un dialogo, un adesivo, un'atmosfera. Tutto si sposta e si annulla.
+4. Aggiungi un dialogo, un adesivo, un'atmosfera. Un effetto si mette con un tocco e si toglie con un altro. Tutto si sposta e si annulla.
 5. **Esporta** in PNG o JPEG, alla risoluzione della foto o in centimetri per la stampa. Le storie anche in PDF, in un unico foglio, in video con l'audio o in GIF.
 
 Si salva da solo mentre lavori. Per vedere il resto: Home › **Impara facendo**, dieci lezioni da un minuto.

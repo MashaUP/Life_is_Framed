@@ -76,7 +76,7 @@ Life is Strange è un marchio di Square Enix. I titoli della serie compaiono nel
 
 Le copertine nella Collezione le aggiunge chi usa l'app, per sé: l'app non ne contiene, non ne scarica e non dice dove prenderle. Lo stesso per i PNG: chi ne ha di suoi li importa, e restano sul suo dispositivo.
 
-Gli effetti della 1.4.0 (contorni riempiti di linee, istantanea accanto, tasti spenti, luce di pellicola) sono ispirati a schermate del gioco e a lavori di appassionati ricevuti il 27 dicembre 2026. Sono servite solo per guardare: non sono nel repository, e niente è stato ricalcato.
+Gli effetti arrivati con la 1.4.0 (contorni riempiti di linee, istantanea accanto, tasti spenti, luce di pellicola) e i disegni di «Come nel gioco» sono ispirati a schermate del gioco e a lavori di appassionati ricevuti il 27 dicembre 2026. Sono servite solo per guardare: non sono nel repository, e niente è stato ricalcato.
 
 ## Se aggiungi qualcosa
 

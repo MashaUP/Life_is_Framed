@@ -3,18 +3,20 @@ import { useState, type ReactElement } from 'react';
 import { ArrowDown, ArrowUp, Crop, Eraser, FlipHorizontal2, ImagePlus, Plus, RotateCw, SlidersHorizontal, Trash2, UserPlus, UserRound } from 'lucide-react';
 import { comeParla, conNome, nuovoPersonaggio, salvaPersonaggio } from '../../dati/personaggi.ts';
 import { azione, AZIONI, NOMI_LINGUE, SUGGERITE, testoAzione } from '../../modelli/azioni.ts';
+import { conEsiti } from '../../modelli/comparse.ts';
 import { cambiaTipo, conCornice } from '../../modelli/cornici.ts';
 import { disegno } from '../../modelli/disegni.ts';
-import { traduci } from '../../modelli/operazioni.ts';
+import { conFreccia, traduci, trova } from '../../modelli/operazioni.ts';
 import { conFoto, giraRitaglio, modificaRitaglio, specchiaFoto } from '../../modelli/pagine.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import type { Azione, Battuta, ElAdesivo, ElCapitolo, ElConfronto, ElDialogo, ElDisegno, ElEtichetta, ElFoto, ElFreccia, ElFumetto, ElGlifo, ElHud, ElMirino, ElNota, ElOverlay, ElPrompt, ElScelta, ElTesto, Elemento, Glifo, Id, Lingua, Opzione } from '../../nucleo/tipi.ts';
-import { NOMI_EFFETTI } from '../../nucleo/valori.ts';
+import { frecciaTasti, NOMI_EFFETTI, puntata } from '../../nucleo/valori.ts';
 import { avvisa, segnalaErrore } from '../avvisi.tsx';
 import { pulisci } from '../tuoiPng.ts';
 import { vai } from '../percorso.ts';
 import { usePersonaggi } from '../personaggi.ts';
-import { conFamiglia, famigliaDi, type FamigliaTasti } from '../../disegno/elementi.ts';
+import { COLORI_ESITO, conFamiglia, famigliaDi, type FamigliaTasti } from '../../disegno/elementi.ts';
+import { Disegno } from '../disegno.tsx';
 import { Area, Campo, Colori, Cursore, Foto, Levetta, Menu, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
 import { Allinea, FrecciaEditor, GlifoEditor, Posizione, ScegliDisegno, ScegliGlifo, Sezione, StileTestoEditor } from './controlli.tsx';
 import { useEditore, usePagina, useScelti, useStato, type Editore } from './stato.ts';
@@ -132,6 +134,7 @@ function PPrompt({ e, su, ed }: P<ElPrompt>): ReactElement {
         <div className="due"><Campo nome="Fondo"><Tendina valore={e.fondo} voci={{ nessuno: 'Nessuno', striscia: 'Striscia', pennello: 'Pennellata', riquadro: 'Riquadro', nastro: 'Nastro', carta: 'Carta' }} cambia={(fondo) => su({ fondo })} /></Campo></div>
         {e.fondo !== 'nessuno' && <Colori nome="Colore del fondo" valore={e.coloreFondo} cambia={(coloreFondo) => su({ coloreFondo }, 'fondo')} />}
       </Sezione>
+      <Sezione titolo="Freccia"><Levetta nome="Mostra la freccia" attiva={puntata(e)} cambia={(v) => { const s = v && e.soggetto ? trova(ed.pagina, e.soggetto) : undefined; if (s?.tipo === 'soggetto') { ed.modifica('Freccia', (p) => conFreccia(p, s.id, 'tasti', ed.opzioniInterazione(s))); return; } ed.cambia<ElPrompt>('Freccia', (q) => { const { punta: _, ...senza } = q; return v ? { ...q, freccia: q.freccia ?? frecciaTasti(ed.tema), punta: { x: 0, y: 220 } } : senza; }); }} />{puntata(e) && <FrecciaEditor s={e.freccia} cambia={(x, g) => ed.cambia<ElPrompt>('Freccia', (q) => ({ ...q, freccia: { ...(q.freccia ?? frecciaTasti(ed.tema)), ...x } }), g)} />}</Sezione>
       <GlifoEditor s={e.glifo} cambia={(x, g) => ed.cambia<ElPrompt>('Aspetto dei tasti', (q) => ({ ...q, glifo: { ...q.glifo, ...x } }), g)} />
       <StileTestoEditor chiuso s={e.testo} cambia={(f, g) => ed.cambia<ElPrompt>('Carattere', (q) => ({ ...q, testo: f(q.testo) }), g)} />
     </>
@@ -211,7 +214,7 @@ function PDialogo({ e, su, ed }: P<ElDialogo>): ReactElement {
 }
 
 function PScelta({ e, su, ed }: P<ElScelta>): ReactElement {
-  const pagine = useStato((s) => s.progetto.pagine), qui = useStato((s) => s.indice), altre = pagine.map((p, i) => ({ p, i })).filter((x) => x.i !== qui);
+  const pagine = useStato((s) => s.progetto.pagine), qui = useStato((s) => s.indice), altre = pagine.map((p, i) => ({ p, i })).filter((x) => x.i !== qui), fatte = conEsiti(e);
   const una = (id: Id, x: Partial<Opzione>, g?: string): void => su({ opzioni: e.opzioni.map((o) => (o.id === id ? { ...o, ...x } : o)) }, g, 'Opzione');
   return (
     <>
@@ -219,14 +222,15 @@ function PScelta({ e, su, ed }: P<ElScelta>): ReactElement {
         <Campo nome="Domanda"><Area value={e.domanda} data-principale placeholder="Facoltativa" onChange={(x) => su({ domanda: x.target.value }, 'domanda')} /></Campo>
         {e.opzioni.map((o, i) => (
           <div key={o.id} className={`battuta${e.scelta === i ? ' attiva' : ''}`}>
-            <div className="riga">{o.glifo && <ScegliGlifo valore={o.glifo} cambia={(glifo) => una(o.id, { glifo })} etichetta={`Tasto dell’opzione ${i + 1}`} />}<Testo value={o.testo} aria-label={`Opzione ${i + 1}`} onChange={(x) => una(o.id, { testo: x.target.value }, `op-${o.id}`)} /><button type="button" className="pi mini" aria-label="Elimina l’opzione" disabled={e.opzioni.length < 3} onClick={() => su({ opzioni: e.opzioni.filter((x) => x.id !== o.id), scelta: e.scelta === i ? -1 : e.scelta > i ? e.scelta - 1 : e.scelta })}><Trash2 size={16} /></button></div>
+            <div className="riga">{o.glifo && <ScegliGlifo valore={o.glifo} cambia={(glifo) => una(o.id, { glifo })} etichetta={`Tasto dell’opzione ${i + 1}`} />}<Testo value={o.testo} aria-label={`Opzione ${i + 1}`} onChange={(x) => una(o.id, { testo: x.target.value }, `op-${o.id}`)} /><button type="button" className="pi mini" aria-label="Elimina l’opzione" disabled={e.opzioni.length < (fatte ? 2 : 3)} onClick={() => su({ opzioni: e.opzioni.filter((x) => x.id !== o.id), scelta: e.scelta === i ? -1 : e.scelta > i ? e.scelta - 1 : e.scelta })}><Trash2 size={16} /></button></div>
             <Testo value={o.nota} placeholder="Nota sotto l’opzione (facoltativa)" aria-label={`Nota dell’opzione ${i + 1}`} onChange={(x) => una(o.id, { nota: x.target.value }, `no-${o.id}`)} />
+            <div className="com-e-andata" role="group" aria-label={`Com’è andata con l’opzione ${i + 1}`}><span className="minuto">Com’è andata</span>{([['si', 'spunta', 'Con la spunta'], ['no', 'croce', 'Con la x']] as const).map(([v, d, nome]) => <button key={v} type="button" className="pi mini" aria-pressed={o.esito === v} aria-label={nome} title={nome} style={{ color: (v === 'si' ? e.coloreSi : e.coloreNo) || COLORI_ESITO[v] }} onClick={() => una(o.id, { esito: o.esito === v ? undefined : v })}><Disegno chiave={d} lato={20} spessore={8} /></button>)}{o.esito && <button type="button" className="p piccolo vuoto" onClick={() => una(o.id, { esito: undefined })}>Togli</button>}</div>
             <ScegliDisegno valore={o.icona} nessuno cambia={(icona) => una(o.id, { icona })} />
             {altre.length > 0 && <Campo nome="Porta a"><Tendina valore={o.vai ?? ''} voci={[{ v: '', nome: 'La prossima scena' }, ...altre.map(({ p, i: j }) => ({ v: p.id, nome: `${j + 1}. ${p.nome}` }))]} cambia={(v) => una(o.id, { vai: v || null })} /></Campo>}
           </div>
         ))}
         {altre.length > 0 && e.opzioni.some((o) => o.vai) && <p className="minuto">Guardando la storia a tutto schermo ci si ferma qui e si sceglie. Nel video si segue l’opzione evidenziata.</p>}
-        {e.opzioni.length < 6 && <button type="button" className="p" onClick={() => su({ opzioni: [...e.opzioni, { id: nuovoId(), testo: 'Nuova opzione', nota: '', glifo: { genere: 'lettera', valore: ['X', 'B', 'Y', 'A', 'L', 'R'].find((v) => !e.opzioni.some((o) => o.glifo?.valore === v)) ?? 'A' }, icona: null }], ...(e.opzioni.length >= 2 && e.disposizione === 'affiancate' ? { disposizione: 'lista' } : {}) }, undefined, 'Aggiungi un’opzione')}><Plus size={16} />Aggiungi un’opzione</button>}
+        {e.opzioni.length < (fatte ? 8 : 6) && <button type="button" className="p" onClick={() => su({ opzioni: [...e.opzioni, { id: nuovoId(), testo: 'Nuova opzione', nota: '', glifo: fatte && !e.opzioni.some((o) => o.glifo) ? null : { genere: 'lettera', valore: ['X', 'B', 'Y', 'A', 'L', 'R'].find((v) => !e.opzioni.some((o) => o.glifo?.valore === v)) ?? 'A' }, icona: null, ...(fatte ? { esito: 'si' as const } : {}) }], ...(e.opzioni.length >= 2 && e.disposizione === 'affiancate' ? { disposizione: 'lista' } : {}) }, undefined, 'Aggiungi un’opzione')}><Plus size={16} />Aggiungi un’opzione</button>}
         <Campo nome="Opzione evidenziata"><select className="testo" value={e.scelta} onChange={(x) => su({ scelta: Number(x.target.value) })}><option value={-1}>Nessuna</option>{e.opzioni.map((o, i) => <option key={o.id} value={i}>{o.testo || `Opzione ${i + 1}`}</option>)}</select></Campo>
       </Sezione>
       <Sezione titolo="Aspetto">
@@ -235,6 +239,7 @@ function PScelta({ e, su, ed }: P<ElScelta>): ReactElement {
         <Campo nome="Fondo"><Tendina valore={e.fondo} voci={{ nessuno: 'Nessuno', striscia: 'Striscia', riquadro: 'Riquadro', pennello: 'Pennellata' }} cambia={(fondo) => su({ fondo })} /></Campo>
         {e.fondo !== 'nessuno' && <><Colori nome="Colore del fondo" valore={e.coloreFondo} cambia={(coloreFondo) => su({ coloreFondo }, 'fondo')} /><Cursore nome="Opacità del fondo" valore={e.opacitaFondo * 100} min={0} max={100} unita="%" cambia={(v) => su({ opacitaFondo: v / 100 }, 'opf')} /></>}
         <Colori nome="Colore dell’opzione evidenziata" valore={e.coloreScelta} cambia={(coloreScelta) => su({ coloreScelta }, 'cscelta')} />
+        {e.opzioni.some((o) => o.esito === 'si') && <Colori nome="Colore della spunta" valore={e.coloreSi || COLORI_ESITO.si} cambia={(coloreSi) => su({ coloreSi }, 'csi')} />}{e.opzioni.some((o) => o.esito === 'no') && <Colori nome="Colore della x" valore={e.coloreNo || COLORI_ESITO.no} cambia={(coloreNo) => su({ coloreNo }, 'cno')} />}
         <Levetta nome="Tasti accanto alle opzioni" attiva={e.opzioni.some((o) => o.glifo)} cambia={(v) => su({ opzioni: e.opzioni.map((o, i) => ({ ...o, glifo: v ? o.glifo ?? { genere: 'lettera', valore: ['X', 'B', 'Y', 'A', 'L', 'R'][i % 6]! } : null })) })} />
       </Sezione>
       <GlifoEditor s={e.glifo} cambia={(x, g) => ed.cambia<ElScelta>('Aspetto dei tasti', (q) => ({ ...q, glifo: { ...q.glifo, ...x } }), g)} />

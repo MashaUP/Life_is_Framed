@@ -45,7 +45,8 @@ export async function scheda(v: Prova, o: { w?: number; h?: number; tocco?: bool
   await p.goto(v.base); await p.waitForSelector('#contenuto');
   return { c, p, errori };
 }
-export const vai = async (p: Page, dove: string): Promise<void> => { await p.evaluate((d) => { location.hash = d; }, dove); await p.waitForTimeout(250); };
+/** Apre un'area e aspetta che ci sia davvero: ogni area è un pezzo di programma a parte, e la prima volta si scarica. */
+export const vai = async (p: Page, dove: string): Promise<void> => { await p.evaluate((d) => { location.hash = d; }, dove); await p.waitForTimeout(250); await p.locator('#contenuto > .attesa').waitFor({ state: 'detached' }); };
 export async function scegliFile(p: Page, bottone: Locator, file: string | string[] | { name: string; mimeType: string; buffer: Buffer } | { name: string; mimeType: string; buffer: Buffer }[]): Promise<void> { const [fc] = await Promise.all([p.waitForEvent('filechooser'), bottone.click()]); await fc.setFiles(file as string[]); }
 /** Importa una foto dalla Home e aspetta l'editor. */
 export async function importa(p: Page, file: string | string[] | { name: string; mimeType: string; buffer: Buffer }): Promise<void> { await scegliFile(p, p.getByRole('button', { name: 'Importa una foto', exact: true }).first(), file as string); await p.waitForSelector('.tela-pagina', { timeout: 30_000 }); await p.waitForTimeout(500); }

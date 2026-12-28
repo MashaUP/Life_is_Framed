@@ -1,28 +1,28 @@
 # Stato delle funzioni
 
-Versione 1.4.0, 28 dicembre 2026. «Completa» vuol dire realizzata e provata nel browser (Chromium), dall'interfaccia. I risultati sono in [TEST_PLAN.md](TEST_PLAN.md).
+Versione 1.5.0, 28 dicembre 2026. «Completa» vuol dire realizzata e provata nel browser (Chromium), dall'interfaccia. I risultati sono in [TEST_PLAN.md](TEST_PLAN.md).
 
 ## Completo
 
 | Area | Funzioni |
 | --- | --- |
 | Foto | JPEG, PNG, WebP, HEIC, GIF, BMP, SVG e ciò che il browser sa aprire, fino a 200 megapixel. Trascinare, incollare, menu Condividi. Ritaglio, rotazione, raddrizzamento, prospettiva, specchio. Ingrandendo si vede l'originale, che non cambia mai |
-| Selezione a mano | Ricerca guidata con «Sì» e «No», pennello, gomma, lazo, lazo magnetico, poligono, punti sul bordo, bacchetta. Allargare, stringere, sfumare, levigare, invertire, aderire al bordo. Più soggetti con maschere indipendenti |
-| Contorni | Segue la sagoma. 16 stili pronti, anche a ciuffi e con uno o più cerchi intorno; linee, zig zag o gesso dentro, dettagli interni ripassati; colore, spessore, opacità, bagliore, sfocatura, distanza, tratteggio, tratto a mano, movimento |
-| Interazioni | Nome e azioni con un tocco, suggerimenti per categoria, tasti di Xbox, PlayStation, Nintendo, tastiera e mouse, cinque lingue, disposizione automatica, più soggetti, descrizione e stato |
+| Selezione a mano | Ricerca guidata con «Sì» e «No», pennello, gomma, lazo, lazo magnetico, poligono, punti sul bordo, bacchetta. Cerchiare una cosa trascinandole intorno. Allargare, stringere, sfumare, levigare, invertire, aderire al bordo. Più soggetti con maschere indipendenti |
+| Contorni | Segue la sagoma. 16 stili pronti e «Nessuno», anche a ciuffi e con uno o più cerchi intorno; linee, zig zag o gesso dentro, dettagli interni ripassati; colore, spessore, opacità, bagliore, sfocatura, distanza, tratteggio, tratto a mano, movimento |
+| Interazioni | Nome e azioni con un tocco, freccia dal nome o dai tasti, suggerimenti per categoria, tasti di Xbox, PlayStation, Nintendo, tastiera e mouse, cinque lingue, disposizione automatica, più soggetti, descrizione e stato |
 | Editor | Spostare, ridimensionare, ruotare, duplicare, copiare e incollare anche tra scene, raggruppare, bloccare, allineare, distribuire, guide, righelli, agganci, livelli, cronologia con anteprima, copia dello stile, scorciatoie modificabili |
-| Atmosfera | 14 preset, 17 regolazioni, 21 effetti, sfocatura selettiva, bande da cinema |
+| Atmosfera | 14 preset, 17 regolazioni, 21 effetti che si mettono e si tolgono con un tocco, sfocatura selettiva, bande da cinema |
 | Foto dipinta | La foto diventa un'illustrazione a piani di colore e pennellate: quanto, segno del pennello, dettagli, ombre, sfondo. Sul dispositivo, in un filo a parte; nel file esportato si rifà alla misura piena |
 | Cornici | 11, più carta vissuta, altre foto sotto, fondo con la stessa foto sfocata, istantanea accanto con il primo piano del soggetto |
 | Modalità | In gioco, diario, ibrido |
 | Assistente | Richieste a parole in cinque lingue, anche più cose insieme, su più soggetti, «accanto a» qualcosa, con errori di battitura e seguiti come «ancora». 58 strumenti, bozza con prima e dopo, tre livelli di autonomia, permessi, cronologia cancellabile, conti, Ctrl+K. Funziona senza motori |
 | Automazioni | Nove occasioni, nove condizioni, otto pronte, frequenza massima. Lavoro su più foto con gruppi, titoli proposti e «Annulla tutto» |
-| Studio | Esplorazione, dialoghi, scelte, schermata completa, storie a più scene, storyboard e fumetti con ordine, spazio, margine e bordo dei riquadri regolabili insieme, capitoli, fine del capitolo, confronto tra due foto o tra la foto e la scena finita, riavvolgimento, mirino, etichette in prospettiva, elementi dietro al soggetto, disegni animati |
+| Studio | Esplorazione, dialoghi, scelte con tasto e icona, scelte fatte con spunta e x, schermata completa, storie a più scene, storyboard e fumetti con ordine, spazio, margine e bordo dei riquadri regolabili insieme, capitoli, fine del capitolo, confronto tra due foto o tra la foto e la scena finita, riavvolgimento, mirino, etichette in prospettiva, elementi dietro al soggetto, disegni animati |
 | Montaggio | Scene e suoni su una linea del tempo, voce registrata, volume, entrata e uscita, camera anche «in mano», comparse una alla volta, disegni vivi e che si disegnano da soli, luce che cambia, scelte che portano a un'altra scena |
 | Suoni | Sei musiche, sette ambienti e nove effetti composti dall'app, in più versioni; i propri file; la propria voce |
 | Personaggi | Nome, volto, colore, descrizione. Si scelgono nei dialoghi, si vede dove compaiono, un cambiamento li aggiorna in tutti i progetti |
 | Diario | Cartoline, album, scrapbook, pagine personali, linea del tempo con filtri, luoghi con mappa e visite, muri con foto, ricordi di gioco, sfide, collegamenti tra le cose |
-| Libreria | 447 pezzi, preferiti, recenti, ricerca, raccolte, temi, font, modelli, PNG propri con lo sfondo tolto da solo, pezzi propri, foto, suoni, moodboard, pacchetti da scambiare, elenco delle esportazioni |
+| Libreria | 448 pezzi, preferiti, recenti, ricerca, raccolte, temi, font, modelli, PNG propri con lo sfondo tolto da solo, pezzi propri, foto, suoni, moodboard, pacchetti da scambiare, elenco delle esportazioni |
 | Collezione | Più serie, catalogo iniziale, copie, edizioni, piattaforme, partita, voti, recensioni, campi liberi, filtri, ordinamenti, gruppi, quattro viste (copertine, libreria, scaffale, catalogo), copertine proprie incollate, trascinate o abbinate dal nome del file, statistiche, file di scambio, tabelle CSV, dati di un gioco da Wikidata |
 | Esportazione | PNG anche trasparente, JPEG, formati per la stampa, PDF, ZIP, foglio unico, vignette, video MP4 o WebM con audio fatto fotogramma per fotogramma, GIF, fotogrammi, anteprima del filmato, avviso se nel file manca qualcosa, misure salvate |
 | Dati | Salvataggio automatico, «Annulla» anche dopo aver chiuso, versioni precedenti, ripresa dopo una chiusura improvvisa, backup completo o di una parte, controllo dell'archivio, progetti come file, avviso se un progetto è aperto in due schede |
