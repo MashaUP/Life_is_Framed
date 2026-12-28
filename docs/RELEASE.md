@@ -2,12 +2,10 @@
 
 ## La prima volta
 
-1. **Crea il repository** `Life_is_Framed`, pubblico, e carica il contenuto della cartella `Life_is_Framed_GitHub`. Sono circa 520 file: dal sito di GitHub se ne caricano 100 alla volta, con [GitHub Desktop](https://desktop.github.com) tutti insieme. Attenzione alla cartella `.github`, che su Mac è nascosta.
+1. **Crea il repository** `Life_is_Framed`, pubblico, e carica il contenuto della cartella `Life_is_Framed_GitHub`. Sono circa 560 file: dal sito di GitHub se ne caricano 100 alla volta, con [GitHub Desktop](https://desktop.github.com) tutti insieme. Attenzione alla cartella `.github`, che su Mac è nascosta.
 2. **Accendi il sito:** Settings › Pages › Source: «GitHub Actions». Poi Actions › CI › Run workflow. Il sito esce su `https://mashaup.github.io/Life_is_Framed/`.
-3. **Facoltativo, segreti** (Settings › Secrets and variables › Actions):
-   - `DISCORD_WEBHOOK_URL` per l'annuncio su Discord: [come si fa](#lannuncio-su-discord). Senza, la release esce lo stesso con un avviso.
-   - i quattro `ANDROID_…` per un APK che si possa aggiornare: [ANDROID.md](ANDROID.md#firma). Meglio crearli prima di distribuire il primo APK.
-4. **Prova l'APK** prima della release: Actions › App Android › Run workflow.
+3. **Facoltativo, Discord:** segreto `DISCORD_WEBHOOK_URL` per l'annuncio, [come si fa](#lannuncio-su-discord). Senza, la release esce lo stesso con un avviso.
+4. **App Android:** niente da preparare, la chiave è già nel repository ([perché](ANDROID.md#firma)). L'APK si costruisce a ogni push: prendilo da Actions › App Android e provalo prima della release.
 5. **Facoltativo, altri browser:** Actions › Altri browser › Run workflow esegue le prove di editor, diario e collezione su Firefox, Edge e WebKit.
 
 Il nome del repository conta: è scritto in `src/servizi/link.ts` (`REPO`), in `links.json` e nel README. Se lo cambi, cambialo lì.
@@ -20,10 +18,10 @@ Il nome del repository conta: è scritto in `src/servizi/link.ts` (`REPO`), in `
 4. Scrivi la sezione nel [CHANGELOG](../CHANGELOG.md).
 5. Controlla: `npm test`, `npm run build`, `npm run test:e2e`.
 6. Se sono cambiati pezzi o schermate: `node scripts/catalogo.mjs` e `node scripts/schermate.mjs`.
-7. Carica i file. La CI rifà le prove e aggiorna il sito.
+7. Carica i file. La CI rifà le prove e aggiorna il sito; il lavoro App Android costruisce l'APK, da provare prima di pubblicarlo.
 8. Pubblica una release con tag `v1.0.1`.
 
-`npm run check` si ferma se i numeri non coincidono, se manca la sezione nel CHANGELOG, se c'è un segreto nel repository, se un file di altri non ha la sua licenza scritta.
+`npm run check` si ferma se i numeri non coincidono, se manca la sezione nel CHANGELOG, se c'è un segreto nel repository, se la chiave dell'app Android è cambiata, se un file di altri non ha la sua licenza scritta.
 
 Una versione pubblicata non si cambia più: se serve una correzione, è una versione nuova.
 
@@ -33,7 +31,7 @@ Una versione pubblicata non si cambia più: se serve una correzione, è una vers
 
 1. controlla che il tag sia `v` più la versione di `version.json`;
 2. rifà controlli, lint, tipi e prove di unità;
-3. costruisce l'APK e controlla firma e numero di versione;
+3. costruisce l'APK e controlla nome, versione, firma e pagine;
 4. allega alla release APK e SHA-256;
 5. annuncia su Discord, se c'è il webhook. Parte anche se l'APK non è riuscito: il sito è già aggiornato, e nel messaggio finisce solo ciò che c'è davvero.
 
@@ -60,8 +58,8 @@ Nel messaggio ci sono titolo e testo della release, il link al sito, l'APK se c'
 | --- | --- | --- |
 | «Il tag è … ma version.json dice …» | Tag e versione diversi | Cancella release e tag, correggi, pubblica di nuovo |
 | «Il sito non è stato pubblicato» | Pages è spento | Passo 2 qui sopra |
-| Errore nella costruzione dell'APK | Il riepilogo del lavoro mostra le righe importanti di Gradle | Correggi, poi Actions › Release › Run workflow con lo stesso tag: sostituisce i file |
-| «Manca il segreto ANDROID_KEYSTORE_B64» | Non è un errore | L'APK esce in versione di prova |
+| Errore nella costruzione dell'APK | Il motivo è nella pagina del lavoro, sotto Annotations | Correggi, poi Actions › Release › Run workflow con lo stesso tag: sostituisce i file |
+| «Non è più la chiave di sempre» | `android/keystore/life-is-framed-pubblica.jks` è cambiato | Rimetti il file di prima: con un altro, chi ha già l'app non può aggiornarla |
 | «Nessun annuncio» | Manca il webhook | Aggiungilo e rilancia con «Manda solo l'annuncio» |
 | «Discord non riconosce più questo webhook» | Il webhook è stato eliminato | Creane un altro e aggiorna il segreto |
 
@@ -71,4 +69,4 @@ Ko-fi, Discord e gli altri indirizzi stanno in `links.json`. Modificalo su GitHu
 
 ## Lo zip per GitHub
 
-`npm run package` controlla tutto e crea `dist/Life_is_Framed_GitHub.zip`, senza `node_modules`, sito costruito, chiavi o file di lavoro.
+`npm run package` controlla tutto e crea `dist/Life_is_Framed_GitHub.zip`, senza `node_modules`, sito costruito o file di lavoro. L'unica chiave dentro è quella pubblica dell'app Android.

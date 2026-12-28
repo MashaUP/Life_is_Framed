@@ -15,11 +15,13 @@ Serve un Chromium: quello di sistema, Chrome, oppure `npx playwright-core instal
 
 ## Risultati della 1.5.0
 
-Ultima esecuzione completa: 28 dicembre 2026, Linux, Chromium senza finestra. **826 prove superate su 826.** I giri completi nel browser sono stati due, e in tutti e due è fallita una prova sola, sempre quella dei «Cerchi» in `22-disegni-vivi`. Nel primo perché cercando un adesivo restavano in vista le sezioni sopra i risultati: corretta l'app. Nel secondo perché ingrandiva quattro volte un adesivo che adesso nasce già grande, e i giri uscivano dal foglio: corretta la prova, e rifatto tutto il gruppo.
+Ultima esecuzione completa: 28 dicembre 2026, Linux, Chromium senza finestra. **841 prove superate su 841.** I giri completi nel browser sono stati due, e in tutti e due è fallita una prova sola, sempre quella dei «Cerchi» in `22-disegni-vivi`. Nel primo perché cercando un adesivo restavano in vista le sezioni sopra i risultati: corretta l'app. Nel secondo perché ingrandiva quattro volte un adesivo che adesso nasce già grande, e i giri uscivano dal foglio: corretta la prova, e rifatto tutto il gruppo.
+
+Firma e costruzione dell'app Android sono arrivate dopo, senza toccare il sito: i 174 file in `www/` sono identici, un byte alla volta, a quelli provati. Per questo le prove nel browser non sono state ripetute; controlli, lint, tipi e unità sì.
 
 | Gruppo | Superate | Che cosa copre |
 | --- | ---: | --- |
-| Unità | 529 / 529 | Riconoscimento, maschere, contorni, scelte con spunta e x, cambio di modalità dei gruppi, nome e azioni fuori dai giri, freccia dei tasti, cornici, foto dipinta, volti, sfondo dei PNG, disegni che si tracciano, copertine abbinate dal nome, disposizione, operazioni sulle pagine, riquadri delle tavole, modelli, traduzioni, ZIP, PDF, GIF, stampa, controllo dei file, pacchetti, collezione e tabelle, statistiche, linea del tempo, legami, assistente, automazioni, contenitori dei video, suoni dell'app, nomi imparati, personaggi, dati da Wikidata, foto HEIC, server facoltativo, annuncio su Discord, versioni, report |
+| Unità | 544 / 544 | Riconoscimento, maschere, contorni, scelte con spunta e x, cambio di modalità dei gruppi, nome e azioni fuori dai giri, freccia dei tasti, cornici, foto dipinta, volti, sfondo dei PNG, disegni che si tracciano, copertine abbinate dal nome, disposizione, operazioni sulle pagine, riquadri delle tavole, modelli, traduzioni, ZIP, PDF, GIF, stampa, controllo dei file, pacchetti, collezione e tabelle, statistiche, linea del tempo, legami, assistente, automazioni, contenitori dei video, suoni dell'app, nomi imparati, personaggi, dati da Wikidata, foto HEIC, server facoltativo, annuncio su Discord, versioni, report; chiave e firma dell'APK, controllo dell'APK finito, passi del lavoro che lo costruisce |
 | `1-editor` | 14 / 14 | Importazione, tutti gli strumenti di selezione, annulla e ripeti, nome e azioni, contorno, modalità, trascinamento, salvataggio, PNG e JPEG a piena misura, poca memoria |
 | `2-studio` | 26 / 26 | Dialoghi, scelte, schermata completa, più soggetti, esplorazione fino a premere le azioni, storie, PDF, ZIP, storyboard, video, vignette, ordine e misure dei riquadri, esportazione interrotta, condivisione, confronto tra foto e scena, tutti gli effetti, animazioni, copia dello stile, disegno, ritaglio, pezzi propri, versioni |
 | `3-diario-collezione` | 16 / 16 | Pagine, linea del tempo, luoghi, sfide, moduli lasciati a metà, ricordi portati su un muro, copie, partite, recensioni, filtri, statistiche, file di scambio |
@@ -72,6 +74,11 @@ Sulla 1.5.0:
 - La prova fallita su GitHub («una scena dal modello all'immagine, con la sola tastiera») riprodotta rallentando apposta la pagina: con l'attesa di prima non arriva mai, con quella nuova bastano 17 tasti.
 - Prove a caso (`tests/a-caso.ts`): 1162 azioni in sei giri, tra editor e resto dell'app, computer e telefono. Nessun errore, nessun progetto rovinato, niente che esca dallo schermo.
 - Le 58 schermate di [SCHERMATE.md](SCHERMATE.md) rifatte.
+- Script Gradle eseguito dal Gradle vero con un finto plugin Android: versione, identificativo e firma giusti in cinque casi.
+- `npm run apk` con SDK e Gradle finti: nessuna chiave, chiave tua, chiave indicata che non c'è, firma sbagliata, Gradle che si ferma, Java vecchio, SDK mancante, versione di sviluppo.
+- Il controllo dell'APK su un APK vero, quello di GameNight Show, fatto da GitHub con gli stessi Gradle, plugin Android e Capacitor: ritrova identiche le sue 159 pagine, e si accorge di una cambiata e di una che manca. È firmato con la chiave pubblica del suo repository, nello stesso modo di qui.
+- La chiave dell'app firma davvero un file, con gli strumenti di Java. Rotta apposta in cinque modi (rifatta, tolta, un'altra accanto, password cambiata, scartata da git), i controlli se ne accorgono sempre.
+- I quattro lavori di GitHub passati con actionlint. Le versioni degli strumenti di GitHub usate qui sono le stesse che in Smash! hanno già costruito, pubblicato il sito e fatto una release il 28 dicembre 2026.
 - «Fine del capitolo» guardata in gioco, in diario e in ibrido, con una foto coricata, una in piedi e senza foto.
 
 Sulla 1.4.0, e non ripetuti:
@@ -85,23 +92,22 @@ Sulle versioni prima, e non ripetuti:
 
 - Le due classi Java dell'app Android compilate contro l'SDK 36 e il codice di Capacitor: nessun errore.
 - Manifest e risorse Android: nomi, riferimenti e misure coerenti (controllo statico).
-- Script Gradle valutato con un finto plugin Android: versione, identificativo e firma giusti in tre casi.
-- `npm run apk` provato con SDK e Gradle finti: chiave presente, assente, sbagliata, Java vecchio, SDK mancante.
 - Un backup della 1.3.0, con suoni dell'app, personaggi e nomi imparati, riaperto nella 1.2.0: 19 progetti, nessun errore.
 - Nomi imparati, fuori dall'app: 158 foto di 30 soggetti. A soglia 0,55 il nome torna nel 76% delle foto con un esempio e nell'86% con tre; un cane diverso lo prende per sbaglio una volta su mille. Con 365 foto di animali l'etichetta sbagliata scende da 39 a 14, e 26 diventano «Animale».
 - Quarantaquattro frasi con più soggetti, aggettivi in fila, «accanto a», plurali e parole che ne somigliano ad altre danno esattamente i passi attesi.
 - Errori di battitura: su 599 errori finti nelle parole dei comandi, l'81% si corregge bene, il 18% resta com'è e l'1% diventa un'altra parola.
 - Ogni difetto corretto nella 1.3.0 verificato anche sulla 1.2.0, dove lo stesso controllo fallisce: pulsanti della Home e di «Esplora», temi personali, backup aperto dall'Editor, voti coperti dal catalogo, modelli in un'altra lingua, nomi delle icone e della barra in basso, schede a 320 pixel, durata dei WebM.
-- `release.yml` passato con actionlint. Il messaggio per Discord provato fino all'invio, che è finto.
+- Il messaggio per Discord provato fino all'invio, che è finto.
 
 ## Che cosa non è provato
 
 | Che cosa | Perché |
 | --- | --- |
-| **L'APK** su un telefono | GitHub lo costruisce (primo giro riuscito il 27 dicembre 2026), ma non è ancora stato installato |
+| **L'APK con la firma nuova** | GitHub ha costruito la 1.0.0 il 27 dicembre 2026, con la firma di prova. Con quella nuova parte al prossimo push |
+| **L'app su un telefono Android** | Non è ancora stata installata |
 | **Un telefono vero**, anche nel browser | Provati il tocco e le misure, non la velocità, la fotocamera, la memoria poca davvero |
 | **Firefox, Edge, Safari, Brave** | Non disponibili lì. C'è il lavoro «Altri browser» su GitHub |
-| **Tre lavori di GitHub** | Release (con l'annuncio su Discord) e Altri browser non sono ancora partiti. Il giro di prove su GitHub è da rivedere: il 28 dicembre 2026 era fallita la prova con la sola tastiera, corretta in questa versione |
+| **Due lavori di GitHub** | Release (con l'annuncio su Discord) e Altri browser non sono ancora partiti. Quello con le prove nel browser è riuscito il 28 dicembre 2026, con questa versione |
 | **Motori di testo veri** | Chrome, Ollama e il server sono provati con risposte finte |
 | **Un microfono vero** | Provato quello finto di Chromium |
 | **Video MP4 con audio AAC** | Il Chromium delle prove non comprime in AAC: lì l'MP4 esce con audio Opus. Chrome ed Edge di solito lo sanno fare |
@@ -119,7 +125,7 @@ Le prime reggono le altre: se una non va, conviene fermarsi lì.
 
 1. **Dal telefono, nel sito:** importa una foto tua, scegli il soggetto con il dito, aggiungi nome e azioni, esporta. Guarda l'immagine nella galleria: i testi si leggono?
 2. **Chiudi e riapri** a metà lavoro.
-3. **APK da GitHub:** elenco in [ANDROID.md](ANDROID.md#che-cosa-va-provato-sul-telefono).
+3. **APK da GitHub,** in Actions › App Android: elenco in [ANDROID.md](ANDROID.md#che-cosa-va-provato-sul-telefono).
 4. **Installata e senza rete:** aggiungi il sito alla schermata Home, metti la modalità aereo, aprila.
 5. **Collezione e backup:** segna qualche gioco, fai un backup, cancella tutto, ripristina.
 6. **Montaggio:** una storia con una musica dell'app, una canzone tua e la tua voce, esportata in MP4. Si sente? Si apre dalla galleria?

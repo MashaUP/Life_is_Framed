@@ -26,8 +26,16 @@ Correzioni e funzioni nuove. Progetti, backup e preferenze di prima si aprono se
 - Senza una foto, l'invito «Aggiungi una foto» non finisce più sopra le scritte, e nel file salvato non compare.
 - In inglese, francese e tedesco due effetti avevano lo stesso nome.
 
+**App Android** (cambia solo il repository: il sito e le pagine dell'app sono identici, per questo il numero resta 1.5.0)
+- L'APK si costruisce a ogni push su `main`. Si scarica dalla pagina del lavoro senza uno zip intorno: dal telefono si apre e si installa.
+- *Un APK nuovo non si installava sopra quello vecchio.* Senza una chiave nei segreti, ogni costruzione aveva una firma diversa. Ora c'è una chiave pubblica nel repository, sempre la stessa, come in GameNight Show: non c'è niente da preparare. Chi mette una chiave sua nei segreti continua a usare quella.
+- `Life_is_Framed-prova.apk` non esce più. Chi l'ha installato fa un backup, lo disinstalla, installa `Life_is_Framed.apk` e ripristina: succede una volta sola.
+- La chiave è pubblica, quindi la firma da sola non dice chi ha fatto l'APK: va preso solo dalle release di questo repository ([perché](docs/ANDROID.md#firma)).
+- Prima di uscire, l'APK si controlla da sé: nome, versione, firma, e che le pagine siano le stesse del sito.
+
 **Prove**
 - Su GitHub una prova con la sola tastiera falliva: contava i tasti prima che lo «Studio» avesse finito di aprirsi. Era la prova, non l'app: ora aspetta la pagina.
+- I lavori di GitHub usano le versioni nuove dei loro strumenti: quelle di prima davano un avviso.
 
 ## 1.4.0 — 28 dicembre 2026
 

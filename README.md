@@ -66,7 +66,7 @@ L'app non ha un server: foto, testi e collezione stanno solo sul dispositivo. Le
 | «Lo spazio del browser è finito» | Fai un backup, poi in Impostazioni › Dati e backup libera spazio o elimina progetti vecchi |
 | Una foto HEIC non si apre | La prima volta serve la rete, per scaricare il lettore. Se non basta, esportala in JPEG dalla galleria |
 | L'app non si aggiorna | Impostazioni › Informazioni › «Cerca aggiornamento», poi «Ricarica e aggiorna» |
-| Dopo l'aggiornamento Android dice che l'app non è installata | L'APK nuovo ha una firma diversa. Fai un backup, disinstalla, installa, ripristina ([perché](docs/ANDROID.md#firma)) |
+| Android dice che l'app non è installata | Hai ancora la versione di prova, che aveva un'altra firma. Una volta sola: backup, disinstalla, installa, ripristina ([perché](docs/ANDROID.md#firma)) |
 | Il video non compare tra le esportazioni | Il browser non sa farlo: prova con Chrome o Edge, oppure esporta una GIF |
 | Il video non si sente su un vecchio lettore | Nella finestra «Esporta» scegli «MP4, si apre ovunque», se c'è; altrimenti aprilo nel browser o con VLC |
 | L'assistente non capisce | Chiedi qualcosa di concreto, come «contorno bianco al gatto», o tocca un suggerimento. In Assistente › Come lavora si può collegare un motore |

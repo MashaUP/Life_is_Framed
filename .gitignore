@@ -5,8 +5,10 @@ dist/
 .DS_Store
 Thumbs.db
 
-# Firma Android: chiavi e password non vanno mai nel repository
+# Firma Android: chiavi e password personali non vanno mai nel repository.
+# Ci sta solo la chiave pubblica del progetto, che firma ogni APK (docs/ANDROID.md)
 *.jks
 *.keystore
+!android/keystore/life-is-framed-pubblica.jks
 keystore.properties
 local.properties

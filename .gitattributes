@@ -1,0 +1,2 @@
+# La chiave dell'app Android deve restare identica, un byte alla volta: git non le cambia gli a capo
+*.jks binary

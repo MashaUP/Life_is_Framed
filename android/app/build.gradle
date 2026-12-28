@@ -5,13 +5,13 @@ def leggi = { String f -> new groovy.json.JsonSlurper().parse(file("../../${f}")
 def versione = leggi('version.json').version as String
 def parti = versione.tokenize('.').collect { it as int }
 
-// Firma: le chiavi non stanno mai nel repository. Su GitHub arrivano dai segreti, sul computer da android/keystore.properties (ignorato da git).
+// Firma: di serie la chiave pubblica del progetto, sempre la stessa, così ogni APK si installa sopra quello prima (docs/ANDROID.md).
+// Chi ha una chiave sua la indica con i segreti di GitHub, o con android/keystore.properties che git ignora: in quel caso vale la sua.
 def firma = new Properties()
 def fileFirma = rootProject.file('keystore.properties')
 if (fileFirma.exists()) fileFirma.withInputStream { firma.load(it) }
 def dato = { String nome, String ambiente -> System.getenv(ambiente) ?: firma.getProperty(nome) }
-def chiave = dato('storeFile', 'ANDROID_KEYSTORE_FILE')
-def firmata = chiave && file(chiave).exists()
+def mia = dato('storeFile', 'ANDROID_KEYSTORE_FILE')  // se il file indicato non c'è Gradle si ferma: mai ripiegare in silenzio sull'altra chiave
 
 android {
     namespace = "io.github.mashaup.lifeisframed"
@@ -29,12 +29,17 @@ android {
         }
     }
     signingConfigs {
-        if (firmata) {
-            release {
-                storeFile file(chiave)
+        release {
+            if (mia) {
+                storeFile file(mia)
                 storePassword dato('storePassword', 'ANDROID_KEYSTORE_PASSWORD')
                 keyAlias dato('keyAlias', 'ANDROID_KEY_ALIAS')
                 keyPassword dato('keyPassword', 'ANDROID_KEY_PASSWORD') ?: dato('storePassword', 'ANDROID_KEYSTORE_PASSWORD')
+            } else {
+                storeFile rootProject.file('keystore/life-is-framed-pubblica.jks')
+                storePassword 'life-is-framed-pubblica'
+                keyAlias 'life-is-framed'
+                keyPassword 'life-is-framed-pubblica'
             }
         }
     }
@@ -43,8 +48,7 @@ android {
     }
     buildTypes {
         release {
-            // Senza chiave personale si usa quella di prova del computer che costruisce: va bene per provare, non per distribuire
-            signingConfig firmata ? signingConfigs.release : signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

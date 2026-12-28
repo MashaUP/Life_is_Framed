@@ -1,6 +1,8 @@
 // Controlli del repository: versioni, file di configurazione, segreti, privacy, licenze, progetto Android. Se qualcosa non va, la release si ferma.
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
+import { PUBBLICA } from './controlla-apk.mjs';
 import { guasti } from './lingue/estrai.mjs';
 
 const RADICE = resolve(import.meta.dirname, '..'), guai = [], legge = (f) => readFileSync(join(RADICE, f), 'utf8'), guaio = (t) => guai.push(t);
@@ -23,7 +25,7 @@ for (const k of ['github', 'discord', 'kofi', 'documentation', 'changelog', 'bug
 for (const [k, x] of Object.entries(links.links ?? {})) { let u; try { u = new URL(x.url); } catch { guaio(`links.json: indirizzo non valido in «${k}»`); continue; } if (u.protocol !== 'https:' || !(HOST[k] ?? OVUNQUE).includes(u.hostname)) guaio(`links.json: «${k}» punta a ${u.origin}, che non è tra gli indirizzi ammessi`); if (typeof x.enabled !== 'boolean' || typeof x.label !== 'string') guaio(`links.json: «${k}» senza enabled o label`); }
 
 // ── File che devono esserci ──
-for (const f of ['README.md', 'CHANGELOG.md', 'LICENSE', 'SECURITY.md', 'docs/ARCHITECTURE.md', 'docs/TEST_PLAN.md', 'docs/RELEASE.md', '.github/ISSUE_TEMPLATE/bug.yml', '.github/ISSUE_TEMPLATE/idea.yml', '.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/apk.yml', 'public/licenze.txt', 'public/font/LICENZE.txt', 'public/manifest.webmanifest', 'android/gradle/wrapper/gradle-wrapper.jar']) if (!existsSync(join(RADICE, f))) guaio(`Manca ${f}`);
+for (const f of ['README.md', 'CHANGELOG.md', 'LICENSE', 'SECURITY.md', 'docs/ARCHITECTURE.md', 'docs/TEST_PLAN.md', 'docs/RELEASE.md', '.github/ISSUE_TEMPLATE/bug.yml', '.github/ISSUE_TEMPLATE/idea.yml', '.github/workflows/ci.yml', '.github/workflows/release.yml', '.github/workflows/apk.yml', 'public/licenze.txt', 'public/font/LICENZE.txt', 'public/manifest.webmanifest', 'android/gradle/wrapper/gradle-wrapper.jar', PUBBLICA.file]) if (!existsSync(join(RADICE, f))) guaio(`Manca ${f}`);
 for (const f of file) if (/\.(json|webmanifest)$/.test(f) && !['package.json', 'package-lock.json', 'version.json', 'links.json'].includes(f) && basename(f) !== 'tsconfig.json') json(f);
 if (existsSync(join(RADICE, 'README.md'))) { const n = legge('README.md').split('\n').length; if (n > 220) guaio(`README.md: ${n} righe, il massimo è circa 200`); }
 for (const f of file) if (f.endsWith('.md')) for (const m of legge(f).matchAll(/\]\((?!https?:|#|mailto:)([^)\s#]+)(?:#[^)]*)?\)/g)) if (!existsSync(join(RADICE, f, '..', decodeURIComponent(m[1])))) guaio(`${f}: il collegamento a «${m[1]}» non porta da nessuna parte`);
@@ -35,6 +37,7 @@ for (const [l, n] of Object.entries(versione.translations ?? {})) if (!Array.isA
 // ── Segreti ──
 const SEGRETI = [[/-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/, 'chiave privata'], [/\bgh[pousr]_[A-Za-z0-9]{30,}/, 'token di GitHub'], [/\bgithub_pat_[A-Za-z0-9_]{30,}/, 'token di GitHub'], [/\bAIza[0-9A-Za-z_-]{30,}/, 'chiave di Google'], [/discord(?:app)?\.com\/api\/webhooks\/\d{10,}\/[\w-]{20,}/, 'webhook di Discord'], [/\bAKIA[0-9A-Z]{16}\b/, 'chiave AWS'], [/\bxox[abprs]-[\w-]{10,}/, 'token di Slack'], [/\bnpm_[A-Za-z0-9]{30,}/, 'token di npm']];
 for (const f of file) {
+  if (f === PUBBLICA.file) continue; // l'unica chiave che può stare qui: è pubblica di proposito (docs/ANDROID.md)
   if (/\.(jks|keystore|p12|pfx|pem)$|(^|\/)(keystore\.properties|\.env(\..+)?)$/i.test(f)) guaio(`${f}: un file con chiavi o password non può stare nel repository`);
   if (/\.(png|jpe?g|webp|woff2|onnx|lfm|jar|lifeframed|ico)$/.test(f)) continue;
   const t = legge(f); for (const [r, nome] of SEGRETI) if (r.test(t)) guaio(`${f}: sembra esserci un segreto (${nome})`);
@@ -56,7 +59,8 @@ for (const f of file) { if (/^public\/font\/.+\.woff2$/.test(f) && !font.include
 const manifesto = legge('android/app/src/main/AndroidManifest.xml'), PERMESSI = ['INTERNET', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'];
 if (!manifesto.includes('android:allowBackup="false"')) guaio('AndroidManifest.xml: allowBackup deve restare false, altrimenti Android copia foto e diario nel cloud');
 for (const m of manifesto.matchAll(/uses-permission android:name="android\.permission\.(\w+)"/g)) if (!PERMESSI.includes(m[1])) guaio(`AndroidManifest.xml: permesso nuovo ${m[1]}. Va spiegato nel CHANGELOG e aggiunto qui.`);
-if (/storePassword\s+['"]/.test(legge('android/app/build.gradle'))) guaio('android/app/build.gradle: c’è una password scritta nel file');
+for (const m of legge('android/app/build.gradle').matchAll(/(?:store|key)Password\s+['"]([^'"]*)/g)) if (m[1] !== PUBBLICA.password) guaio('android/app/build.gradle: c’è una password scritta nel file, e non è quella della chiave pubblica');
+if (existsSync(join(RADICE, PUBBLICA.file)) && createHash('sha256').update(readFileSync(join(RADICE, PUBBLICA.file))).digest('hex') !== PUBBLICA.impronta) guaio(`${PUBBLICA.file}: non è più la chiave di sempre. Con un'altra, chi ha già l'app non potrebbe aggiornarla.`);
 
 if (guai.length) { console.error(`${guai.length} ${guai.length === 1 ? 'problema' : 'problemi'}:\n- ${guai.join('\n- ')}`); process.exit(1); }
 console.log(`Controlli superati: versione ${v}, ${file.length} file.`);

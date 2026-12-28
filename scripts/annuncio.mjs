@@ -6,7 +6,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 
 /** Le due immagini del messaggio, prese dal repository com'era a quella versione. */
 export const IMMAGINI = { icona: 'public/icone/icona-512.png', scena: 'docs/schermate/08-azioni.jpg' };
-const APK = /^Life_is_Framed(-prova)?\.apk$/, MASSIMO = 1500;
+const APK = 'Life_is_Framed.apk', MASSIMO = 1500;
 
 /** Il testo della release come lo sa mostrare Discord: niente HTML né immagini, titoli fino al terzo livello, e se è lungo ci si ferma alla fine di una riga. */
 export function testoPerDiscord(t = '', dove = '') {
@@ -18,10 +18,10 @@ export function testoPerDiscord(t = '', dove = '') {
 
 /** @param {{ tagName: string; name?: string; body?: string; url: string; publishedAt?: string; isPrerelease?: boolean; assets?: { name: string; size?: number; url?: string }[] }} r @param {string} repo */
 export function messaggio(r, repo) {
-  const [proprietario, nome] = repo.split('/'), file = `https://raw.githubusercontent.com/${repo}/${r.tagName}`, apk = r.assets?.find((a) => APK.test(a.name));
+  const [proprietario, nome] = repo.split('/'), file = `https://raw.githubusercontent.com/${repo}/${r.tagName}`, apk = r.assets?.find((a) => a.name === APK);
   const campi = [{ name: 'Nel browser', value: `[Apri Life is Framed](https://${proprietario.toLowerCase()}.github.io/${nome}/)`, inline: true }];
   // Solo un APK che c'è davvero: se la costruzione non è riuscita, il link porterebbe a una pagina vuota
-  if (apk) campi.push({ name: apk.name.includes('-prova') ? 'Android (versione di prova)' : 'Android', value: `[Scarica l’APK](https://github.com/${repo}/releases/download/${r.tagName}/${apk.name})${apk.size ? `, ${Math.max(1, Math.round(apk.size / 1e6))} MB` : ''}`, inline: true });
+  if (apk) campi.push({ name: 'Android', value: `[Scarica l’APK](https://github.com/${repo}/releases/download/${r.tagName}/${APK})${apk.size ? `, ${Math.max(1, Math.round(apk.size / 1e6))} MB` : ''}`, inline: true });
   return {
     username: 'Life is Framed', avatar_url: `${file}/${IMMAGINI.icona}`, allowed_mentions: { parse: [] },
     embeds: [{

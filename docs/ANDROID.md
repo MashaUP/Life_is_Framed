@@ -2,50 +2,45 @@
 
 È la stessa app del sito, dentro un involucro Android fatto con Capacitor. I file sono già nell'APK: funziona senza rete dal primo avvio.
 
-**Stato.** L'APK si costruisce su GitHub in pochi minuti, senza installare niente: la prima costruzione, con la 1.0.0 del 27 dicembre 2026, è riuscita. Su un telefono vero non è ancora stato provato. Che cosa è già stato controllato: [in fondo](#che-cosa-è-già-controllato).
+**Stato.** GitHub costruisce l'APK a ogni push su `main`, in pochi minuti. Su un telefono vero non è ancora stato provato: [che cosa guardare](#che-cosa-va-provato-sul-telefono). Che cosa è già stato controllato: [in fondo](#che-cosa-è-già-controllato).
 
-## Ottenere l'APK da GitHub
+## Avere l'APK senza installare niente
 
-1. Carica il repository su GitHub.
-2. Apri **Actions › App Android › Run workflow**.
-3. Alla fine, nella pagina del lavoro, scarica **app-android**. È uno zip con l'APK e il suo SHA-256.
+**A ogni push** su `main` GitHub lo costruisce da solo:
 
-Senza la tua chiave di firma esce `Life_is_Framed-prova.apk`: si installa e si prova, ma ogni costruzione ha una firma diversa, quindi non si può aggiornare. Per distribuirla crea prima la chiave.
+1. Nel repository apri **Actions › App Android** e scegli il lavoro più in alto.
+2. Sotto **Artifacts** tocca `Life_is_Framed.apk`. È il file così com'è, senza zip: dal telefono si scarica, si apre e si installa sopra quello di prima. Serve aver fatto l'accesso a GitHub; dopo 30 giorni il file sparisce.
 
-Quando pubblichi una release, lo stesso lavoro parte da solo e allega l'APK.
+Se qualcosa non va, il motivo è scritto nella stessa pagina, sotto **Annotations**. Per rifarlo senza caricare niente c'è **Run workflow**.
+
+**Con una release** l'APK e la sua impronta SHA-256 finiscono da soli tra i file della release, pochi minuti dopo averla pubblicata.
 
 ## Firma
 
-Android accetta un aggiornamento solo se ha la stessa firma della versione installata. La chiave si crea una volta e si conserva per sempre: se si perde, chi ha l'app deve disinstallarla per avere la versione nuova.
+Android accetta un aggiornamento solo se ha la stessa firma della versione installata.
 
-**1. Crea la chiave** sul tuo computer. `keytool` è dentro qualsiasi Java, anche in quello di Android Studio (cartella `jbr/bin`).
+**Non c'è niente da preparare.** Ogni APK è firmato con la chiave in `android/keystore/life-is-framed-pubblica.jks`, sempre la stessa, come in GameNight Show: una versione nuova si installa sopra quella vecchia e i dati restano. La chiave non va mai rifatta: `npm run check` e il lavoro di GitHub si fermano se non è quella.
+
+**È pubblica, di proposito.** Chiunque può usarla per firmare un APK che Android scambia per un aggiornamento di Life is Framed. Per questo l'app va presa solo dalle [release](https://github.com/MashaUP/Life_is_Framed/releases) di questo repository, che è dove porta «Cerca aggiornamento».
+
+**Hai ancora `Life_is_Framed-prova.apk`?** Era firmato con una chiave usa e getta, e quello nuovo non ci si installa sopra. Una volta sola: Impostazioni › Dati e backup › «Fai un backup», disinstalla l'app, installa `Life_is_Framed.apk`, poi «Ripristina».
+
+**Se un giorno vuoi una chiave solo tua:**
 
 ```bash
 keytool -genkeypair -v -keystore life-is-framed.jks -alias lifeisframed -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Chiede una password e un nome. Conserva il file e la password in un posto sicuro, fuori dal repository.
-
-**2. Trasformala in testo.** Su Windows, in PowerShell (finisce negli appunti):
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\life-is-framed.jks")) | Set-Clipboard
-```
-
-Su Mac o Linux: `base64 < life-is-framed.jks | tr -d '\n'`
-
-**3. Mettila nei segreti** del repository: Settings › Secrets and variables › Actions › New repository secret.
+`keytool` è dentro qualsiasi Java, anche in quello di Android Studio (cartella `jbr/bin`). Poi mettila nei segreti del repository (Settings › Secrets and variables › Actions): GitHub la usa al posto di quella pubblica.
 
 | Segreto | Valore |
 | --- | --- |
-| `ANDROID_KEYSTORE_B64` | Il testo del passo 2 |
+| `ANDROID_KEYSTORE_B64` | Il file in base64: `base64 < life-is-framed.jks`, oppure in PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\life-is-framed.jks"))` |
 | `ANDROID_KEYSTORE_PASSWORD` | La password |
 | `ANDROID_KEY_ALIAS` | `lifeisframed` |
 | `ANDROID_KEY_PASSWORD` | Solo se la chiave ha una password sua. Con il comando qui sopra è la stessa: puoi non metterlo |
 
-Da qui in poi esce `Life_is_Framed.apk`. File `.jks`, `.keystore` e `keystore.properties` sono esclusi da git, e `npm run check` si ferma se ne trova uno.
-
-Chi ha installato una versione di prova deve fare un backup dall'app, disinstallarla, installare quella firmata e ripristinare.
+Chi ha già l'app deve disinstallarla una volta, come per la versione di prova. Conserva file e password fuori dal repository: se li perdi si ricomincia da capo. Git ignora ogni altra chiave, e `npm run check` si ferma se ne trova una.
 
 ## Costruirlo sul proprio computer
 
@@ -62,10 +57,12 @@ Gradle (8.14.3), il plugin Android (8.13.0) e le librerie AndroidX si scaricano 
 ```bash
 npm ci
 npm run apk:debug     # dist/Life_is_Framed-debug.apk, da provare con il telefono collegato
-npm run apk           # dist/Life_is_Framed.apk, oppure -prova.apk se non c'è la chiave
+npm run apk           # dist/Life_is_Framed.apk
 ```
 
-Il comando controlla Java e SDK prima di cominciare e dice che cosa manca. Per firmare in locale crea `android/keystore.properties`:
+Il comando controlla Java e SDK prima di cominciare e dice che cosa manca. Alla fine rilegge l'APK, e lo butta se versione, firma o una sola pagina non sono quelle giuste.
+
+Per firmare con una chiave tua crea `android/keystore.properties`:
 
 ```properties
 storeFile=C:/chiavi/life-is-framed.jks
@@ -112,11 +109,13 @@ Se il sistema non lascia scrivere in Immagini, l'app prova in Documenti; se non 
 | File | Compito |
 | --- | --- |
 | `capacitor.config.json` | Nome, identificativo `io.github.mashaup.lifeisframed`, cartella del sito |
-| `android/app/build.gradle` | Versione da `version.json`, firma dai segreti |
+| `android/app/build.gradle` | Versione da `version.json`, firma |
+| `android/keystore/life-is-framed-pubblica.jks` | La chiave che firma ogni APK |
 | `android/app/src/main/AndroidManifest.xml` | Permessi (rete, microfono, file fino ad Android 10), menu Condividi, copie nel cloud spente |
 | `…/CondivisePlugin.java` | Riceve le foto dal menu Condividi e le consegna alla pagina |
 | `src/servizi/nativo.ts`, `salva.ts`, `seconda-copia.ts` | La parte dell'app che parla con Android |
-| `scripts/apk.mjs`, `.github/workflows/apk.yml` | Costruzione |
+| `scripts/apk.mjs`, `.github/workflows/apk.yml` | Costruzione, sul computer e su GitHub |
+| `scripts/controlla-apk.mjs` | Rilegge l'APK finito: nome, versione, firma, pagine |
 
 L'identificativo non va più cambiato dopo la prima distribuzione: per Android sarebbe un'altra app.
 
@@ -126,7 +125,10 @@ Si può distribuire anche sul Play Store, ma chiede un account sviluppatore, un 
 
 - Le due classi Java si compilano contro l'SDK 36 e il codice di Capacitor.
 - Le risorse e il manifest sono coerenti: nomi, riferimenti, misure delle icone (controllo statico, non lo strumento di Google).
-- Lo script Gradle dà versione, numero interno, identificativo e firma giusti nei tre casi: chiave dai segreti, chiave dal file, nessuna chiave (con un finto plugin Android).
+- Lo script Gradle, eseguito dal Gradle vero con un finto plugin Android, dà versione, numero interno, identificativo e firma giusti in cinque casi: nessuna chiave tua, segreti vuoti, chiave dai segreti, chiave dal file, file che non c'è.
+- La chiave si apre con la password scritta lì, e il suo certificato è quello che il controllo si aspetta.
+- I passi del lavoro di GitHub girano con Gradle e strumenti di Google finti: tutto bene, firma diversa, chiave tua, Gradle che si ferma ([prove](../tests/unita/apk.test.ts)).
+- GitHub ha costruito davvero la 1.0.0, il 27 dicembre 2026, quando la firma era ancora quella di prova.
 - La parte web gira insieme al vero ponte di Capacitor e a un finto Android: esportazioni, cartelle, condivisione, tasto indietro, foto ricevute, seconda copia, errori ([prove](../tests/e2e/8-android.test.ts)).
 
 ## Che cosa va provato sul telefono
@@ -140,7 +142,7 @@ In quest'ordine, perché le prime cose reggono le altre:
 5. Dalla galleria, Condividi › Life is Framed.
 6. Chiudi l'app a metà lavoro e riaprila. In Impostazioni › Dati e backup la seconda copia risulta aggiornata?
 7. Backup, disinstallazione, installazione, ripristino.
-8. Installa sopra una versione firmata più nuova: i dati ci sono ancora?
+8. Installa sopra l'APK di un push più recente: i dati ci sono ancora?
 9. Una storia con un suono dell'app e la tua voce registrata: guarda l'anteprima, poi esporta video e GIF. Android chiede il microfono? Si aprono dalla galleria, e il video si sente?
 10. Scrivi all'assistente «aggiungi grana» e applica la bozza.
 11. Se hai una foto HEIC, importala.

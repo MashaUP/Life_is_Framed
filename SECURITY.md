@@ -60,6 +60,7 @@ La pagina ha una regola (Content Security Policy) che impedisce al codice di par
 
 ## App Android
 
+- **La firma da sola non dice chi ha fatto l'APK.** La chiave che firma l'app è pubblica e sta in questo repository ([perché](docs/ANDROID.md#firma)). Chiunque può usarla per un APK che Android accetta come aggiornamento, e che poi potrebbe leggere i dati dell'app. Prendila solo dalle [release](https://github.com/MashaUP/Life_is_Framed/releases) di questo repository: accanto c'è il suo SHA-256.
 - Permessi: rete; microfono, chiesto solo premendo «Registra»; la scrittura dei file solo fino ad Android 10.
 - Le copie automatiche nel cloud di Google sono disattivate.
 - La seconda copia dei dati resta nei file privati dell'app: nessun'altra app può leggerla.

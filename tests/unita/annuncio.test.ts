@@ -16,8 +16,8 @@ describe('annuncio su Discord', () => {
     const m = messaggio(release(), REPO), e = m.embeds[0]!; assert.equal(e.title, 'Life is Framed 1.3.0'); assert.equal(e.url, `https://github.com/${REPO}/releases/tag/v1.3.0`); assert.equal(e.description, 'Assistente, storie con i suoni, pacchetti.'); assert.equal(e.timestamp, '2026-12-27T18:00:00Z');
     assert.deepEqual(e.fields.map((f) => [f.name, f.value]), [['Nel browser', '[Apri Life is Framed](https://mashaup.github.io/Life_is_Framed/)'], ['Android', `[Scarica l’APK](https://github.com/${REPO}/releases/download/v1.3.0/Life_is_Framed.apk), 31 MB`]]);
   });
-  it('un APK che non c’è non si annuncia, e quello di prova si dichiara', () => {
-    assert.deepEqual(messaggio(release({ assets: [] }), REPO).embeds[0]!.fields.map((f) => f.name), ['Nel browser']); assert.deepEqual(messaggio(release({ assets: undefined }), REPO).embeds[0]!.fields.length, 1); assert.equal(messaggio(release({ assets: [{ name: 'Life_is_Framed-prova.apk' }] }), REPO).embeds[0]!.fields[1]!.name, 'Android (versione di prova)');
+  it('un APK che non c’è non si annuncia', () => {
+    for (const assets of [[], undefined, [{ name: 'Life_is_Framed.apk.sha256' }], [{ name: 'altro.apk' }]]) assert.deepEqual(messaggio(release({ assets }), REPO).embeds[0]!.fields.map((f) => f.name), ['Nel browser']);
   });
   it('non chiama nessuno per nome, nemmeno se il testo ci prova', () => { const m = messaggio(release({ body: '@everyone guardate <@123>' }), REPO); assert.deepEqual(m.allowed_mentions, { parse: [] }); });
   it('senza titolo usa la versione; un’anteprima si dichiara', () => { assert.equal(messaggio(release({ name: '' }), REPO).embeds[0]!.title, 'Life is Framed v1.3.0'); assert.equal(messaggio(release({ isPrerelease: true }), REPO).embeds[0]!.title, 'Life is Framed 1.3.0 (anteprima)'); });

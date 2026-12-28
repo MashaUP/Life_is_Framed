@@ -169,4 +169,6 @@ In costruzione e per le prove: Vite, TypeScript, ESLint, playwright-core. Archiv
 | `node scripts/icone.mjs` | Ridisegna le icone del sito e di Android |
 | `node scripts/licenze.mjs` | Riscrive `public/licenze.txt` quando cambiano le dipendenze |
 | `node scripts/demo.mjs <render>` | Prepara le foto d'esempio dai render di `scripts/scena3d` |
+| `node scripts/apk.mjs` | Costruisce l'APK sul proprio computer |
+| `node scripts/controlla-apk.mjs <apk>` | Rilegge un APK finito: nome, versione, firma, pagine |
 | `node scripts/pacchetto.mjs` | Prepara lo zip per GitHub |

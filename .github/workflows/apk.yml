@@ -1,22 +1,22 @@
-# Costruisce l'app Android. Si può lanciare a mano per provarla prima di una release (Actions › App Android › Run workflow):
-# l'APK si scarica dal riepilogo del lavoro. La stessa costruzione la usa release.yml.
+# A ogni push su main costruisce l'app Android. Si può anche lanciare a mano (Actions › App Android › Run workflow).
+# L'APK si scarica dalla pagina del lavoro, sotto «Artifacts», dopo un paio di minuti.
+# Con una release la stessa costruzione la chiede release.yml, che mette l'APK tra i file della release.
 #
-# Firma: la chiave non sta nel repository. Servono quattro segreti (come crearli: docs/ANDROID.md).
-# Senza segreti esce «Life_is_Framed-prova.apk», firmata con una chiave usa e getta: si installa, ma non si può aggiornare.
+# Firma: la chiave pubblica del progetto, sempre la stessa, come in GameNight Show. Non c'è niente da preparare: ogni APK si installa sopra quello prima.
+# Se nei segreti c'è una chiave personale si usa quella (docs/ANDROID.md).
 name: App Android
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+  # Chiamato da release.yml, sempre con «ref»
   workflow_call:
     inputs:
       ref:
-        description: Ramo o tag da costruire
+        description: Tag da costruire
         type: string
-        default: ''
-    outputs:
-      file:
-        description: Nome dell'APK
-        value: ${{ jobs.apk.outputs.file }}
+        required: true
 
 permissions:
   contents: read
@@ -25,8 +25,6 @@ jobs:
   apk:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    outputs:
-      file: ${{ steps.firma.outputs.file }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -44,19 +42,13 @@ jobs:
       - name: Pagine dentro il progetto Android
         run: npm run android
 
-      - name: Chiave di firma
-        id: firma
+      - name: Chiave personale, se c'è
         env:
           CHIAVE: ${{ secrets.ANDROID_KEYSTORE_B64 }}
         run: |
-          if [ -n "$CHIAVE" ]; then
-            printf '%s' "$CHIAVE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/chiave.jks"
-            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/chiave.jks" >> "$GITHUB_ENV"
-            echo "file=Life_is_Framed.apk" >> "$GITHUB_OUTPUT"
-          else
-            echo "file=Life_is_Framed-prova.apk" >> "$GITHUB_OUTPUT"
-            echo "::warning::Manca il segreto ANDROID_KEYSTORE_B64: esce una versione di prova che non si può aggiornare (docs/ANDROID.md)."
-          fi
+          if [ -z "$CHIAVE" ]; then echo "Si usa la chiave pubblica del progetto."; exit 0; fi
+          printf '%s' "$CHIAVE" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/chiave.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/chiave.jks" >> "$GITHUB_ENV"
 
       - name: APK
         working-directory: android
@@ -70,28 +62,50 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/gradle.txt"
 
-      - name: Controlla e dai il nome
-        env:
-          NOME: ${{ steps.firma.outputs.file }}
+      # Rilegge il file finito: nome, versione, firma, e che le pagine siano identiche a quelle del sito
+      - name: Controllo dell'APK
         run: |
+          set -o pipefail
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/$NOME"
-          strumenti="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/ | sort -V | tail -1)"
-          "${strumenti}apksigner" verify "dist/$NOME"
-          dati="$("${strumenti}aapt2" dump badging "dist/$NOME" | head -1)"; echo "$dati"
-          versione="$(node -p "require('./version.json').version")"
-          case "$dati" in *"versionName='$versione'"*) ;; *) echo "::error::Nell'APK la versione non è $versione"; exit 1;; esac
-          (cd dist && sha256sum "$NOME" > "$NOME.sha256")
-          { echo "## $NOME"; echo "Versione $versione, $(du -h "dist/$NOME" | cut -f1)"; echo; echo '```'; cat "dist/$NOME.sha256"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cp android/app/build/outputs/apk/release/app-release.apk dist/Life_is_Framed.apk
+          node scripts/controlla-apk.mjs dist/Life_is_Framed.apk | tee "$RUNNER_TEMP/apk.txt"
 
-      - uses: actions/upload-artifact@v5
+      # Per release.yml: l'APK con la sua impronta
+      - name: APK per la release
+        if: ${{ inputs.ref }}
+        uses: actions/upload-artifact@v7
         with:
           name: app-android
-          path: dist/Life_is_Framed*.apk*
+          path: dist/Life_is_Framed.apk*
+          if-no-files-found: error
           retention-days: 30
+      # Per le persone: l'APK senza uno zip intorno, così dal telefono si scarica e si apre
+      - name: APK da scaricare
+        id: diretto
+        if: ${{ !inputs.ref }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/Life_is_Framed.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Riepilogo
+        env:
+          DOVE: ${{ steps.diretto.outputs.artifact-url }}
+        run: |
+          {
+            echo '## App Android'
+            if [ -n "$DOVE" ]; then echo; echo "**[Scarica Life_is_Framed.apk]($DOVE)** (devi aver fatto l'accesso a GitHub)"; echo; fi
+            echo '```'; cat "$RUNNER_TEMP/apk.txt"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Che cosa è andato storto
         if: failure()
         run: |
-          [ -f "$RUNNER_TEMP/gradle.txt" ] || exit 0
-          { echo '## Errore nella costruzione'; echo '```'; grep -iE 'error|failed|what went wrong|exception|could not' "$RUNNER_TEMP/gradle.txt" | head -40; echo '...'; tail -n 40 "$RUNNER_TEMP/gradle.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          gradle="$RUNNER_TEMP/gradle.txt"
+          if [ ! -f "$gradle" ] || grep -q 'BUILD SUCCESSFUL' "$gradle"; then exit 0; fi
+          # Il motivo va anche tra le Annotations: si leggono dalla pagina del lavoro, senza aprire i log
+          perche="$(grep -A 8 -m 1 'What went wrong' "$gradle" | tail -n +2)"
+          if [ -z "$perche" ]; then perche="$(tail -n 8 "$gradle")"; fi
+          echo "::error title=Gradle::$(printf '%s' "$perche" | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }' | cut -c 1-1500)"
+          { echo '## Errore nella costruzione'; echo '```'; grep -iE 'error|failed|what went wrong|exception|could not' "$gradle" | head -40; echo '...'; tail -n 40 "$gradle"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

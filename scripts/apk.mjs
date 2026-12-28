@@ -1,9 +1,10 @@
 // Costruisce l'APK su questo computer: sito, progetto Android, Gradle. Prima di cominciare controlla che ci sia tutto e dice che cosa manca.
 // Uso: npm run apk (versione da distribuire) oppure npm run apk:debug (per provare con il telefono collegato)
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { chiaveMia, controlla } from './controlla-apk.mjs';
 
 const RADICE = resolve(import.meta.dirname, '..'), ANDROID = join(RADICE, 'android'), WIN = process.platform === 'win32', DEBUG = process.argv.includes('--debug'), AMB = { ...process.env };
 const JAVA_MIN = 21, SDK = Number(readFileSync(join(ANDROID, 'variables.gradle'), 'utf8').match(/compileSdkVersion = (\d+)/)?.[1]);
@@ -22,7 +23,11 @@ else {
   const c = (d) => existsSync(join(sdk, d)) ? readdirSync(join(sdk, d)) : [];
   if (!c('platforms').some((n) => n === `android-${SDK}` || n.startsWith(`android-${SDK}.`)) && !existsSync(join(sdk, 'licenses'))) manca.push(`la piattaforma Android ${SDK} nell'SDK (${sdk}). In Android Studio: Settings › Languages & Frameworks › Android SDK, spunta «Android API ${SDK}» e premi Apply`);
 }
-if (manca.length) { console.error(`Per costruire l'APK qui manca:\n- ${manca.join('\n- ')}\n\nSenza installare niente puoi farlo fare a GitHub: Actions › App Android › Run workflow (docs/ANDROID.md).`); process.exit(1); }
+
+// ── Firma ──
+const mia = DEBUG ? '' : chiaveMia();
+if (mia && !existsSync(mia)) manca.push(`la tua chiave di firma: ${mia} non esiste. Correggi il percorso in android/keystore.properties, oppure togli quel file: si usa la chiave pubblica del progetto`);
+if (manca.length) { console.error(`Per costruire l'APK qui manca:\n- ${manca.join('\n- ')}\n\nSenza installare niente lo costruisce GitHub, a ogni push: Actions › App Android (docs/ANDROID.md).`); process.exit(1); }
 
 // ── Costruzione ──
 const lancia = (comando, argomenti, dove) => { const r = spawnSync(comando, argomenti, { cwd: dove, stdio: 'inherit', env: { ...AMB, ANDROID_HOME: sdk }, shell: false }); if (r.status !== 0) { console.error(`\nSi è fermato qui: ${[comando, ...argomenti].join(' ')}${r.error ? ` (${r.error.message})` : ''}`); process.exit(r.status || 1); } };
@@ -34,11 +39,9 @@ const compito = DEBUG ? 'assembleDebug' : 'assembleRelease';
 // Gradle si lancia attraverso la shell: così funziona anche se lo zip ha perso il permesso di esecuzione, e su Windows parte il file .bat
 if (WIN) lancia(AMB.ComSpec ?? 'cmd.exe', ['/d', '/c', 'gradlew.bat', compito], ANDROID); else lancia('sh', ['./gradlew', compito], ANDROID);
 
-// Stessa regola di android/app/build.gradle: la chiave vale solo se il file esiste davvero (il percorso parte da android/app)
-const prop = existsSync(join(ANDROID, 'keystore.properties')) ? /^\s*storeFile\s*[=:]\s*(.+?)\s*$/m.exec(readFileSync(join(ANDROID, 'keystore.properties'), 'utf8'))?.[1]?.replaceAll('\\\\', '\\') : '', chiave = AMB.ANDROID_KEYSTORE_FILE || prop;
-const firmata = !DEBUG && !!chiave && existsSync(resolve(ANDROID, 'app', chiave));
-const uscita = join(ANDROID, 'app/build/outputs/apk', DEBUG ? 'debug' : 'release', DEBUG ? 'app-debug.apk' : 'app-release.apk'), nome = DEBUG ? 'Life_is_Framed-debug.apk' : firmata ? 'Life_is_Framed.apk' : 'Life_is_Framed-prova.apk';
-mkdirSync(join(RADICE, 'dist'), { recursive: true }); copyFileSync(uscita, join(RADICE, 'dist', nome));
-console.log(`\ndist/${nome}: ${(statSync(uscita).size / 1048576).toFixed(1)} MB${firmata || DEBUG ? '' : '. Firmato con la chiave di prova di questo computer: va bene per provare, non per distribuirlo (docs/ANDROID.md)'}`);
+const uscita = join(ANDROID, 'app/build/outputs/apk', DEBUG ? 'debug' : 'release', DEBUG ? 'app-debug.apk' : 'app-release.apk'), apk = join(RADICE, 'dist', DEBUG ? 'Life_is_Framed-debug.apk' : 'Life_is_Framed.apk');
+mkdirSync(join(RADICE, 'dist'), { recursive: true }); copyFileSync(uscita, apk);
+if (DEBUG) console.log(`\ndist/Life_is_Framed-debug.apk: ${(statSync(apk).size / 1048576).toFixed(1)} MB, da provare su questo computer`);
+else try { console.log(`\ndist/${await controlla(apk, sdk, { mia: !!mia })}`); } catch (e) { rmSync(apk, { force: true }); rmSync(`${apk}.sha256`, { force: true }); console.error(`\nL'APK non va bene, e non è stato tenuto: ${e.message}`); process.exit(1); }
 const adb = join(sdk, 'platform-tools', WIN ? 'adb.exe' : 'adb');
-console.log(existsSync(adb) ? `Per installarlo sul telefono collegato: "${adb}" install -r "${join(RADICE, 'dist', nome)}"` : 'Per installarlo: copia il file sul telefono e aprilo.');
+console.log(existsSync(adb) ? `Per installarlo sul telefono collegato: "${adb}" install -r "${apk}"` : 'Per installarlo: copia il file sul telefono e aprilo.');

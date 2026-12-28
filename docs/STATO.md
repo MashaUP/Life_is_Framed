@@ -57,7 +57,7 @@ Versione 1.5.0, 28 dicembre 2026. «Completa» vuol dire realizzata e provata ne
 
 | Che cosa | Che cosa manca | Come sbloccarlo |
 | --- | --- | --- |
-| Costruire l'APK | Android SDK (piattaforma 36) e librerie di Google: i loro siti non sono raggiungibili da lì | Actions › App Android, oppure `npm run apk` sul proprio computer: [ANDROID.md](ANDROID.md) |
+| Costruire l'APK | Android SDK (piattaforma 36) e librerie di Google: i loro siti non sono raggiungibili da lì | Lo fa GitHub a ogni push, oppure `npm run apk` sul proprio computer: [ANDROID.md](ANDROID.md) |
 | Provare su un telefono | Un dispositivo | Elenco di prove in [ANDROID.md](ANDROID.md#che-cosa-va-provato-sul-telefono) |
 | Firefox, Edge, Safari | Quei browser | Actions › Altri browser esegue le prove di editor, diario e collezione su Firefox, Edge e WebKit. Safari su iPhone va provato a mano |
 
