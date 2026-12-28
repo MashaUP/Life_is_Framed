@@ -2,7 +2,7 @@
 // Ogni voce crea elementi normali, tutti modificabili uno per uno.
 import { nuovoId } from '../nucleo/id.ts';
 import { linguaApp, t as tt } from '../nucleo/lingue.ts';
-import type { Elemento, ElFreccia, ElNota, Glifo, Tema, TipoCarta, TipoCornice, Lingua } from '../nucleo/tipi.ts';
+import type { Cornice, Elemento, ElFreccia, ElNota, Glifo, Tema, TipoCarta, TipoCornice, Lingua } from '../nucleo/tipi.ts';
 import {
   creaAdesivo, creaCapitolo, creaDialogo, creaEtichetta, creaFreccia, creaFumetto, creaGlifo, creaHud, creaMirino, creaNota, creaOverlay, creaPrompt, creaScelta, creaTesto, NOMI_EFFETTI, NOMI_HUD, stileDiario, stileGioco, stileTesto,
 } from '../nucleo/valori.ts';
@@ -14,7 +14,7 @@ export const NOMI_COMPONENTI: Record<GruppoComponente, string> = {
   azioni: 'Azioni', tasti: 'Tasti', etichette: 'Nomi ed etichette', testi: 'Testi', dialoghi: 'Dialoghi', scelte: 'Scelte', hud: 'Interfaccia di gioco', capitoli: 'Titoli e luoghi', carta: 'Carta e nastro', adesivi: 'Adesivi', frecce: 'Frecce', fumetti: 'Fumetti', effetti: 'Effetti', cornici: 'Cornici',
 };
 
-export interface Componente { chiave: string; nome: string; gruppo: GruppoComponente; sezione?: string; tag?: string; crea: (t: Tema, lingua: Lingua) => Elemento[]; /** Le cornici non si aggiungono: vestono la foto scelta. */ cornice?: TipoCornice; /** Colore di sfondo dell'anteprima, se il pezzo è scuro. */ chiaro?: boolean }
+export interface Componente { chiave: string; nome: string; gruppo: GruppoComponente; sezione?: string; tag?: string; crea: (t: Tema, lingua: Lingua) => Elemento[]; /** Le cornici non si aggiungono: vestono la foto scelta. */ cornice?: TipoCornice; /** Che cos'ha di diverso questa cornice da quella di serie. */ con?: Partial<Cornice>; /** Colore di sfondo dell'anteprima, se il pezzo è scuro. */ chiaro?: boolean }
 
 const c = (chiave: string, nome: string, gruppo: GruppoComponente, crea: Componente['crea'], x: Partial<Componente> = {}): Componente => ({ chiave, nome, gruppo, crea, ...x });
 const b = (chi: string, testo: string, lato: 'sinistra' | 'destra' = 'sinistra', colore = ''): { id: string; chi: string; testo: string; colore: string; ritratto: null; lato: 'sinistra' | 'destra' } => ({ id: nuovoId(), chi, testo, colore, ritratto: null, lato });
@@ -25,6 +25,9 @@ const azioni: Componente[] = [
   c('azioni:croce-2', 'Due azioni a croce', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'parla'], lingua: l })], { sezione: 'Più azioni' }),
   c('azioni:croce-3', 'Tre azioni a croce', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'accarezza', 'parla'], lingua: l })], { sezione: 'Più azioni' }),
   c('azioni:croce-4', 'Quattro azioni a croce', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'usa', 'scatta', 'lascia'], lingua: l })], { sezione: 'Più azioni' }),
+  c('azioni:spenti', 'Con gli altri tasti spenti', 'azioni', (t, l) => { const p = creaPrompt(t, { chiavi: ['scatta', 'guarda'], lingua: l, altriTasti: 'spenti', distanza: 0.92 }); return [{ ...p, azioni: p.azioni.map((a, i) => ({ ...a, glifo: L(i ? 'Y' : 'X') })) }]; }, { sezione: 'Più azioni', tag: 'controller joypad grigi' }),
+  c('azioni:forme', 'Con le forme del controller', 'azioni', (t, l) => { const p = creaPrompt(t, { chiavi: ['scatta', 'guarda'], lingua: l, altriTasti: 'chiari', distanza: 0.92 }); return [{ ...p, azioni: p.azioni.map((a, i) => ({ ...a, glifo: { genere: 'forma' as const, valore: i ? 'triangolo' : 'quadrato' } })) }]; }, { sezione: 'Più azioni', tag: 'controller joypad triangolo quadrato cerchio croce' }),
+  c('azioni:mouse', 'Sopra e sotto il mouse', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'parla'], disposizione: 'arco', lingua: l, azioni: [{ id: nuovoId(), glifo: { genere: 'freccia', valore: 'su' }, testo: testoAzione('guarda', l), verbo: 'guarda', icona: null }, { id: nuovoId(), glifo: { genere: 'freccia', valore: 'giu' }, testo: testoAzione('parla', l), verbo: 'parla', icona: null }] })], { sezione: 'Più azioni', tag: 'pc computer clic' }),
   c('azioni:lista-3', 'Elenco di azioni', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'leggi', 'raccogli'], disposizione: 'lista', lingua: l })], { sezione: 'Più azioni' }),
   c('azioni:arco-4', 'Azioni intorno al mouse', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['guarda', 'esamina', 'usa', 'scatta'], disposizione: 'arco', lingua: l })], { sezione: 'Più azioni', tag: 'pc computer' }),
   c('azioni:riga-2', 'Azioni in riga', 'azioni', (t, l) => [creaPrompt(t, { chiavi: ['scatta', 'riavvolgi'], disposizione: 'riga', fondo: 'striscia', lingua: l })], { sezione: 'Più azioni' }),
@@ -86,6 +89,8 @@ const carta: Componente[] = [
 
 const FRECCE: readonly [string, string, Partial<ElFreccia['stile']>, Partial<ElFreccia>][] = [
   ['curva', 'Freccia curva', { curva: 0.5 }, {}], ['dritta', 'Freccia dritta', { curva: 0 }, { da: { x: -110, y: 0 }, a: { x: 110, y: 0 } }], ['tratteggiata', 'Tratteggiata', { tratteggio: true, curva: 0.35 }, {}], ['piena', 'Punta piena', { punta: 'piena', curva: 0.2, spessore: 6 }, {}],
+  ['grande', 'Punta grande', { punta: 'triangolo', curva: 0.34, spessore: 3.6, grandezza: 26 }, {}], ['onda', 'A onda', { forma: 'onda', punta: 'triangolo', spessore: 3.6, grandezza: 23 }, { da: { x: -130, y: 30 }, a: { x: 130, y: -20 } }], ['ricciolo', 'Con un ricciolo', { forma: 'ricciolo', punta: 'triangolo', curva: 0.3, spessore: 3.6, grandezza: 23 }, { da: { x: -130, y: 30 }, a: { x: 130, y: 0 } }], ['gomito', 'A gomito', { forma: 'gomito', punta: 'triangolo', spessore: 3.6, grandezza: 23 }, { da: { x: -100, y: -60 }, a: { x: 80, y: 70 } }],
+  ['uncino', 'Uncino', { forma: 'uncino', curva: -0.24, spessore: 4.5, grandezza: 24 }, { da: { x: -60, y: 90 }, a: { x: 110, y: 10 } }], ['gesso', 'Di gesso', { gesso: true, curva: -0.42, spessore: 13, grandezza: 46, tremolio: 30 }, { da: { x: -110, y: 90 }, a: { x: 90, y: -50 } }],
   ['doppia', 'Due punte', { puntaInizio: 'aperta', curva: 0.3 }, {}], ['linea', 'Linea con punto', { punta: 'punto', curva: 0.12 }, {}], ['cerchio', 'Linea con cerchio', { punta: 'cerchio', curva: 0.25 }, {}], ['mano', 'Molto incerta', { tremolio: 70, curva: 0.7, spessore: 5 }, {}],
 ];
 // Parole da attaccare come adesivi: chiave, testo, carattere, grandezza, inclinazione, colore (vuoto = quello del tema)
@@ -111,7 +116,7 @@ const fumetti: Componente[] = [
 ];
 
 const cornici: Componente[] = ([['nessuna', 'Senza cornice'], ['polaroid', 'Istantanea'], ['cartolina', 'Cartolina'], ['strappata', 'Bordo strappato'], ['nastro', 'Fissata con nastro'], ['angoli', 'Angolini da album'], ['pellicola', 'Pellicola'], ['pennello', 'Fondo a pennellate'], ['bordo-mano', 'Cornice disegnata'], ['sottile', 'Filo sottile'], ['fumetto', 'Vignetta']] as [TipoCornice, string][])
-  .map(([k, nome]) => c(`cornice:${k}`, nome, 'cornici', () => [], { cornice: k }));
+  .flatMap(([k, nome]) => [c(`cornice:${k}`, nome, 'cornici', () => [], { cornice: k }), ...(k === 'polaroid' ? [c('cornice:consumata', 'Istantanea consumata', 'cornici', () => [], { cornice: k, con: { usura: 72 }, tag: 'vecchia sporca macchiata rovinata' }), c('cornice:pila', 'Pila di istantanee', 'cornici', () => [], { cornice: k, con: { pila: 3 }, tag: 'mazzo foto sotto' })] : [])]);
 
 const NOMI_TASTI: Record<string, string> = { 'freccia:su': 'Freccia in su', 'freccia:giu': 'Freccia in giù', 'freccia:sinistra': 'Freccia a sinistra', 'freccia:destra': 'Freccia a destra', 'freccia:croce': 'Croce direzionale', 'mouse:sinistro': 'Clic sinistro', 'mouse:destro': 'Clic destro', 'mouse:centro': 'Rotella del mouse', 'mouse:muovi': 'Muovi il mouse' };
 /** Come si chiama un tasto quando sta da solo: le lettere del controller restano lettere, quelle della tastiera si distinguono. */
@@ -122,11 +127,15 @@ export const COMPONENTI: readonly Componente[] = [
   ...GLIFI.flatMap((g) => g.glifi.map((x) => c(`tasto:${x.genere}:${x.valore}`, nomeTasto(x), 'tasti', (t) => [creaGlifo(t, { nome: x.genere === 'lettera' ? `Tasto ${x.valore}` : nomeTasto(x), glifo: x })], { sezione: g.gruppo }))),
   ...etichette, ...testi, ...dialoghi, ...scelte,
   ...(Object.keys(NOMI_HUD) as (keyof typeof NOMI_HUD)[]).map((k) => c(`hud:${k}`, NOMI_HUD[k], 'hud', (t) => [creaHud(t, k)])),
+  c('hud:conseguenza', 'Conseguenza con la farfalla', 'hud', (t) => [creaHud(t, 'avviso', { nome: 'Avviso di conseguenza', testo: 'Questa scelta avrà conseguenze…', icona: 'farfalla-tratti' })], { tag: 'farfalla effetto azione scelta avviso' }),
+  c('hud:tieni-premuto', 'Tieni premuto per riavvolgere', 'hud', (t) => [creaTesto(t, { nome: 'Suggerimento', testo: 'Tieni premuto [L2] per riavvolgere\nIntanto, tieni premuto [R2] per andare più veloce', allinea: 'sinistra', stile: stileGioco(t, 34) })], { tag: 'riavvolgi rewind tempo suggerimento' }),
+  c('hud:sfoglia', 'Precedente, successiva, indietro', 'hud', (t) => { const gruppo = nuovoId('gruppo'); return ['Precedente', 'Successiva', 'Indietro'].map((testo, i) => creaTesto(t, { nome: testo, testo, gruppo, x: (i - 1) * 215, stile: stileGioco(t, 34) })); }, { tag: 'sfoglia album comandi foto' }),
+  c('hud:bivio', 'Due strade e il mouse', 'hud', (t, l) => [creaPrompt(t, { nome: 'Bivio', disposizione: 'arco', lingua: l, distanza: 1.15, testo: stileGioco(t, 60), azioni: ['ENTRA', 'RESTA FUORI'].map((testo, i) => ({ id: nuovoId(), glifo: { genere: 'freccia' as const, valore: i ? 'destra' : 'sinistra' }, testo, verbo: null, icona: null })) })], { tag: 'scelta mouse decidi' }),
   c('hud:mirino', 'Mirino della fotocamera', 'hud', () => [creaMirino(1440, 1080)], { tag: 'camera fotocamera' }),
   c('capitolo:minimo', 'Capitolo essenziale', 'capitoli', (t) => [creaCapitolo(t, 'minimo')]), c('capitolo:cinema', 'Capitolo da cinema', 'capitoli', (t) => [creaCapitolo(t, 'cinema')]),
   c('capitolo:luogo', 'Nome del luogo', 'capitoli', (t) => [creaCapitolo(t, 'luogo')]), c('capitolo:diario', 'Apertura da diario', 'capitoli', (t) => [creaCapitolo(t, 'diario')], { chiaro: true }),
   ...carta,
-  ...DISEGNI.map((d) => c(`adesivo:${d.chiave}`, d.nome, 'adesivi', (t) => { const r = d.rapporto ?? 1; return [creaAdesivo(t, { nome: d.nome, disegno: d.chiave, w: r >= 1 ? 160 * Math.min(1.8, r) : 160 * r, h: r >= 1 ? (160 * Math.min(1.8, r)) / r : 160 })]; }, { sezione: NOMI_CATEGORIE_DISEGNI[d.categoria], ...(d.tag ? { tag: d.tag } : {}) })),
+  ...DISEGNI.map((d) => c(`adesivo:${d.chiave}`, d.nome, 'adesivi', (t) => { const r = d.rapporto ?? 1; return [creaAdesivo(t, { nome: d.nome, disegno: d.chiave, ...(d.pieno ? { riempi: t.colore } : {}), w: r >= 1 ? 160 * Math.min(1.8, r) : 160 * r, h: r >= 1 ? (160 * Math.min(1.8, r)) / r : 160 })]; }, { sezione: NOMI_CATEGORIE_DISEGNI[d.categoria], ...(d.tag ? { tag: d.tag } : {}) })),
   ...scritte, ...frecce, ...fumetti,
   ...(Object.keys(NOMI_EFFETTI) as (keyof typeof NOMI_EFFETTI)[]).map((k) => c(`effetto:${k}`, NOMI_EFFETTI[k], 'effetti', () => [creaOverlay(k)])),
   ...cornici,

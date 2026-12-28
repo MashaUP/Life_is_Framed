@@ -8,7 +8,9 @@ import { DISEGNI } from '../../modelli/disegni.ts';
 import { allinea, distribuisci, raggruppa, riordina, separaGruppo, type Bordo } from '../../modelli/operazioni.ts';
 import { famigliaCss, NOMI_GRUPPI, tuttiIFont, type GruppoFont } from '../../nucleo/font.ts';
 import { nuovoSeme } from '../../nucleo/id.ts';
-import type { Allineamento, Animazione, Contorno, Elemento, Glifo, StileContorno, StileFreccia, StileGlifo, StileTesto } from '../../nucleo/tipi.ts';
+import { STILI_CONTORNO } from '../../modelli/contorni.ts';
+import { trattiBase } from '../../nucleo/tratti.ts';
+import type { Allineamento, Animazione, Contorno, Elemento, Glifo, StileFreccia, StileGlifo, StileTesto, Tratti } from '../../nucleo/tipi.ts';
 import { Campo, Colori, Cursore, Levetta, Scelte, Tendina } from '../comuni.tsx';
 import { chiediTesto } from '../avvisi.tsx';
 import { Disegno } from '../disegno.tsx';
@@ -52,15 +54,12 @@ export const Allinea = ({ valore, cambia }: { valore: Allineamento; cambia: (v: 
 
 // ── Contorno ────────────────────────────────────────────────────────────────────────────────────────────────
 
-export const STILI_CONTORNO: readonly { v: StileContorno; nome: string }[] = [{ v: 'schizzo', nome: 'Schizzo' }, { v: 'pulito', nome: 'Pulito' }, { v: 'doppio', nome: 'Ripassato' }, { v: 'gesso', nome: 'Gesso' }, { v: 'tratteggio', nome: 'Tratteggio' }, { v: 'alone', nome: 'Alone' }, { v: 'cerchi', nome: 'Cerchiato' }];
-/** Contorni pronti: un tocco e il soggetto cambia faccia. */
-export const CONTORNI_PRONTI: readonly { chiave: string; nome: string; x: Partial<Contorno> }[] = [
-  { chiave: 'sottile', nome: 'Bianco sottile', x: { stile: 'schizzo', colore: '#ffffff', spessore: 3.5, bagliore: 0, tremolio: 20, velo: 0, distanza: 2 } }, { chiave: 'spesso', nome: 'Bianco spesso', x: { stile: 'schizzo', colore: '#ffffff', spessore: 9, bagliore: 0, tremolio: 26, velo: 0, distanza: 4 } },
-  { chiave: 'bagliore', nome: 'Con bagliore', x: { stile: 'schizzo', colore: '#ffffff', spessore: 5, bagliore: 70, coloreBagliore: '#ffffff', sfoca: 16, tremolio: 22, velo: 0 } }, { chiave: 'alone', nome: 'Alone morbido', x: { stile: 'alone', colore: '#eef1ff', coloreBagliore: '#8ea2ff', spessore: 4, bagliore: 70, sfoca: 30, tremolio: 10, velo: 0 } },
-  { chiave: 'tratteggio', nome: 'Tratteggiato', x: { stile: 'tratteggio', colore: '#ffffff', spessore: 5, bagliore: 0, distanza: 6, velo: 0 } }, { chiave: 'mano', nome: 'Schizzato', x: { stile: 'doppio', colore: '#ffffff', spessore: 4, tremolio: 55, bagliore: 0, velo: 0 } },
-  { chiave: 'gesso', nome: 'Gesso', x: { stile: 'gesso', colore: '#ffffff', spessore: 9, tremolio: 42, bagliore: 0, velo: 0 } }, { chiave: 'animato', nome: 'Animato', x: { stile: 'doppio', colore: '#ffffff', spessore: 4.5, tremolio: 50, bagliore: 20, animato: true, velocita: 6, velo: 0 } },
-  { chiave: 'cerchi', nome: 'Cerchiato', x: { stile: 'cerchi', colore: '#ffffff', spessore: 5, tremolio: 40, distanza: 24, bagliore: 0, velo: 0 } }, { chiave: 'azzurro', nome: 'Memoria blu', x: { stile: 'schizzo', colore: '#cfe0ff', coloreBagliore: '#5a78ff', spessore: 5, bagliore: 80, sfoca: 22, velo: 0.16, coloreVelo: '#4f6dff' } },
-];
+/** Le linee a mano che riempiono la sagoma. */
+function TrattiEditor({ k, cambia }: { k: Contorno; cambia: (x: Partial<Contorno>, gruppo: string) => void }): ReactElement {
+  const t = k.tratti ?? null, su = (x: Partial<Tratti>, g: string): void => cambia({ tratti: { ...(t ?? trattiBase()), ...x } }, g);
+  return <><Campo nome="Linee dentro la sagoma"><Tendina valore={t?.tipo ?? ''} voci={[{ v: '', nome: 'Nessuna' }, { v: 'linee', nome: 'Linee inclinate' }, { v: 'zigzag', nome: 'Zig zag' }, { v: 'gesso', nome: 'Gesso' }]} cambia={(v) => (v ? su({ tipo: v as Tratti['tipo'], ...(t ? {} : v === 'gesso' ? { spessore: 8 } : {}) }, 'tratti-tipo') : cambia({ tratti: null }, 'tratti-tipo'))} /></Campo>
+    {t && <><div className="due"><Cursore nome="Inclinazione" valore={t.angolo} min={0} max={180} base={52} unita="°" cambia={(angolo) => su({ angolo }, 'tratti-angolo')} /><Cursore nome="Fitte" valore={t.fitto} min={0} max={100} base={60} cambia={(fitto) => su({ fitto }, 'tratti-fitto')} /></div><div className="due"><Cursore nome="Spessore delle linee" valore={t.spessore} min={0.5} max={20} passo={0.5} base={3.5} cambia={(spessore) => su({ spessore }, 'tratti-spessore')} /><Cursore nome="Opacità delle linee" valore={t.opacita * 100} min={0} max={100} base={95} unita="%" cambia={(v) => su({ opacita: v / 100 }, 'tratti-opacita')} /></div></>}</>;
+}
 
 export function ContornoEditor({ k, cambia }: { k: Contorno; cambia: (x: Partial<Contorno>, gruppo: string) => void }): ReactElement {
   return (
@@ -76,6 +75,8 @@ export function ContornoEditor({ k, cambia }: { k: Contorno; cambia: (x: Partial
       {(k.bagliore > 0 || k.stile === 'alone') && <><Cursore nome="Morbidezza del bagliore" valore={k.sfoca} min={1} max={80} base={10} cambia={(sfoca) => cambia({ sfoca }, 'sfoca')} /><Colori nome="Colore del bagliore" valore={k.coloreBagliore} cambia={(coloreBagliore) => cambia({ coloreBagliore }, 'bagliore-colore')} /></>}
       <Cursore nome="Velo di colore dentro" valore={k.velo * 100} min={0} max={100} base={0} unita="%" cambia={(v) => cambia({ velo: v / 100 }, 'velo')} />
       {k.velo > 0 && <Colori nome="Colore del velo" valore={k.coloreVelo} cambia={(coloreVelo) => cambia({ coloreVelo }, 'velo-colore')} />}
+      <TrattiEditor k={k} cambia={cambia} />
+      <Cursore nome="Dettagli dentro la sagoma" valore={k.interne ?? 0} min={0} max={100} base={0} cambia={(interne) => cambia({ interne }, 'interne')} />
       <Levetta nome="Solo il profilo esterno" spiega="Ignora i buchi, come lo spazio tra braccio e corpo" attiva={k.soloEsterno} cambia={(soloEsterno) => cambia({ soloEsterno }, 'esterno')} />
       <Levetta nome="Animato" spiega="Si muove qui, in anteprima e nei video" attiva={k.animato} cambia={(animato) => cambia({ animato }, 'animato')} />
       {k.animato && <Cursore nome="Velocità" valore={k.velocita} min={1} max={15} base={5} cambia={(velocita) => cambia({ velocita }, 'velocita')} />}
@@ -95,7 +96,7 @@ export function GlifoEditor({ s, cambia, titolo = 'Aspetto dei tasti' }: { s: St
   );
 }
 
-const nomeGlifo = (g: Glifo): string => (g.genere === 'lettera' ? g.valore : g.genere === 'freccia' ? ({ su: '↑', giu: '↓', sinistra: '←', destra: '→', croce: '✥' }[g.valore] ?? g.valore) : g.genere === 'mouse' ? nomeTasto(g) : g.genere === 'tasto' ? `[${g.valore}]` : DISEGNI.find((d) => d.chiave === g.valore)?.nome ?? g.valore);
+const nomeGlifo = (g: Glifo): string => (g.genere === 'lettera' ? g.valore : g.genere === 'forma' ? ({ triangolo: '△', quadrato: '□', cerchio: '○', croce: '✕' }[g.valore] ?? g.valore) : g.genere === 'freccia' ? ({ su: '↑', giu: '↓', sinistra: '←', destra: '→', croce: '✥' }[g.valore] ?? g.valore) : g.genere === 'mouse' ? nomeTasto(g) : g.genere === 'tasto' ? `[${g.valore}]` : DISEGNI.find((d) => d.chiave === g.valore)?.nome ?? g.valore);
 export function ScegliGlifo({ valore, cambia, etichetta = 'Tasto' }: { valore: Glifo | null; cambia: (g: Glifo) => void; etichetta?: string }): ReactElement {
   const v = valore ? `${valore.genere}:${valore.valore}` : '', noto = GLIFI.some((g) => g.glifi.some((x) => `${x.genere}:${x.valore}` === v));
   return (
@@ -117,15 +118,17 @@ export function ScegliDisegno({ valore, cambia, nome = 'Icona', nessuno }: { val
 
 // ── Frecce ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-const PUNTE = { aperta: 'Aperta', piena: 'Piena', punto: 'Punto', cerchio: 'Cerchio', nessuna: 'Nessuna' } as const;
-export function FrecciaEditor({ s, cambia }: { s: StileFreccia; cambia: (x: Partial<StileFreccia>, gruppo: string) => void }): ReactElement {
+const PUNTE = { aperta: 'Aperta', piena: 'Piena', triangolo: 'Triangolo grande', punto: 'Punto', cerchio: 'Cerchio', nessuna: 'Nessuna' } as const;
+export function FrecciaEditor({ s, cambia, libera = false }: { s: StileFreccia; cambia: (x: Partial<StileFreccia>, gruppo: string) => void; /** Una freccia per conto suo può cambiare percorso; quella di un nome segue il nome. */ libera?: boolean }): ReactElement {
   return (
     <>
+      {libera && <Campo nome="Percorso"><Tendina valore={s.forma ?? 'arco'} voci={{ arco: 'Arco', onda: 'Onda', ricciolo: 'Con un ricciolo', gomito: 'A gomito', uncino: 'Uncino' }} cambia={(forma) => cambia({ forma }, 'forma')} /></Campo>}
       <Colori nome="Colore" valore={s.colore} cambia={(colore) => cambia({ colore }, 'colore')} />
       <div className="due"><Cursore nome="Spessore" valore={s.spessore} min={1} max={24} passo={0.5} base={4.5} cambia={(spessore) => cambia({ spessore }, 'spessore')} /><Cursore nome="Curva" valore={s.curva * 100} min={-160} max={160} base={22} cambia={(v) => cambia({ curva: v / 100 }, 'curva')} /></div>
       <div className="due"><Campo nome="Punta"><Tendina valore={s.punta} voci={PUNTE} cambia={(punta) => cambia({ punta }, 'punta')} /></Campo><Campo nome="All’inizio"><Tendina valore={s.puntaInizio} voci={PUNTE} cambia={(puntaInizio) => cambia({ puntaInizio }, 'punta')} /></Campo></div>
       <div className="due"><Cursore nome="Grandezza punta" valore={s.grandezza} min={6} max={70} base={19} cambia={(grandezza) => cambia({ grandezza }, 'grandezza')} /><Cursore nome="Incertezza" valore={s.tremolio} min={0} max={100} base={18} cambia={(tremolio) => cambia({ tremolio }, 'tremolio')} /></div>
       <Levetta nome="Tratteggiata" attiva={s.tratteggio} cambia={(tratteggio) => cambia({ tratteggio }, 'tratteggio')} />
+      <Levetta nome="Segno di gesso" attiva={!!s.gesso} cambia={(gesso) => cambia({ gesso }, 'gesso')} />
     </>
   );
 }

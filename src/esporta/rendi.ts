@@ -1,4 +1,5 @@
 // Dalla pagina all'immagine finale. Si ridisegna tutto da capo a piena risoluzione, con le foto originali: non è uno screenshot dell'editor.
+import { preparaQuadri } from '../disegno/foto.ts';
 import { disegnaPagina } from '../disegno/pagina.ts';
 import { creaTela, type Tela } from '../disegno/tela.ts';
 import { font } from '../nucleo/font.ts';
@@ -41,12 +42,13 @@ export async function assicuraFont(pagine: readonly Pagina[]): Promise<void> {
 }
 
 export interface OpzioniResa { trasparente?: boolean; tempo?: number; animato?: boolean; solo?: Parameters<typeof disegnaPagina>[2]['solo'] }
-export interface Resa { tela: Tela; disposizione: Disposizione; /** Vero se il dispositivo non regge la misura chiesta e l'immagine è stata ridotta. */ ridotta: boolean; /** La larghezza chiesta, in pixel. */ piena: number; mancano: Id[] }
+export interface Resa { tela: Tela; disposizione: Disposizione; /** Vero se il dispositivo non regge la misura chiesta e l'immagine è stata ridotta. */ ridotta: boolean; /** La larghezza chiesta, in pixel. */ piena: number; /** Foto e maschere che la pagina voleva e che non ci sono. */ mancano: Id[] }
 
 export async function rendiPagina(p: Pagina, prof: Pick<ProfiloEsportazione, 'w' | 'h' | 'adatta' | 'colore' | 'stampa'>, o: OpzioniResa = {}, risorse?: FornitorePieno): Promise<Resa> {
   await assicuraFont([p]);
   const ids = risorseDi([p]), r = risorse ?? (await perEsportare(ids.immagini, ids.maschere));
   try {
+    await preparaQuadri([p], r);
     let d = disponi(p, prof, scalaOriginale(p)), ridotta = false; const piena = d.w;
     for (let giro = 0; giro < 7; giro++) {
       const t = telaValida(d.w, d.h);
@@ -54,9 +56,9 @@ export async function rendiPagina(p: Pagina, prof: Pick<ProfiloEsportazione, 'w'
         try {
           if (!o.trasparente) { t.g.fillStyle = prof.colore || '#ffffff'; t.g.fillRect(0, 0, d.w, d.h); }
           t.g.save(); if (d.bordo) { t.g.beginPath(); t.g.rect(d.bordo, d.bordo, d.w - 2 * d.bordo, d.h - 2 * d.bordo); t.g.clip(); } t.g.translate(Math.round(d.x), Math.round(d.y));
-          disegnaPagina(t.g, p, { k: d.k, risorse: r, finale: true, senzaSfondo: o.trasparente ?? false, tempo: o.tempo ?? 0, animato: o.animato ?? false, ...(o.solo ? { solo: o.solo } : {}) });
+          disegnaPagina(t.g, p, { k: d.k, risorse: r, finale: true, esatto: true, senzaSfondo: o.trasparente ?? false, tempo: o.tempo ?? 0, animato: o.animato ?? false, ...(o.solo ? { solo: o.solo } : {}) });
           t.g.restore();
-          return { tela: t.tela, disposizione: d, ridotta, piena, mancano: r.mancano };
+          return { tela: t.tela, disposizione: d, ridotta, piena, mancano: [...r.mancano] };
         } catch (e) { t.tela.width = 0; if (!(e instanceof RangeError) && !/memory|alloc|insufficiente|out of/i.test((e as Error).message)) throw e; }
       }
       ridotta = true;

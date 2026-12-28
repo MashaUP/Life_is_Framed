@@ -3,7 +3,7 @@ import type { Contorno, StileFreccia, StileGlifo, Tema } from '../nucleo/tipi.ts
 
 export const contornoBase = (x: Partial<Contorno> = {}): Contorno => ({
   visibile: true, stile: 'schizzo', colore: '#ffffff', spessore: 5, opacita: 1, bagliore: 18, coloreBagliore: '#ffffff', sfoca: 10, distanza: 2, tremolio: 26, leviga: 30,
-  soloEsterno: false, velo: 0, coloreVelo: '#ffffff', animato: false, velocita: 5, ...x,
+  soloEsterno: false, velo: 0, coloreVelo: '#ffffff', tratti: null, interne: 0, animato: false, velocita: 5, ...x,
 });
 export const frecciaBase = (x: Partial<StileFreccia> = {}): StileFreccia => ({
   colore: '#ffffff', spessore: 4.5, curva: 0.22, punta: 'aperta', puntaInizio: 'nessuna', tratteggio: false, tremolio: 18, grandezza: 19, ...x,

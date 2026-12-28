@@ -1,7 +1,7 @@
 // Pezzi della Collezione: copertine, moduli di gioco e copia, azioni su una scheda.
 import { segnala } from '../assistente/eventi.ts';
 import { useMemo, useState, type ReactElement } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Check, CheckCheck, ChevronDown, Circle, Pause, Play, Plus, Trophy, X } from 'lucide-react';
 import { copiePerGioco, doppione, NOMI_POSSESSO, NOMI_STATO, NOMI_VOCE, nuovaCopia, nuovoGioco, possesso, semina, eCompletato } from '../../dati/collezione.ts';
 import { metti, scrivi, tutti, type Modifica } from '../../dati/db.ts';
 import { dataLunga } from '../../dati/ricordi.ts';
@@ -9,7 +9,7 @@ import type { Copia, Franchise, Gioco, StatoGioco, TipoVoce } from '../../dati/t
 import { EDIZIONI, NEGOZI, PIATTAFORME, VERSIONE_CATALOGO } from '../../modelli/catalogo.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import { conferma, eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
-import { Area, Campo, CampoEtichette, Finestra, Foto, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
+import { Area, Campo, CampoEtichette, Finestra, Foto, Menu, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
 import { Disegno } from '../disegno.tsx';
 import { frontespizio } from '../frontespizio.ts';
 import { Piede, useModulo } from '../diario/moduli.tsx';
@@ -32,11 +32,26 @@ export function useCollezione(): Dati | null { const giochi = useTabella('giochi
 // ── Copertine ───────────────────────────────────────────────────────────────────────────────────────────────
 
 /** La copertina messa da chi usa l'app, oppure un frontespizio disegnato da noi: mai copertine ufficiali. */
-export function Copertina({ g, className }: { g: Pick<Gioco, 'copertina' | 'titolo' | 'predefinito'>; className?: string }): ReactElement {
-  if (g.copertina) return <span className={`copertina ${className ?? ''}`}><Foto id={g.copertina} alt="" /></span>;
+export function Copertina({ g, className, grande }: { g: Pick<Gioco, 'copertina' | 'titolo' | 'predefinito'>; className?: string; /** Si vede in grande: serve l'immagine intera, non la miniatura. */ grande?: boolean }): ReactElement {
+  if (g.copertina) return <span className={`copertina ${className ?? ''}`}><Foto id={g.copertina} alt="" intera={!!grande} /></span>;
   const f = frontespizio(g), titolo = g.titolo.replace(/^Life is Strange: /, '') || 'Senza titolo';
   return <span className={`copertina disegnata ${className ?? ''}`} style={{ background: f.sfondo }} aria-hidden="true"><Disegno chiave={f.disegno} lato={100} spessore={3.6} /><span className="titolo-copertina" style={{ fontSize: `${titolo.length > 34 ? 8.4 : titolo.length > 18 ? 10 : 12.5}cqw` }}>{titolo}</span></span>;
 }
+
+/** I nomi corti delle piattaforme, per stare su una copertina. */
+const SIGLE: Readonly<Record<string, string>> = { 'PlayStation 5': 'PS5', 'PlayStation 4': 'PS4', 'PlayStation 3': 'PS3', 'Xbox Series X|S': 'Series X|S', 'Nintendo Switch 2': 'Switch 2', 'Nintendo Switch': 'Switch' };
+export const sigla = (p: string): string => SIGLE[p] ?? p;
+/** Di chi ce l'ha contano le copie; degli altri, dove è uscito. */
+export const piattaformeDi = (g: Pick<Gioco, 'piattaforme'>, copie: readonly Copia[]): string[] => (copie.length ? [...new Set(copie.map((c) => c.piattaforma).filter(Boolean))] : g.piattaforme);
+export function Sigle({ g, copie, quante = 3 }: { g: Gioco; copie: readonly Copia[]; quante?: number }): ReactElement | null {
+  const l = piattaformeDi(g, copie), altre = l.length - quante; return l.length ? <span className={`sigle${copie.length ? ' mie' : ''}`}>{l.slice(0, altre === 1 ? quante + 1 : quante).map((p) => <span key={p} title={p}>{sigla(p)}</span>)}{altre > 1 && <span title={l.slice(quante).join(', ')}>+{altre}</span>}</span> : null;
+}
+
+const SEGNI_STATO: Record<StatoGioco, ReactElement> = { 'non-iniziato': <Circle size={13} />, 'in-corso': <Play size={12} fill="currentColor" />, giocato: <Check size={14} strokeWidth={3} />, completato: <CheckCheck size={14} strokeWidth={2.6} />, 'completato-100': <Trophy size={13} />, abbandonato: <X size={14} strokeWidth={3} />, 'in-pausa': <Pause size={12} fill="currentColor" /> };
+/** A che punto è la partita: segno, colore e parole insieme. */
+export const Stato = ({ s }: { s: StatoGioco }): ReactElement => <span className="stato" data-stato={s}>{SEGNI_STATO[s]}{NOMI_STATO[s]}</span>;
+/** Il menu per cambiare la partita da dove si è, senza aprire la scheda. */
+export const CambiaStato = ({ g }: { g: Gioco }): ReactElement => <Menu etichetta={`Partita di «${g.titolo}»: ${NOMI_STATO[g.progresso.stato].toLowerCase()}. Cambia`} className="scelta-stato" voci={(Object.keys(NOMI_STATO) as StatoGioco[]).map((s) => ({ nome: NOMI_STATO[s], icona: SEGNI_STATO[s], fai: () => void segnaStato(g, s) }))}><Stato s={g.progresso.stato} /><ChevronDown size={15} /></Menu>;
 
 export const anno = (g: Pick<Gioco, 'uscita'>): string => g.uscita.slice(0, 4) || 'Data ignota';
 export const soldi = (n: number, valuta: string): string => { try { return n.toLocaleString(linguaApp(), { style: 'currency', currency: valuta }); } catch { return `${n.toFixed(2)} ${valuta}`; } };

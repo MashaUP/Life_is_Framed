@@ -2,7 +2,7 @@
 import type { Maschera } from '../maschere/maschera.ts';
 import { angoliDi, contiene, distanzaSegmento, riquadroDi, trasformato, unisci } from '../nucleo/geometria.ts';
 import { applica, inversa } from '../nucleo/matrice.ts';
-import { arco } from '../nucleo/tratto.ts';
+import { percorsoFreccia } from '../nucleo/tratto.ts';
 import type { ElPrompt, ElScelta, ElSoggetto, Elemento, Pagina, Punto, Rett } from '../nucleo/tipi.ts';
 import { matriceDi, matriceSoggetto, riquadroSoggetto } from './contorno.ts';
 import { disponiPrompt, ingombro, lineaEtichetta, misuraScelta } from './elementi.ts';
@@ -39,7 +39,7 @@ export function toccato(e: Elemento, p: Pagina, q: Punto, aria: number, maschera
     default:
   }
   const l = applica(inversa(matriceDi(e)), q), r = ingombro(e, p), a = aria / Math.max(0.05, e.scala);
-  if (e.tipo === 'freccia') return vicinoLinea(l, arco(e.da, e.a, e.stile.curva), a + e.stile.spessore);
+  if (e.tipo === 'freccia') return vicinoLinea(l, percorsoFreccia(e.da, e.a, e.stile.curva, e.stile.forma), a + e.stile.spessore);
   if (e.tipo === 'disegno') return e.tratti.some((t) => { if (t.strumento === 'gomma') return false; const pt: Punto[] = []; for (let i = 0; i < t.punti.length; i += 3) pt.push({ x: t.punti[i]!, y: t.punti[i + 1]! }); return pt.length === 1 ? Math.hypot(pt[0]!.x - l.x, pt[0]!.y - l.y) <= a + t.spessore : vicinoLinea(l, pt, a + t.spessore / 2); });
   if (e.tipo === 'mirino') return contiene(allarga(r, a), l) && !contiene(allarga(r, -46), l); // solo la cornice: dentro si tocca ciò che c'è sotto
   return contiene(allarga(r, a), l);
@@ -50,6 +50,8 @@ const allarga = (r: Rett, a: number): Rett => ({ x: r.x - a, y: r.y - a, w: r.w 
 /** Riquadro che contiene tutti gli elementi dati. */
 export function insieme(es: readonly Elemento[], p: Pagina): Rett { return riquadroDi(es.flatMap((e) => angoliPagina(e, p))); }
 
+/** Il posto di ogni azione sulla pagina, tasto e scritta insieme. */
+export const vociSullaPagina = (e: ElPrompt): Rett[] => { const D = e.glifo.dimensione, m = matriceDi(e); return disponiPrompt(e).voci.map((v) => riquadroDi(angoliDi(unisci([{ x: v.gx - v.gw / 2, y: v.gy - D / 2, w: v.gw, h: D }, { x: v.tx, y: v.ty, w: v.t.w, h: v.t.h }])).map((q) => applica(m, q)))); };
 /** Quale azione sta sotto un punto della pagina, tasto o scritta che sia; -1 se nessuna. */
 export function azioneSotto(e: ElPrompt, q: Punto, aria = 12): number {
   const l = applica(inversa(matriceDi(e)), q), D = e.glifo.dimensione;

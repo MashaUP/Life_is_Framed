@@ -42,7 +42,7 @@
 
 /* ── Le raccolte ── */
 /* Una griglia sola per tutta l'app: più lo schermo è largo, più schede ci stanno. Ogni raccolta dice soltanto quanto è larga almeno una sua scheda (--col). */
-:where(.modelli, .stampe, .griglia-voci, .pezzi, .griglia-giochi, .giochi-dettagli, .luoghi, .ricordi-gioco, .sfide, .voci-linea, .campioni, .serie, .personaggi) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col, var(--scheda))), 1fr)); gap: var(--righe) var(--tra); }
+:where(.modelli, .stampe, .griglia-voci, .pezzi, .griglia-giochi, .luoghi, .ricordi-gioco, .sfide, .voci-linea, .campioni, .serie, .personaggi) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col, var(--scheda))), 1fr)); gap: var(--righe) var(--tra); }
 /* Quando le schede sono poche si allargano, invece di lasciare mezzo schermo vuoto. Due sole si fermano prima di riempire la finestra in altezza */
 .modelli { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col, var(--scheda))), 1fr)); }
 .modelli:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 60dvh)); }

@@ -86,6 +86,10 @@ function figura(g: Pennello, glifo: Glifo, D: number, colore: string, aspetto: S
     g.rotate({ su: 0, destra: Math.PI / 2, giu: Math.PI, sinistra: -Math.PI / 2 }[glifo.valore] ?? 0);
     const t: Punto[][] = [[{ x: 0, y: D * 0.25 }, { x: 0, y: -D * 0.22 }], [{ x: -D * 0.18, y: -D * 0.05 }, { x: 0, y: -D * 0.24 }, { x: D * 0.18, y: -D * 0.05 }]];
     for (const p of t) segno(g, p, { colore, spessore: D * 0.095, tremolio: 6, seme, punte: 0.2 });
+  } else if (glifo.genere === 'forma') {
+    // Triangolo, quadrato, cerchio e croce, tracciati a mano
+    const r = D * 0.23, l: Punto[][] = glifo.valore === 'triangolo' ? [[{ x: 0, y: -r * 1.08 }, { x: r * 1.06, y: r * 0.78 }, { x: -r * 1.06, y: r * 0.78 }]] : glifo.valore === 'quadrato' ? [[{ x: -r * 0.9, y: -r * 0.9 }, { x: r * 0.9, y: -r * 0.9 }, { x: r * 0.9, y: r * 0.9 }, { x: -r * 0.9, y: r * 0.9 }]] : glifo.valore === 'cerchio' ? [cerchioMano(0, 0, r, r, seme + 1, 1)] : [[{ x: -r * 0.88, y: -r * 0.88 }, { x: r * 0.88, y: r * 0.88 }], [{ x: r * 0.88, y: -r * 0.88 }, { x: -r * 0.88, y: r * 0.88 }]];
+    for (const [i, p] of l.entries()) segno(g, p, { colore, spessore: D * 0.062, tremolio: aspetto === 'pulito' ? 0 : 14, seme: seme + i, chiusa: glifo.valore !== 'croce', punte: 0.12, varia: 0.2 });
   } else if (glifo.genere === 'mouse') {
     const w = D * 0.36, h = D * 0.52;
     g.lineWidth = D * 0.055; g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, w / 2); g.stroke();

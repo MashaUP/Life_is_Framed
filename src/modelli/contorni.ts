@@ -1,0 +1,18 @@
+// I contorni pronti: un tocco e il soggetto cambia stile. Li usano l'editor, la Libreria e l'assistente.
+import { trattiBase } from '../nucleo/tratti.ts';
+import type { Contorno, StileContorno } from '../nucleo/tipi.ts';
+
+export const STILI_CONTORNO: readonly { v: StileContorno; nome: string }[] = [{ v: 'schizzo', nome: 'Schizzo' }, { v: 'pulito', nome: 'Pulito' }, { v: 'doppio', nome: 'Ripassato' }, { v: 'gesso', nome: 'Gesso' }, { v: 'tratteggio', nome: 'Tratteggio' }, { v: 'alone', nome: 'Alone' }, { v: 'pelo', nome: 'A ciuffi' }, { v: 'cerchio', nome: 'Un cerchio intorno' }, { v: 'cerchi', nome: 'Più cerchi intorno' }];
+/** Un contorno pronto dice tutto ciò che conta: quello che non nomina torna di partenza. */
+export const conPronto = (k: Contorno, x: Partial<Contorno>): Contorno => ({ ...k, animato: false, visibile: true, opacita: 1, velo: 0, tratti: null, interne: 0, ...x });
+/** Contorni pronti: un tocco e il soggetto cambia faccia. */
+export const CONTORNI_PRONTI: readonly { chiave: string; nome: string; x: Partial<Contorno> }[] = [
+  { chiave: 'sottile', nome: 'Bianco sottile', x: { stile: 'schizzo', colore: '#ffffff', spessore: 3.5, bagliore: 0, tremolio: 20, velo: 0, distanza: 2 } }, { chiave: 'spesso', nome: 'Bianco spesso', x: { stile: 'schizzo', colore: '#ffffff', spessore: 9, bagliore: 0, tremolio: 26, velo: 0, distanza: 4 } },
+  { chiave: 'bagliore', nome: 'Con bagliore', x: { stile: 'schizzo', colore: '#ffffff', spessore: 5, bagliore: 70, coloreBagliore: '#ffffff', sfoca: 16, tremolio: 22, velo: 0 } }, { chiave: 'alone', nome: 'Alone morbido', x: { stile: 'alone', colore: '#eef1ff', coloreBagliore: '#8ea2ff', spessore: 4, bagliore: 70, sfoca: 30, tremolio: 10, velo: 0 } },
+  { chiave: 'linee', nome: 'Linee dentro', x: { stile: 'schizzo', colore: '#ffffff', spessore: 6.5, tremolio: 24, bagliore: 0, distanza: 3, tratti: trattiBase({ angolo: 48, fitto: 52, spessore: 5.5 }) } }, { chiave: 'zigzag', nome: 'Scarabocchiato', x: { stile: 'doppio', colore: '#ffffff', spessore: 4.5, tremolio: 40, bagliore: 0, distanza: 3, tratti: trattiBase({ tipo: 'zigzag', angolo: 40, fitto: 60, spessore: 4.5 }) } },
+  { chiave: 'gessetto', nome: 'Gesso pieno', x: { stile: 'gesso', colore: '#ffffff', spessore: 11, tremolio: 40, bagliore: 0, distanza: 10, tratti: trattiBase({ tipo: 'gesso', angolo: 58, fitto: 56, spessore: 11 }) } }, { chiave: 'cerchio', nome: 'Cerchio', x: { stile: 'cerchio', colore: '#ffffff', spessore: 6, tremolio: 16, distanza: 10, bagliore: 0 } },
+  { chiave: 'pelo', nome: 'A ciuffi', x: { stile: 'pelo', colore: '#ffffff', spessore: 4.5, tremolio: 22, bagliore: 0, distanza: 2 } }, { chiave: 'dettagli', nome: 'Con i dettagli', x: { stile: 'schizzo', colore: '#ffffff', spessore: 5, tremolio: 22, bagliore: 0, distanza: 2, interne: 45 } },
+  { chiave: 'tratteggio', nome: 'Tratteggiato', x: { stile: 'tratteggio', colore: '#ffffff', spessore: 5, bagliore: 0, distanza: 6, velo: 0 } }, { chiave: 'mano', nome: 'Schizzato', x: { stile: 'doppio', colore: '#ffffff', spessore: 4, tremolio: 55, bagliore: 0, velo: 0 } },
+  { chiave: 'gesso', nome: 'Gesso', x: { stile: 'gesso', colore: '#ffffff', spessore: 9, tremolio: 42, bagliore: 0, velo: 0 } }, { chiave: 'animato', nome: 'Animato', x: { stile: 'doppio', colore: '#ffffff', spessore: 4.5, tremolio: 50, bagliore: 20, animato: true, velocita: 6, velo: 0 } },
+  { chiave: 'cerchi', nome: 'Cerchi', x: { stile: 'cerchi', colore: '#ffffff', spessore: 5, tremolio: 40, distanza: 24, bagliore: 0, velo: 0 } }, { chiave: 'azzurro', nome: 'Memoria blu', x: { stile: 'schizzo', colore: '#cfe0ff', coloreBagliore: '#5a78ff', spessore: 5, bagliore: 80, sfoca: 22, velo: 0.16, coloreVelo: '#4f6dff' } },
+];

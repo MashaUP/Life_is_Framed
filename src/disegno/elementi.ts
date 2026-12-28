@@ -4,18 +4,18 @@ import { conAlfa, leggibileSu, luce, mescola } from '../nucleo/colore.ts';
 import { ammorbidisci, bezier, limita, riquadroDi, tra, unisci } from '../nucleo/geometria.ts';
 import { applica, inversa, per, ruota, scala } from '../nucleo/matrice.ts';
 import { casuale } from '../nucleo/rumore.ts';
-import { arco, baffi, cerchioMano, direzioneFinale, nastro as striscia, spirale } from '../nucleo/tratto.ts';
+import { arco, baffi, cerchioMano, direzioneFinale, nastro as striscia, percorsoFreccia, spirale } from '../nucleo/tratto.ts';
 import type {
   Allineamento, Azione, Battuta, ElAdesivo, ElCapitolo, ElConfronto, ElDialogo, ElDisegno, Elemento, ElEtichetta, ElFreccia, ElFumetto, ElGlifo, ElHud, ElMirino, ElNota, ElPrompt, ElScelta, ElTesto,
-  Pagina, Punto, Rett, StileFreccia, StileTesto, Tratto,
+  Glifo, Pagina, Punto, Rett, StileFreccia, StileTesto, Tratto,
 } from '../nucleo/tipi.ts';
 import { carta, fondo } from './carta.ts';
 import { ingombroFoto } from './foto.ts';
 import { disegnaGlifo, icona, larghezzaGlifo } from './glifi.ts';
 import { percorso } from './percorsi.ts';
-import { segno, soloBagliore, traccia, tracciaMorbida, tramaGesso } from './pennello.ts';
+import { aGesso, segno, soloBagliore, svela, traccia, tracciaMorbida, tramaGesso } from './pennello.ts';
 import { componi, scrivi, type Composto } from './testo.ts';
-import { creaTela, semeOra, type Contesto, type Pennello, type Tela } from './tela.ts';
+import { creaTela, semeOra, type Contesto, type Immagine, type Pennello, type Tela } from './tela.ts';
 
 const centrato = (w: number, h: number): Rett => ({ x: -w / 2, y: -h / 2, w, h });
 const INCHIOSTRO = '#2b3353';
@@ -27,14 +27,27 @@ const piccolo = (s: StileTesto, k: number, x: Partial<StileTesto> = {}): StileTe
 
 interface VocePrompt { azione: Azione; i: number; gx: number; gy: number; gw: number; tx: number; ty: number; t: Composto; allinea: Allineamento; fondo: Rett | null }
 type Posto = 'su' | 'giu' | 'sinistra' | 'destra';
-const POSTI: Record<string, Posto> = { Y: 'su', X: 'sinistra', B: 'destra', A: 'giu', su: 'su', giu: 'giu', sinistra: 'sinistra', destra: 'destra' };
+const POSTI: Record<string, Posto> = { Y: 'su', X: 'sinistra', B: 'destra', A: 'giu', su: 'su', giu: 'giu', sinistra: 'sinistra', destra: 'destra', 'forma:triangolo': 'su', 'forma:quadrato': 'sinistra', 'forma:cerchio': 'destra', 'forma:croce': 'giu' };
+const postoDi = (g: Glifo): Posto | undefined => (g.genere === 'forma' ? POSTI[`forma:${g.valore}`] : g.genere === 'lettera' || g.genere === 'freccia' ? POSTI[g.valore] : undefined);
+/** Le tre famiglie di quattro tasti disposti a croce. */
+export const FAMIGLIE_TASTI: Readonly<Record<'lettere' | 'forme' | 'frecce', Readonly<Record<Posto, Glifo>>>> = {
+  lettere: { su: { genere: 'lettera', valore: 'Y' }, sinistra: { genere: 'lettera', valore: 'X' }, destra: { genere: 'lettera', valore: 'B' }, giu: { genere: 'lettera', valore: 'A' } },
+  forme: { su: { genere: 'forma', valore: 'triangolo' }, sinistra: { genere: 'forma', valore: 'quadrato' }, destra: { genere: 'forma', valore: 'cerchio' }, giu: { genere: 'forma', valore: 'croce' } },
+  frecce: { su: { genere: 'freccia', valore: 'su' }, sinistra: { genere: 'freccia', valore: 'sinistra' }, destra: { genere: 'freccia', valore: 'destra' }, giu: { genere: 'freccia', valore: 'giu' } },
+};
+export type FamigliaTasti = keyof typeof FAMIGLIE_TASTI;
+/** A quale famiglia appartengono i tasti di un gruppo di azioni; null se sono misti o di un altro genere. */
+export function famigliaDi(a: readonly Pick<Azione, 'glifo'>[]): FamigliaTasti | null { return (Object.keys(FAMIGLIE_TASTI) as FamigliaTasti[]).find((f) => a.length > 0 && a.every((x) => Object.values(FAMIGLIE_TASTI[f]).some((g) => g.genere === x.glifo.genere && g.valore === x.glifo.valore))) ?? null; }
+/** Le stesse azioni con i tasti di un'altra famiglia, ognuno al suo posto nella croce. */
+export function conFamiglia<T extends Pick<Azione, 'glifo'>>(a: readonly T[], f: FamigliaTasti): T[] { const liberi = (['su', 'sinistra', 'destra', 'giu'] as Posto[]).filter((p) => !a.some((x) => postoDi(x.glifo) === p)); return a.map((x) => { const p = postoDi(x.glifo) ?? liberi.shift(); return p ? { ...x, glifo: FAMIGLIE_TASTI[f][p] } : x; }); }
 
-export function disponiPrompt(e: ElPrompt): { voci: VocePrompt[]; box: Rett } {
+export function disponiPrompt(e: ElPrompt): { voci: VocePrompt[]; box: Rett; /** I tasti che non fanno niente, quando si mostra la croce intera. */ altri: { glifo: Glifo; x: number; y: number }[] } {
   const D = e.glifo.dimensione, d = e.distanza, voci: VocePrompt[] = [], n = e.azioni.length, st = suCarta(e.testo, e.fondo === 'nastro' || e.fondo === 'carta');
   const t = e.azioni.map((a) => componi(a.testo, st)), gw = e.azioni.map((a) => larghezzaGlifo(a.glifo, e.glifo)), aria = D * 0.3;
-  const croce = (e.disposizione === 'croce' && n > 1) || e.disposizione === 'arco';
+  const altri: { glifo: Glifo; x: number; y: number }[] = [], conAltri = e.disposizione === 'croce' && n > 0 && n < 4 && (e.altriTasti === 'spenti' || e.altriTasti === 'chiari') && !!famigliaDi(e.azioni), croce = (e.disposizione === 'croce' && (n > 1 || conAltri)) || e.disposizione === 'arco';
   if (croce) {
-    let posti = e.azioni.map((a) => (e.disposizione === 'arco' ? undefined : POSTI[a.glifo.valore]));
+    // Intorno al mouse contano solo le frecce: dicono da che parte sta la scritta
+    let posti = e.azioni.map((a) => (e.disposizione === 'arco' && a.glifo.genere !== 'freccia' ? undefined : postoDi(a.glifo)));
     if (posti.some((p) => !p) || new Set(posti).size !== n) posti = ([['destra'], ['sinistra', 'destra'], ['su', 'sinistra', 'destra'], ['su', 'sinistra', 'destra', 'giu']][Math.min(n, 4) - 1] ?? []) as Posto[];
     const ruotaP = e.disposizione === 'arco', px = (ruotaP ? 0.78 : 0.95) * D * d, py = (ruotaP ? 0.8 : 1.08) * D * d;
     e.azioni.forEach((azione, i) => {
@@ -43,6 +56,7 @@ export function disponiPrompt(e: ElPrompt): { voci: VocePrompt[]; box: Rett } {
       const tx = p === 'sinistra' ? gx - m - aria - c.w : p === 'destra' ? gx + m + aria : -c.w / 2, ty = p === 'su' ? gy - mv - D * 0.04 - c.h : p === 'giu' ? gy + mv + D * 0.04 : -c.h / 2;
       voci.push({ azione, i, gx, gy, gw: gw[i]!, tx, ty, t: c, allinea: p === 'sinistra' ? 'destra' : p === 'destra' ? 'sinistra' : 'centro', fondo: null });
     });
+    if (conAltri) { const f = FAMIGLIE_TASTI[famigliaDi(e.azioni)!]; for (const p of ['su', 'sinistra', 'destra', 'giu'] as Posto[]) if (!posti.includes(p)) altri.push({ glifo: f[p], x: p === 'sinistra' ? -px : p === 'destra' ? px : 0, y: p === 'su' ? -py : p === 'giu' ? py : 0 }); }
   } else if (e.disposizione === 'riga') {
     const w = t.map((c, i) => gw[i]! + aria * 0.8 + c.w), tot = w.reduce((a, b) => a + b, 0) + (n - 1) * D * 0.62 * d;
     let x = -tot / 2;
@@ -51,24 +65,27 @@ export function disponiPrompt(e: ElPrompt): { voci: VocePrompt[]; box: Rett } {
     const riga = Math.max(D * 1.2, ...t.map((c) => c.h * 1.06)) * d, mg = Math.max(0, ...gw), mt = Math.max(0, ...t.map((c) => c.w)), W = mg + aria + mt;
     e.azioni.forEach((azione, i) => { const y = (i - (n - 1) / 2) * riga; voci.push({ azione, i, gx: -W / 2 + mg / 2, gy: y, gw: gw[i]!, tx: -W / 2 + mg + aria, ty: y - t[i]!.h / 2, t: t[i]!, allinea: 'sinistra', fondo: { x: -W / 2 - D * 0.08, y: y - D * 0.54, w: W + D * 0.52, h: D * 1.08 } }); });
   }
-  const pezzi = voci.flatMap((v) => [{ x: v.gx - v.gw / 2, y: v.gy - D / 2, w: v.gw, h: D }, { x: v.tx, y: v.ty + v.t.h * 0.14, w: v.t.w, h: v.t.h * 0.72 }, ...(v.fondo && e.fondo !== 'nessuno' ? [v.fondo] : [])]);
+  const pezzi = voci.flatMap((v) => [{ x: v.gx - v.gw / 2, y: v.gy - D / 2, w: v.gw, h: D }, { x: v.tx, y: v.ty + v.t.h * 0.14, w: v.t.w, h: v.t.h * 0.72 }, ...(v.fondo && e.fondo !== 'nessuno' ? [v.fondo] : [])]); for (const a of altri) pezzi.push({ x: a.x - D / 2, y: a.y - D / 2, w: D, h: D });
   if (e.disposizione === 'arco') pezzi.push(centrato(D, D));
-  return { voci, box: pezzi.length ? unisci(pezzi) : centrato(D, D) };
+  return { voci, altri, box: pezzi.length ? unisci(pezzi) : centrato(D, D) };
 }
 
 function prompt(c: Contesto, e: ElPrompt): void {
-  const { g } = c, { voci } = disponiPrompt(e), st = suCarta(e.testo, e.fondo === 'nastro' || e.fondo === 'carta');
+  const { g } = c, { voci, altri } = disponiPrompt(e), st = suCarta(e.testo, e.fondo === 'nastro' || e.fondo === 'carta'), seme = semeOra(c, e.seme, e.anima === 'tremolio'), tot = voci.length + altri.length, q = c.svelo ?? 1;
+  /** Mentre si disegna, i tasti arrivano uno dopo l'altro. */
+  const arrivo = (i: number): number => (q >= 1 ? 1 : limita(q * (tot + 0.6) - i, 0, 1));
+  for (const [i, a] of altri.entries()) { const v = arrivo(voci.length + i); if (v <= 0) continue; const al = g.globalAlpha; g.globalAlpha = al * v * (e.altriTasti === 'chiari' ? 1 : 0.62); disegnaGlifo(c, a.glifo, e.altriTasti === 'chiari' ? e.glifo : { ...e.glifo, colore: '#565d6e', coloreSegno: '#14161f' }, a.x, a.y, seme + 60 + i * 5); g.globalAlpha = al; }
   if (e.disposizione === 'arco') {
-    disegnaGlifo(c, { genere: 'mouse', valore: 'sinistro' }, { ...e.glifo, aspetto: e.glifo.aspetto === 'pieno' ? 'anello' : e.glifo.aspetto, coloreSegno: e.glifo.colore, dimensione: e.glifo.dimensione * 0.98 }, 0, 0, e.seme);
+    disegnaGlifo(c, { genere: 'mouse', valore: 'sinistro' }, { ...e.glifo, aspetto: e.glifo.aspetto === 'pieno' ? 'anello' : e.glifo.aspetto, coloreSegno: e.glifo.colore, dimensione: e.glifo.dimensione * 0.98 }, 0, 0, seme);
   }
-  for (const v of voci) {
-    const a = g.globalAlpha;
-    if (e.attiva >= 0 && e.attiva !== v.i) g.globalAlpha = a * 0.5;
+  for (const [i, v] of voci.entries()) {
+    const a = g.globalAlpha, ar = arrivo(i); if (ar <= 0) continue; if (ar < 1) g.globalAlpha = a * ar;
+    if (e.attiva >= 0 && e.attiva !== v.i) g.globalAlpha = a * ar * 0.5;
     if (e.fondo !== 'nessuno' && v.t.w > 0) {
       const f = v.fondo ?? { x: v.tx - e.testo.corpo * 0.4, y: v.ty + v.t.h * 0.02, w: v.t.w + e.testo.corpo * 0.8, h: v.t.h * 0.96 };
       g.save(); g.translate(f.x + f.w / 2, f.y + f.h / 2); fondo(c, e.fondo, f.w, f.h, e.fondo === 'nastro' || e.fondo === 'carta' ? (luce(e.coloreFondo) < 0.2 ? '#e3d8c4' : e.coloreFondo) : e.coloreFondo, 0.62, e.seme + v.i * 11); g.restore();
     }
-    if (e.disposizione !== 'arco') disegnaGlifo(c, v.azione.glifo, e.glifo, v.gx, v.gy, e.seme + v.i * 5, e.attiva === v.i);
+    if (e.disposizione !== 'arco') disegnaGlifo(c, v.azione.glifo, e.glifo, v.gx, v.gy, seme + v.i * 5, e.attiva === v.i);
     scrivi(c, v.t, st, v.tx, v.ty, v.t.w, v.allinea, { seme: e.seme, glifi: e.glifo });
     g.globalAlpha = a;
   }
@@ -77,8 +94,11 @@ function prompt(c: Contesto, e: ElPrompt): void {
 // ── Frecce ed etichette ─────────────────────────────────────────────────────────────────────────────────────
 
 export function disegnaLineaFreccia(c: Contesto, linea: readonly Punto[], s: StileFreccia, seme: number): void {
+  if (linea.length < 2) return; const q = c.svelo ?? 1;
+  // Prima la linea, poi la punta
+  if (q < 1) { const senza = { ...s, punta: 'nessuna' as const, puntaInizio: 'nessuna' as const }; if (q < 0.82) svela({ ...c, svelo: undefined }, [linea], s.spessore * 4 + 16, q / 0.82, (d) => disegnaLineaFreccia(d, linea, senza, seme)); else disegnaLineaFreccia({ ...c, svelo: undefined }, linea, s, seme); return; }
+  if (s.gesso) { aGesso(c, (h) => disegnaLineaFreccia({ ...c, g: h }, linea, { ...s, gesso: false }, seme), 0.5, 0.72); return; }
   const { g } = c;
-  if (linea.length < 2) return;
   g.save();
   g.shadowColor = 'rgba(5,7,15,.4)'; g.shadowBlur = 7 * c.k;
   if (s.tratteggio) { g.strokeStyle = s.colore; g.lineWidth = s.spessore; g.lineCap = 'round'; g.setLineDash([s.spessore * 2.8, s.spessore * 2.5]); g.beginPath(); tracciaMorbida(g, linea); g.stroke(); g.setLineDash([]); } else segno(g, linea, { colore: s.colore, spessore: s.spessore, tremolio: s.tremolio, seme, punte: 0.45, varia: 0.3 });
@@ -87,10 +107,18 @@ export function disegnaLineaFreccia(c: Contesto, linea: readonly Punto[], s: Sti
     const p = l[l.length - 1]!, a = direzioneFinale(l, s.grandezza * 0.9), G = s.grandezza;
     g.fillStyle = s.colore; g.strokeStyle = s.colore;
     if (tipo === 'aperta') for (const b of baffi(p, a, G, q)) segno(g, b, { colore: s.colore, spessore: s.spessore, tremolio: s.tremolio * 0.5, seme: q, punte: 0.3 });
-    else if (tipo === 'piena') { const [x, y] = baffi({ x: p.x + Math.cos(a) * G * 0.25, y: p.y + Math.sin(a) * G * 0.25 }, a, G * 1.15, q, 0.46); g.beginPath(); g.moveTo(x[0]!.x, x[0]!.y); g.lineTo(x[2]!.x, x[2]!.y); g.lineTo(y[0]!.x, y[0]!.y); g.closePath(); g.fill(); g.lineWidth = s.spessore * 0.5; g.lineJoin = 'round'; g.stroke(); } else if (tipo === 'punto') { g.beginPath(); g.arc(p.x, p.y, G * 0.36, 0, Math.PI * 2); g.fill(); } else segno(g, cerchioMano(p.x, p.y, G * 0.5, G * 0.5, q, 1.1), { colore: s.colore, spessore: s.spessore * 0.75, tremolio: s.tremolio, seme: q });
+    else if (tipo === 'triangolo') puntone(g, p, a, G, q); else if (tipo === 'piena') { const [x, y] = baffi({ x: p.x + Math.cos(a) * G * 0.25, y: p.y + Math.sin(a) * G * 0.25 }, a, G * 1.15, q, 0.46); g.beginPath(); g.moveTo(x[0]!.x, x[0]!.y); g.lineTo(x[2]!.x, x[2]!.y); g.lineTo(y[0]!.x, y[0]!.y); g.closePath(); g.fill(); g.lineWidth = s.spessore * 0.5; g.lineJoin = 'round'; g.stroke(); } else if (tipo === 'punto') { g.beginPath(); g.arc(p.x, p.y, G * 0.36, 0, Math.PI * 2); g.fill(); } else segno(g, cerchioMano(p.x, p.y, G * 0.5, G * 0.5, q, 1.1), { colore: s.colore, spessore: s.spessore * 0.75, tremolio: s.tremolio, seme: q });
   };
   punta(linea, s.punta, seme + 3); punta([...linea].reverse(), s.puntaInizio, seme + 8);
   g.restore();
+}
+
+/** La punta grossa e piena del gioco: un triangolo storto, con qualche scheggia di colore che manca vicino alla base. */
+function puntone(g: Pennello, p: Punto, a: number, G: number, seme: number): void {
+  const r = casuale(seme), l = G * 1.55, m = G * 0.72, co = Math.cos(a), si = Math.sin(a), q = (u: number, v: number): Punto => ({ x: p.x + co * u - si * v, y: p.y + si * u + co * v }), f = new Path2D(), punta = q(G * 0.4, (r() - 0.5) * G * 0.1), su = q(G * 0.4 - l * (0.98 + r() * 0.16), -m * (0.92 + r() * 0.24)), giu = q(G * 0.4 - l * (0.9 + r() * 0.2), m * (0.86 + r() * 0.24)), dentro = q(G * 0.4 - l * (0.84 + r() * 0.08), (r() - 0.5) * m * 0.3);
+  f.moveTo(punta.x, punta.y); const meta = (u: Punto, v: Punto, d: number): Punto => ({ x: (u.x + v.x) / 2 + (r() - 0.5) * d, y: (u.y + v.y) / 2 + (r() - 0.5) * d }), c1 = meta(punta, su, G * 0.1), c2 = meta(giu, punta, G * 0.1); f.quadraticCurveTo(c1.x, c1.y, su.x, su.y); f.quadraticCurveTo(dentro.x, dentro.y, giu.x, giu.y); f.quadraticCurveTo(c2.x, c2.y, punta.x, punta.y); f.closePath();
+  if (G > 15) for (let i = 0; i < 3; i++) { const u = G * 0.4 - l * (0.62 + r() * 0.24), v = (r() - 0.5) * m * 1.05, z = q(u, v), d = G * (0.05 + r() * 0.07), v0 = a + (r() - 0.5) * 0.3; f.moveTo(z.x + Math.cos(v0) * d, z.y + Math.sin(v0) * d); f.ellipse(z.x, z.y, d, d * 0.16, v0, 0, Math.PI * 2); }
+  g.fill(f, 'evenodd');
 }
 
 interface MisuraEtichetta { t: Composto; d: Composto | null; s: Composto | null; st: StileTesto; sd: StileTesto; ss: StileTesto; w: number; h: number; box: Rett }
@@ -118,8 +146,8 @@ const SEGNI_STATO: Record<string, string> = { nuovo: 'stella', visto: 'spunta', 
 function etichetta(c: Contesto, e: ElEtichetta): void {
   const { g } = c, m = misuraEtichetta(e);
   // La freccia vive nello spazio della pagina: ruotare il nome non sposta ciò che indica.
-  if (e.frecciaVisibile) disegnaLineaFreccia(c, lineaEtichetta(e), e.freccia, semeOra(c, e.seme, e.anima === 'tremolio'));
-  g.save(); g.rotate((e.rot * Math.PI) / 180); g.scale(e.scala, e.scala);
+  const q = c.svelo ?? 1; if (e.frecciaVisibile && q > 0.5) disegnaLineaFreccia({ ...c, svelo: q < 1 ? (q - 0.5) * 2 : undefined }, lineaEtichetta(e), e.freccia, semeOra(c, e.seme, e.anima === 'tremolio'));
+  g.save(); g.rotate((e.rot * Math.PI) / 180); g.scale(e.scala, e.scala); if (q < 0.55) { g.beginPath(); g.rect(m.box.x - 30, m.box.y - 30, (m.box.w + 60) * (q / 0.55), m.box.h + 60); g.clip(); }
   if (e.prospettiva.x || e.prospettiva.y) g.transform(1, Math.tan((e.prospettiva.y * Math.PI) / 180), Math.tan((-e.prospettiva.x * Math.PI) / 180), 1, 0, 0);
   if (e.fondo !== 'nessuno') fondo(c, e.fondo, m.box.w, m.box.h, e.coloreFondo, 0.74, e.seme);
   let y = -m.h / 2;
@@ -215,7 +243,7 @@ function scelta(c: Contesto, e: ElScelta): void {
     if (e.fondo !== 'nessuno') fondo(c, e.fondo, larga, v.r.h, si ? mescola(e.coloreFondo, e.coloreScelta, 0.3) : e.coloreFondo, e.opacitaFondo, e.seme + v.i * 9);
     if (si) { const x = larga / 2 + 7, y = v.r.h / 2 + 6; soloBagliore(c, conAlfa(e.coloreScelta, 0.75), 20, (h) => { h.strokeStyle = '#fff'; h.lineWidth = 4; h.beginPath(); h.roundRect(-x, -y, 2 * x, 2 * y, 10); h.stroke(); }); segno(g, [{ x: -x, y: -y }, { x, y: -y }, { x, y }, { x: -x, y }], { colore: e.coloreScelta, spessore: 4, tremolio: 34, seme: semeOra(c, e.seme, e.anima === 'tremolio'), chiusa: true, passate: 2, segmenti: 2 }); }
     g.restore();
-    if (o.glifo) disegnaGlifo(c, o.glifo, e.glifo, v.gx, v.gy, e.seme + v.i, si); else if (o.icona) { g.save(); g.translate(v.gx, v.gy); icona(g, o.icona, D, e.stile.colore, 4, e.seme + v.i); g.restore(); }
+    if (o.glifo) disegnaGlifo(c, o.glifo, e.glifo, v.gx, v.gy, semeOra(c, e.seme, e.anima === 'tremolio') + v.i, si); else if (o.icona) { g.save(); g.translate(v.gx, v.gy); icona(g, o.icona, D, e.stile.colore, 4, e.seme + v.i); g.restore(); }
     scrivi(c, v.t, e.stile, v.allinea === 'centro' ? v.r.x : v.tx, v.ty, v.allinea === 'centro' ? larga : v.t.w, v.allinea, { seme: e.seme });
     if (v.n) scrivi(c, v.n, sn, v.allinea === 'centro' ? v.r.x : v.tx, v.ty + v.t.h, v.allinea === 'centro' ? larga : v.n.w, v.allinea);
     g.globalAlpha = a;
@@ -226,6 +254,18 @@ function scelta(c: Contesto, e: ElScelta): void {
 
 const bordati = new WeakMap<object, Map<string, Tela>>();
 
+/** Quanto sono aperte le ali di una farfalla in questo momento: qualche battito, una pausa, poi ancora. Le altre cose restano larghe uguali. */
+export function ali(c: Contesto, chiave: string | null, seme: number): number {
+  if (!c.animato || !c.vivo || !chiave || !ALATE.has(chiave)) return 1; const t = c.tempo + (seme % 13) * 0.31, giro = t % 3.1; return giro > 2.2 ? 1 : 0.2 + 0.8 * Math.abs(Math.cos(giro * ((Math.PI * 4) / 2.2)));
+}
+const ALATE: ReadonlySet<string> = new Set(['farfalla', 'farfalla-tratti', 'ape', 'coccinella']);
+
+const tinti = new WeakMap<object, Map<string, Tela>>();
+/** L'immagine tutta di un colore, con le sue trasparenze. */
+function tinto(img: Immagine, colore: string): Tela {
+  let m = tinti.get(img); if (!m) { m = new Map(); tinti.set(img, m); } let t = m.get(colore); if (t) return t;
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height)), q = creaTela(img.width * k, img.height * k); q.g.imageSmoothingQuality = 'high'; q.g.drawImage(img, 0, 0, q.tela.width, q.tela.height); q.g.globalCompositeOperation = 'source-in'; q.g.fillStyle = colore; q.g.fillRect(0, 0, q.tela.width, q.tela.height); t = q.tela; if (m.size > 3) m.clear(); m.set(colore, t); return t;
+}
 function adesivo(c: Contesto, e: ElAdesivo): void {
   const { g } = c;
   g.save();
@@ -242,15 +282,16 @@ function adesivo(c: Contesto, e: ElAdesivo): void {
       if (e.ombra > 0) { g.shadowColor = `rgba(4,7,18,${0.5 * (e.ombra / 100)})`; g.shadowBlur = 16 * c.k; g.shadowOffsetY = 5 * c.k; }
       g.drawImage(t, -kw / 2, -kh / 2, kw, kh); g.shadowColor = 'transparent';
     } else if (e.ombra > 0) { g.shadowColor = `rgba(4,7,18,${0.55 * (e.ombra / 100)})`; g.shadowBlur = 18 * c.k; g.shadowOffsetY = 6 * c.k; }
-    g.imageSmoothingQuality = 'high'; g.drawImage(img, -w / 2, -h / 2, w, h);
+    g.imageSmoothingQuality = 'high'; g.drawImage(e.tinta ? tinto(img, e.tinta) : img, -w / 2, -h / 2, w, h);
   } else {
-    const v = voceDisegno(e.disegno), kx = e.w / 100, ky = e.h / 100, seme = semeOra(c, e.seme, e.anima === 'tremolio');
+    const v = voceDisegno(e.disegno), kx = (e.w / 100) * ali(c, e.disegno, e.seme), ky = e.h / 100, seme = semeOra(c, e.seme, e.anima === 'tremolio'), sv = c.svelo ?? 1, spesso = e.spessore * (v?.sottile ?? 1);
     if (v) {
       const P = (l: string): { punti: Punto[]; chiuso: boolean }[] => percorso(l, e.seme).map((p) => ({ chiuso: p.chiuso, punti: p.punti.map((q) => ({ x: (q.x - 50) * kx, y: (q.y - 50) * ky })) }));
       if (e.ombra > 0) { g.shadowColor = `rgba(4,7,18,${0.55 * (e.ombra / 100)})`; g.shadowBlur = 14 * c.k; g.shadowOffsetY = 4 * c.k; }
-      if (e.bordo > 0) { g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = e.spessore + e.bordo * 2; for (const l of [...v.linee, ...(v.pieni ?? [])]) for (const p of P(l)) { g.beginPath(); tracciaMorbida(g, p.punti, p.chiuso); g.stroke(); if (p.chiuso) g.fill(); } g.shadowColor = 'transparent'; }
+      if (e.bordo > 0) { g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineJoin = 'round'; g.lineCap = 'round'; g.lineWidth = spesso + e.bordo * 2; for (const l of [...v.linee, ...(v.pieni ?? [])]) for (const p of P(l)) { g.beginPath(); tracciaMorbida(g, p.punti, p.chiuso); g.stroke(); if (p.chiuso) g.fill(); } g.shadowColor = 'transparent'; }
+      if (sv < 1) { const l = v.linee.flatMap((x) => P(x).map((p) => (p.chiuso ? [...p.punti, p.punti[0]!] : p.punti))); g.save(); if (e.riempi) { g.globalAlpha *= limita((sv - 0.6) / 0.4, 0, 1); adesivo({ ...c, svelo: undefined }, { ...e, spessore: 0.01 }); } g.restore(); svela({ ...c, svelo: undefined }, l, spesso * 3 + 10, sv, (d) => adesivo(d, { ...e, riempi: '' })); g.restore(); return; }
       if (e.riempi) { g.fillStyle = e.riempi; for (const l of v.pieni ?? v.linee) for (const p of P(l)) if (p.chiuso) { g.beginPath(); traccia(g, p.punti, true); g.fill(); } g.shadowColor = 'transparent'; }
-      for (const l of v.linee) for (const p of P(l)) segno(g, p.punti, { colore: e.colore, spessore: e.spessore, tremolio: 16, seme, chiusa: p.chiuso, punte: 0.35, varia: 0.35 });
+      for (const l of v.linee) for (const p of P(l)) segno(g, p.punti, { colore: e.colore, spessore: spesso, tremolio: 16, seme, chiusa: p.chiuso, punte: 0.35, varia: 0.35 });
     }
   }
   g.restore();
@@ -338,6 +379,21 @@ function fumetto(c: Contesto, e: ElFumetto): void {
 
 // ── Interfaccia di gioco ────────────────────────────────────────────────────────────────────────────────────
 
+// Sette segmenti: a sopra, b e c a destra, d sotto, e ed f a sinistra, g in mezzo
+const LCD: Readonly<Record<string, string>> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' };
+const passoLcd = (x: string): number => (LCD[x] ? 0.72 : x === "'" || x === '’' ? 0.3 : x === ' ' ? 0.42 : 0.28);
+const larghezzaLcd = (testo: string, h: number): number => Math.max(h * 0.5, [...testo].reduce((s, x) => s + passoLcd(x) * h, 0) - h * 0.16);
+/** La data arancione che le compatte stampavano nell'angolo. */
+function cifreLcd(g: Pennello, testo: string, x: number, y: number, h: number, colore: string): void {
+  g.save(); g.fillStyle = colore; const w = h * 0.52, s = h * 0.115, i = s * 0.16, m = h / 2;
+  const o = (a: number, b: number, l: number): void => { g.beginPath(); g.moveTo(a + i, b); g.lineTo(a + s / 2 + i, b - s / 2); g.lineTo(a + l - s / 2 - i, b - s / 2); g.lineTo(a + l - i, b); g.lineTo(a + l - s / 2 - i, b + s / 2); g.lineTo(a + s / 2 + i, b + s / 2); g.closePath(); g.fill(); }, v = (a: number, b: number, l: number): void => { g.beginPath(); g.moveTo(a, b + i); g.lineTo(a + s / 2, b + s / 2 + i); g.lineTo(a + s / 2, b + l - s / 2 - i); g.lineTo(a, b + l - i); g.lineTo(a - s / 2, b + l - s / 2 - i); g.lineTo(a - s / 2, b + s / 2 + i); g.closePath(); g.fill(); };
+  for (const c of testo) {
+    const q = LCD[c]; if (q) { const x0 = x + s / 2, x1 = x + w - s / 2, y0 = y + s / 2, y1 = y + h - s / 2; if (q.includes('a')) o(x0, y0, w - s); if (q.includes('g')) o(x0, y + m, w - s); if (q.includes('d')) o(x0, y1, w - s); if (q.includes('f')) v(x0, y0, m - s / 2); if (q.includes('b')) v(x1, y0, m - s / 2); if (q.includes('e')) v(x0, y + m, m - s / 2); if (q.includes('c')) v(x1, y + m, m - s / 2); } else if (c === "'" || c === '’') { g.beginPath(); g.moveTo(x + s * 0.4, y); g.lineTo(x + s * 1.4, y); g.lineTo(x + s * 0.8, y + h * 0.27); g.lineTo(x, y + h * 0.27); g.closePath(); g.fill(); } else if (c === ':') for (const z of [0.3, 0.7]) g.fillRect(x, y + h * z - s / 2, s, s); else if (c === '.' || c === ',') g.fillRect(x, y + h - s, s, s); else if (c === '/') { g.beginPath(); g.moveTo(x + s, y); g.lineTo(x + s * 1.8, y); g.lineTo(x + s * 0.8, y + h); g.lineTo(x, y + h); g.closePath(); g.fill(); }
+    x += passoLcd(c) * h;
+  }
+  g.restore();
+}
+
 interface MisuraHud { t: Composto; d: Composto | null; sd: StileTesto; w: number; h: number; lato: number }
 function misuraHud(e: ElHud): MisuraHud {
   const k = e.stile.corpo, sd = piccolo(e.stile, e.componente === 'obiettivo' ? 0.74 : 0.78, { colore: e.componente === 'obiettivo' ? e.colore : e.stile.colore });
@@ -347,6 +403,7 @@ function misuraHud(e: ElHud): MisuraHud {
     case 'indicatore': { const L = k * 2.3; return { t, d, sd, w: Math.max(L, t.w), h: L * 1.35 + (e.testo ? t.h : 0), lato: L }; }
     case 'avviso': { const L = k * 3.1; return { t, d, sd, w: L + k * 0.75 + Math.max(t.w, d?.w ?? 0), h: Math.max(L, t.h + (d?.h ?? 0)), lato: L }; }
     case 'obiettivo': return { t, d, sd, w: Math.max(t.w, d?.w ?? 0, k * 5) + k * 1.9, h: t.h + (d?.h ?? 0) + k * 0.7, lato: k * 1.35 };
+    case 'datario': { const w = larghezzaLcd(e.testo, k * 1.15); return { t, d: null, sd, w, h: k * 1.15, lato: k * 1.15 }; }
     default: { const L = k * 1.75; return { t, d, sd, w: L + k * 0.55 + Math.max(t.w, d?.w ?? 0), h: Math.max(L, t.h + (d?.h ?? 0)), lato: L }; }
   }
 }
@@ -355,7 +412,7 @@ function hud(c: Contesto, e: ElHud): void {
   const { g } = c, m = misuraHud(e), x0 = -m.w / 2, y0 = -m.h / 2, seme = semeOra(c, e.seme, e.anima === 'tremolio'), sp = Math.max(2.4, e.stile.corpo * 0.1);
   g.save();
   const ombreggia = (): void => { g.shadowColor = 'rgba(5,7,15,.45)'; g.shadowBlur = 8 * c.k; };
-  if (e.componente === 'spirale') {
+  if (e.componente === 'datario') { g.shadowColor = conAlfa(e.colore, 0.85); g.shadowBlur = m.lato * 0.24 * c.k; cifreLcd(g, e.testo, x0, y0, m.lato, e.colore); } else if (e.componente === 'spirale') {
     const R = m.lato / 2, giri = 3.6, l = spirale(0, 0, R * 0.05, R * 0.95, giri, e.seme, 0.88), v = limita(c.animato ? (e.valore + c.tempo * 0.03) % 1 : e.valore, 0, 1), i = Math.round(v * (l.length - 1)), p = l[i]!, f = l[l.length - 1]!;
     ombreggia(); segno(g, l, { colore: e.colore, spessore: sp * 1.75, tremolio: 6, seme, punte: 0.4, varia: 0.25 }); g.shadowColor = 'transparent';
     g.fillStyle = '#9aa1b5'; g.strokeStyle = '#ffffff'; g.lineWidth = 2.4; g.beginPath(); g.arc(p.x, p.y, R * 0.075, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -373,7 +430,7 @@ function hud(c: Contesto, e: ElHud): void {
     scrivi(c, m.t, e.stile, tx, y, m.t.w, 'sinistra', { seme: e.seme }); y += m.t.h + k * 0.2;
     segno(g, [{ x: tx - 4, y }, { x: tx + m.t.w * 0.55, y: y - 3 }, { x: tx + Math.max(m.t.w, k * 5), y: y + 1 }], { colore: conAlfa(e.colore, 0.9), spessore: sp * 0.9, tremolio: 20, seme, punte: 0.9 });
   } else {
-    ombreggia(); g.save(); g.translate(x0 + m.lato / 2, 0); icona(g, e.icona, m.lato, e.colore, e.componente === 'avviso' ? sp * 1.25 : sp * 0.9, seme); g.restore(); g.shadowColor = 'transparent';
+    ombreggia(); g.save(); g.translate(x0 + m.lato / 2, 0); g.scale(ali(c, e.icona, e.seme), 1); icona(g, e.icona, m.lato, e.colore, e.componente === 'avviso' ? sp * 1.25 : sp * 0.9, seme); g.restore(); g.shadowColor = 'transparent';
     const x = x0 + m.lato + e.stile.corpo * (e.componente === 'avviso' ? 0.75 : 0.55), h = m.t.h + (m.d?.h ?? 0);
     scrivi(c, m.t, e.stile, x, -h / 2, m.t.w, 'sinistra', { seme: e.seme }); if (m.d) scrivi(c, m.d, m.sd, x, -h / 2 + m.t.h, m.d.w, 'sinistra');
     if (e.componente === 'messaggio') { g.fillStyle = '#e0474f'; g.beginPath(); g.arc(x0 + m.lato * 0.94, -m.lato * 0.3, m.lato * 0.13, 0, Math.PI * 2); g.fill(); }
@@ -461,7 +518,7 @@ function testo(c: Contesto, e: ElTesto): void {
   scrivi(c, t, e.stile, -w / 2, -t.h / 2, w, e.allinea, { seme: e.seme });
 }
 
-function frecciaLibera(c: Contesto, e: ElFreccia): void { disegnaLineaFreccia(c, arco(e.da, e.a, e.stile.curva), e.stile, semeOra(c, e.seme, e.anima === 'tremolio')); }
+function frecciaLibera(c: Contesto, e: ElFreccia): void { disegnaLineaFreccia(c, percorsoFreccia(e.da, e.a, e.stile.curva, e.stile.forma), e.stile, semeOra(c, e.seme, e.anima === 'tremolio')); }
 function glifo(c: Contesto, e: ElGlifo): void { disegnaGlifo(c, e.glifo, e.stile, 0, 0, semeOra(c, e.seme, e.anima === 'tremolio')); }
 
 // ── Ingombri ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -478,7 +535,7 @@ export function ingombro(e: Elemento, p: Pagina): Rett {
     case 'glifo': return centrato(larghezzaGlifo(e.glifo, e.stile), e.stile.dimensione);
     case 'adesivo': return centrato(e.w, e.h);
     case 'disegno': return riquadroTratti(e.tratti);
-    case 'freccia': { const r = riquadroDi(arco(e.da, e.a, e.stile.curva)), m = e.stile.grandezza * 0.7 + e.stile.spessore; return { x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m }; }
+    case 'freccia': { const r = riquadroDi(percorsoFreccia(e.da, e.a, e.stile.curva, e.stile.forma)), m = e.stile.grandezza * (e.stile.punta === 'triangolo' ? 1.1 : 0.7) + e.stile.spessore; return { x: r.x - m, y: r.y - m, w: r.w + 2 * m, h: r.h + 2 * m }; }
     case 'nota': return centrato(e.w, e.h);
     case 'fumetto': return centrato(e.w, e.h);
     case 'hud': { const m = misuraHud(e); return centrato(m.w, m.h); }

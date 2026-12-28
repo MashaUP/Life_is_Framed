@@ -12,6 +12,8 @@
 button.quadro { cursor: pointer; } button.quadro:hover { box-shadow: 0 0 0 2.5px var(--lavanda); }
 .tessera-voce.larga .quadro { aspect-ratio: 70 / 34; } .tessera-voce.larga .quadro.piena, .griglia-voci.larghe .tessera-voce:not(.larga) .quadro { aspect-ratio: 3 / 2; }
 .tessera-voce .quadro .anteprima { position: absolute; inset: 0; height: 100%; } .tessera-voce .quadro .anteprima img, .tessera-voce .quadro > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* Un PNG proprio può essere nero o bianco: su un tono di mezzo si vede sempre */
+.tessera-voce .quadro:not(.piena):has(> img) { background: #7a83aa; }
 .tessera-voce .quadro.piena .anteprima img { object-fit: cover; }
 .tessera-voce button.quadro[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--lavanda); }
 .tessera-voce .sotto { display: flex; align-items: center; gap: 8px; min-height: 34px; margin-top: 7px; } .tessera-voce .sotto > strong { font-weight: 650; } .tessera-voce .sotto > strong.taglia { flex: 1; min-width: 0; } .tessera-voce .sotto .minuto { display: flex; align-items: center; gap: 4px; }

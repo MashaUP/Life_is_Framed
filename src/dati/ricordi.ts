@@ -10,6 +10,8 @@ export interface VoceLinea { origine: OrigineRicordo; id: Id; titolo: string; da
 export const giorno = (ms: number): string => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const oggi = (): string => giorno(Date.now());
 
+/** «07/10/2026», per le tabelle. */
+export function dataCorta(d: string): string { const [a, m, g] = d.split('-'); return a && m && g ? data(new Date(Number(a), Number(m) - 1, Number(g)), { day: '2-digit', month: '2-digit', year: 'numeric' }) : dataLunga(d); }
 /** «7 ottobre 2026», «ottobre 2026» o «2026» a seconda di quanto è precisa la data. */
 export function dataLunga(d: string): string { const [a, m, g] = d.split('-'); if (!a) return ''; if (!m) return a; return data(new Date(Number(a), Number(m) - 1, Number(g) || 1), { ...(g ? { day: 'numeric' as const } : {}), month: 'long', year: 'numeric' }); }
 

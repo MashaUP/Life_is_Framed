@@ -19,11 +19,12 @@ Tutte le schermate: [docs/SCHERMATE.md](docs/SCHERMATE.md).
 - **Home.** Una scrivania da esplorare: ogni oggetto porta a un'area. Sotto, riquadri da scegliere e mettere in ordine.
 - **Scena automatica.** Un tasto riconosce le cose nella foto, le ritaglia e scrive nomi e azioni. Tutto sul dispositivo, tutto correggibile: i nomi che correggi li impara.
 - **Assistente.** Scrivi che cosa vuoi: prepara una bozza, la guardi, la applichi. Senza rete e senza motori esterni; se vuoi testi su misura ne colleghi uno tu. Si può spegnere.
-- **Editor.** Scegli un soggetto nella foto, e il contorno segue la sua sagoma vera. Poi nome, azioni, testi, adesivi, nastro, luce e atmosfera. Tre modalità: in gioco, diario, ibrido.
-- **Studio.** Dialoghi, scelte, stanze da esplorare, storie a più scene con suoni, camera e bivi, personaggi, storyboard, fumetti, titoli di capitolo, confronti nel tempo, mirino della fotocamera. Si parte da 42 modelli.
+- **Editor.** Scegli un soggetto nella foto, e il contorno segue la sua sagoma vera. Poi nome, azioni, testi, adesivi (anche i tuoi PNG), nastro, luce e atmosfera. Tre modalità: in gioco, diario, ibrido.
+- **Foto dipinta.** Con un tocco la foto diventa un'illustrazione, ispirata alle foto che si vedono dentro i giochi. Sul dispositivo, a piena misura.
+- **Studio.** Dialoghi, scelte, stanze da esplorare, storie a più scene con suoni, camera e bivi, personaggi, storyboard, fumetti, titoli di capitolo, confronti nel tempo, mirino della fotocamera. Nei filmati i disegni sono vivi: il contorno si traccia da solo, la farfalla batte le ali, la luce cambia. Si parte da 43 modelli.
 - **Diario.** Cartoline, album, scrapbook, pagine personali, linea del tempo, luoghi su una mappa, muri di foto, ricordi di gioco, sfide senza scadenze.
 - **Libreria.** Più di 400 pezzi disegnati per l'app, contorni, atmosfere, temi, font, 22 suoni composti dall'app, le tue foto, i tuoi suoni, moodboard, e pacchetti da scambiare. Elenco completo: [docs/LIBRERIA.md](docs/LIBRERIA.md).
-- **Collezione.** I giochi che possiedi e quelli che hai giocato, segnati separatamente. Parte dalla serie Life is Strange, ma accetta qualsiasi gioco, anche da una tabella CSV. I dati che mancano si possono cercare su Wikidata.
+- **Collezione.** I giochi che possiedi e quelli che hai giocato, segnati separatamente. Quattro viste: copertine, libreria, scaffale, catalogo. Parte dalla serie Life is Strange, ma accetta qualsiasi gioco, anche da una tabella CSV. Le copertine le metti tu, incollandole o trascinandole; i dati che mancano si possono cercare su Wikidata.
 - **Cinque lingue.** Italiano, inglese, francese, tedesco e spagnolo.
 
 ## La prima scena, in un minuto

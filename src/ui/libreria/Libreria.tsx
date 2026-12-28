@@ -19,9 +19,11 @@ import { nomeFile, type Anteprima as Aperto } from '../../dati/backup.ts';
 import { useArrivo } from '../arrivi.ts';
 import { salvaFile } from '../../servizi/salva.ts';
 import { avvisa, chiediTesto, chiudiModulo, segnalaErrore } from '../avvisi.tsx';
+import { importaAdesivi } from '../tuoiPng.ts';
 import { Assaggio, Attesa, Cerca, Finestra, Invito, Menu, ScegliFoto, Schede, Tendina } from '../comuni.tsx';
 import { Anteprima, AnteprimaComponente, paginaComponente, paginaContorno, paginaPer, paginaPreset } from '../editor/anteprime.tsx';
-import { CONTORNI_PRONTI, ContornoEditor } from '../editor/controlli.tsx';
+import { conPronto, CONTORNI_PRONTI } from '../../modelli/contorni.ts';
+import { ContornoEditor } from '../editor/controlli.tsx';
 import { usePercorso, vai } from '../percorso.ts';
 import { crea } from '../nuovi.ts';
 import { GrigliaModelli } from '../ScegliModello.tsx';
@@ -49,7 +51,7 @@ export function Libreria(): ReactElement {
       <header className="testata"><div><h1>Libreria</h1><p>Adesivi, tasti, dialoghi, cornici e caratteri da mettere nelle tue scene. Disegnati per questa app.</p></div>
         <div className="azioni"><Menu etichetta="Importa" className="p" voci={[{ nome: 'Immagini come adesivi', icona: <ImagePlus size={16} />, fai: () => adesivi.current?.querySelector('button')?.click() }, { nome: 'Un font', icona: <Plus size={16} />, fai: () => vai('/libreria/font') }, { nome: 'Suoni', icona: <Music size={16} />, fai: () => vai('/libreria/suoni') }, { nome: 'Un pacchetto', icona: <FileUp size={16} />, fai: () => r.current?.click() }]}><FileUp size={17} />Importa</Menu></div></header>
       <input ref={r} type="file" accept=".lifeframed,application/zip" hidden aria-label="File della Libreria" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void apriPacchetto(f).then((a) => { if (a) esamina(a); }); }} />
-      <span ref={adesivi} hidden><ScegliFoto piu tipo="adesivo" dopo={async (v) => { const ora = Date.now(); for (const x of v) await metti('libreria', { id: nuovoId('voce'), tipo: 'adesivo', nome: x.nome || 'Adesivo', creato: ora, modificato: ora, dati: { risorsa: x.id, w: x.w, h: x.h } }); avvisa(v.length > 1 ? `${v.length} adesivi importati` : 'Adesivo importato'); vai('/libreria/tuoi'); }}>Importa</ScegliFoto></span>
+      <span ref={adesivi} hidden><ScegliFoto piu tipo="adesivo" dopo={async (v) => { await importaAdesivi(v); vai('/libreria/tuoi'); }}>Importa</ScegliFoto></span>
       <Schede etichetta="Sezioni della libreria" base="libreria" voci={SCHEDE} attiva={s} />
       {s === 'moodboard' ? <><PrimaVolta chiave="moodboard" /><Moodboard id={p[2]} /></> : s === 'foto' ? <><PrimaVolta chiave="galleria" /><Galleria /></> : s === 'suoni' ? <Suoni /> : s === 'esportazioni' ? <Esportazioni /> : s === 'pacchetti' ? <Pacchetti tema={tema} apri={() => r.current?.click()} /> : s === 'contorni' ? <Contorni /> : s === 'atmosfere' ? <Atmosfere /> : s === 'modelli' ? <Modelli /> : s === 'temi' ? <Temi /> : s === 'font' ? <CaratteriLibreria /> : s === 'raccolte' ? <Raccolte /> : s === 'tuoi' ? <Tuoi /> : <Pezzi />}
       {esame && <Esamina a={esame} tema={tema} chiudi={() => esamina(null)} />}
@@ -98,7 +100,7 @@ function Contorni(): ReactElement {
   const salva = async (): Promise<void> => { const nome = await chiediTesto('Salva questo contorno', eNomeDato(k!.nome, 'Nuovo') ? '' : `${k!.nome} mio`); if (!nome) return; const ora = Date.now(); try { await metti('libreria', { id: nuovoId('voce'), tipo: 'stile', nome, creato: ora, modificato: ora, dati: { contorno: k!.x } }); set(null); avvisa('Contorno salvato: lo trovi in «Incolla stile» nell’editor'); } catch (e) { segnalaErrore(e); } };
   return <>
     {miei.length > 0 && <><header className="testatina"><h2>I tuoi contorni</h2></header><ul className="griglia-voci" style={{ marginBottom: 40 }}>{miei.map((v) => <TesseraVoce key={v.id} v={v} t={t} apri={() => set({ nome: v.nome, x: v.dati.contorno!, da: v.dati.contorno! })} />)}</ul></>}
-    <ul className="griglia-voci">{CONTORNI_PRONTI.map((c) => <li key={c.chiave} className="tessera-voce"><button type="button" className="quadro" aria-label={`Prova il contorno «${c.nome}»`} onClick={() => { const x = { ...t.contorno, ...c.x }; set({ nome: c.nome, x, da: x }); }}><Anteprima chiave={`contorno-l|${c.chiave}|${t.id}`} pagina={() => paginaContorno(t, { ...t.contorno, ...c.x })} lato={240} alt="" /></button><div className="sotto"><strong>{c.nome}</strong></div></li>)}</ul>
+    <ul className="griglia-voci">{CONTORNI_PRONTI.map((c) => <li key={c.chiave} className="tessera-voce"><button type="button" className="quadro" aria-label={`Prova il contorno «${c.nome}»`} onClick={() => { const x = conPronto(t.contorno, c.x); set({ nome: c.nome, x, da: x }); }}><Anteprima chiave={`contorno-l|${c.chiave}|${t.id}`} pagina={() => paginaContorno(t, conPronto(t.contorno, c.x))} lato={240} alt="" /></button><div className="sotto"><strong>{c.nome}</strong></div></li>)}</ul>
     {k && <Finestra ampia titolo={k.nome} nome="contorno" chiudi={esci} piede={<><button type="button" className="p vuoto" onClick={esci}>Annulla</button><button type="button" className="p primo" onClick={() => void salva()}>Salva tra i tuoi</button></>}><div className="modulo-tema"><div className="prova-tema"><Anteprima chiave={`kk|${JSON.stringify(k.x)}`} pagina={() => paginaContorno(t, k.x)} lato={420} alt="Come viene il contorno" /></div><div className="colonna"><ContornoEditor k={k.x} cambia={(x) => set({ ...k, x: { ...k.x, ...x } })} /></div></div></Finestra>}
   </>;
 }

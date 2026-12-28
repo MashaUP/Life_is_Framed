@@ -1,5 +1,5 @@
 // Soggetto scontornato: un'immagine trasparente ricavata dalla maschera, da usare come adesivo.
-import { disegnaRitaglio, daFoto, fotoPronta, girata, sagoma } from '../disegno/foto.ts';
+import { disegnaRitaglio, daFoto, fotoPronta, girata, preparaQuadri, sagoma } from '../disegno/foto.ts';
 import { creaTela } from '../disegno/tela.ts';
 import { perEsportare, salvaTela } from '../dati/risorse.ts';
 import { limita, riquadroDi } from '../nucleo/geometria.ts';
@@ -13,7 +13,8 @@ export async function ritagliaSoggetto(pagina: Pagina, f: ElFoto, s: ElSoggetto,
   const n: ElFoto = { ...f, x: 0, y: 0, rot: 0, scala: 1, w: pw * k, h: ph * k, ritaglio: rit }, ris = await perEsportare([f.risorsa], [s.maschera]);
   try {
     const img = ris.immagine(f.risorsa), ma = ris.maschera(s.maschera); if (!img || !ma) throw new Error('La foto o la selezione non ci sono più.');
-    const { tela, g } = creaTela(n.w, n.h), c = { g, k: 1, pagina, risorse: ris, tempo: 0, animato: false, finale: true };
+    await preparaQuadri([{ ...pagina, elementi: [n] }], ris);
+    const { tela, g } = creaTela(n.w, n.h), c = { g, k: 1, pagina, risorse: ris, tempo: 0, animato: false, finale: true, esatto: true };
     g.setTransform(1, 0, 0, 1, n.w / 2, n.h / 2); g.drawImage(fotoPronta(c, n, img), -n.w / 2, -n.h / 2, n.w, n.h); g.globalCompositeOperation = 'destination-in'; disegnaRitaglio(g, sagoma(s.maschera, ma), n);
     const x = await salvaTela(tela, 'adesivo', s.nome, 'image/png'); tela.width = 0; return x;
   } finally { ris.libera(); }

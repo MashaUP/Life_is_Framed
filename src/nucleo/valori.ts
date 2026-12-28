@@ -31,18 +31,18 @@ export const stileGioco = (t: Tema, corpo = 40, x: Partial<StileTesto> = {}): St
 export const stileDiario = (t: Tema, corpo = 44, x: Partial<StileTesto> = {}): StileTesto => stileTesto(t.fontDiario, corpo, t.inchiostro, { interlinea: 1.18, ...x });
 
 export const regolazioniBase = (x: Partial<Regolazioni> = {}): Regolazioni => ({
-  esposizione: 0, contrasto: 0, saturazione: 0, temperatura: 0, tinta: 0, ombre: 0, luci: 0, neri: 0, dipinto: 0, matita: 0, filtro: null, filtroForza: 100,
+  esposizione: 0, contrasto: 0, saturazione: 0, temperatura: 0, tinta: 0, ombre: 0, luci: 0, neri: 0, dipinto: 0, quadro: 0, quadroDettagli: 50, quadroPennello: 50, quadroTinta: 60, quadroSfondo: 0, matita: 0, filtro: null, filtroForza: 100,
   sfocatura: 0, sfocaturaModo: 'soggetti', fuocoX: 0.5, fuocoY: 0.5, fuocoRaggio: 0.3, fuocoSfuma: 0.35, fuocoSoggetti: [], bloom: 0, morbido: 0, aberrazione: 0, vignetta: 0, grana: 0, ...x,
 });
 
 export const senzaRegolazioni = (r: Regolazioni): boolean => {
   const b = regolazioniBase();
-  return (Object.keys(b) as (keyof Regolazioni)[]).every((k) => k === 'filtroForza' || k.startsWith('fuoco') || k === 'sfocaturaModo' || r[k] === b[k]);
+  return (Object.keys(b) as (keyof Regolazioni)[]).every((k) => k === 'filtroForza' || k.startsWith('fuoco') || (k !== 'quadro' && k.startsWith('quadro')) || k === 'sfocaturaModo' || r[k] === b[k]);
 };
 
 export const corniceBase = (tipo: TipoCornice = 'nessuna', x: Partial<Cornice> = {}): Cornice => ({
   tipo, colore: tipo === 'fumetto' ? '#10131f' : tipo === 'sottile' || tipo === 'angoli' || tipo === 'bordo-mano' || tipo === 'pennello' ? '#ffffff' : '#f4efe6',
-  spessore: tipo === 'fumetto' ? 6 : 26, didascalia: '', stileDidascalia: null, nastri: 0, coloreNastro: '#d9c7a3', ombra: tipo === 'nessuna' || tipo === 'fumetto' ? 0 : 60, ...x,
+  spessore: tipo === 'fumetto' ? 6 : 26, didascalia: '', stileDidascalia: null, nastri: 0, coloreNastro: '#d9c7a3', ombra: tipo === 'nessuna' || tipo === 'fumetto' ? 0 : 60, usura: 0, pila: 0, ...x,
 });
 
 export const sfondoBase = (tipo: Sfondo['tipo'] = 'colore', colore = '#0e1428', colore2 = '#2a3157'): Sfondo => ({ tipo, colore, colore2, seme: nuovoSeme() });
@@ -119,22 +119,27 @@ export const creaFumetto = (x: Su<ElFumetto> = {}): ElFumetto => ({
   ...base('Fumetto', 0, 0), tipo: 'fumetto', forma: 'parlato', testo: 'Hai sentito anche tu?', stile: stileTesto('comic-neue-700', 34, '#10131f', { interlinea: 1.15 }), w: 330, h: 170, coda: { x: -70, y: 170 }, colore: '#ffffff', bordo: 5, coloreBordo: '#10131f', ...x,
 });
 
+/** Alcuni effetti a metà forza quasi non si vedono: partono più decisi. */
+const FORZE: Partial<Record<ElOverlay['effetto'], number>> = { graffi: 85, particelle: 80, polvere: 70, vignetta: 65, striscia: 75, bordo: 80, riflesso: 65, pioggia: 60, lampi: 85, neve: 60 };
 export const creaOverlay = (effetto: ElOverlay['effetto'], x: Su<ElOverlay> = {}): ElOverlay => ({
-  ...base(NOMI_EFFETTI[effetto], 0, 0), tipo: 'overlay', effetto, intensita: 50, direzione: 0, dimensione: 50,
-  colore: effetto === 'luce' ? '#ff9a55' : effetto === 'riavvolgi' || effetto === 'scie' ? '#6f8dff' : effetto === 'nebbia' ? '#cfd8ee' : effetto === 'velo' ? '#2c3f8f' : effetto === 'particelle' ? '#ffe2b8' : '#000000', ...x,
+  ...base(NOMI_EFFETTI[effetto], 0, 0), tipo: 'overlay', effetto, intensita: FORZE[effetto] ?? 50, direzione: 0, dimensione: 50,
+  colore: effetto === 'luce' ? '#ff9a55' : effetto === 'riavvolgi' || effetto === 'scie' ? '#6f8dff' : effetto === 'nebbia' ? '#cfd8ee' : effetto === 'velo' ? '#2c3f8f' : effetto === 'particelle' ? '#ffe2b8' : effetto === 'striscia' ? '#ff5f6d' : effetto === 'riflesso' ? '#ffffff' : effetto === 'pioggia' ? '#d6e2f5' : effetto === 'lampi' ? '#b9c6ff' : effetto === 'neve' ? '#ffffff' : effetto === 'bordo' ? '#0a0c14' : '#000000', ...x,
 });
 
 export const NOMI_EFFETTI: Record<ElOverlay['effetto'], string> = {
   vignetta: 'Vignettatura', grana: 'Grana', luce: 'Infiltrazione di luce', polvere: 'Polvere', graffi: 'Graffi', bande: 'Bande nere', nebbia: 'Foschia', velo: 'Velo di colore',
-  riavvolgi: 'Riavvolgimento', scie: 'Scie di movimento', distorsione: 'Distorsione', particelle: 'Pulviscolo', doppia: 'Doppia esposizione', pellicola: 'Bordi di pellicola', dissolvenza: 'Dissolvenza',
+  riavvolgi: 'Riavvolgimento', scie: 'Scie di movimento', distorsione: 'Distorsione', particelle: 'Pulviscolo', doppia: 'Doppia esposizione', pellicola: 'Bordi di pellicola', dissolvenza: 'Dissolvenza', striscia: 'Luce di pellicola', bordo: 'Bordo scuro', riflesso: 'Riflessi sulla stampa', pioggia: 'Pioggia', lampi: 'Lampi', neve: 'Neve',
 };
 
+/** «'26 12 28»: anno, mese e giorno come li stampavano le compatte. */
+export const dataMacchina = (d = new Date()): string => `'${String(d.getFullYear() % 100).padStart(2, '0')} ${String(d.getMonth() + 1).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}`;
+
 export const creaHud = (t: Tema, componente: ElHud['componente'], x: Su<ElHud> = {}): ElHud => ({
-  ...base(NOMI_HUD[componente], 0, 0), tipo: 'hud', componente, testo: TESTI_HUD[componente][0], dettaglio: TESTI_HUD[componente][1], icona: TESTI_HUD[componente][2], stile: stileGioco(t, componente === 'obiettivo' ? 34 : 32), colore: t.colore, valore: 0.72, w: 520, ...x,
+  ...base(NOMI_HUD[componente], 0, 0), tipo: 'hud', componente, testo: TESTI_HUD[componente][0], dettaglio: TESTI_HUD[componente][1], icona: TESTI_HUD[componente][2], stile: stileGioco(t, componente === 'obiettivo' ? 34 : 32), colore: componente === 'datario' ? '#ff9b3d' : t.colore, valore: 0.72, w: 520, ...(componente === 'datario' ? { testo: dataMacchina() } : {}), ...x,
 });
 
 export const NOMI_HUD: Record<ElHud['componente'], string> = {
-  obiettivo: 'Obiettivo', avviso: 'Avviso di conseguenza', spirale: 'Spirale del tempo', salvataggio: 'Salvataggio', messaggio: 'Nuovo messaggio', indicatore: 'Indicatore', orario: 'Data e ora', inventario: 'Oggetti raccolti',
+  obiettivo: 'Obiettivo', avviso: 'Avviso di conseguenza', spirale: 'Spirale del tempo', salvataggio: 'Salvataggio', messaggio: 'Nuovo messaggio', indicatore: 'Indicatore', orario: 'Data e ora', inventario: 'Oggetti raccolti', datario: 'Data della macchina',
 };
 
 const TESTI_HUD: Record<ElHud['componente'], [string, string, string]> = {
@@ -146,6 +151,7 @@ const TESTI_HUD: Record<ElHud['componente'], [string, string, string]> = {
   indicatore: ['', '', 'occhio'],
   orario: ['Venerdì, 18:42', '7 ottobre', 'orologio'],
   inventario: ['3', 'fotografie', 'fotocamera'],
+  datario: ['', '', 'orologio'],
 };
 
 export const creaCapitolo = (t: Tema, variante: ElCapitolo['variante'], x: Su<ElCapitolo> = {}): ElCapitolo => {

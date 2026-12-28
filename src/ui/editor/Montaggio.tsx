@@ -5,8 +5,10 @@ import { FORMATI_SUONO, importaSuono, onda, puoRegistrare, registraVoce, suono, 
 import { volumeA } from '../../esporta/audio.ts';
 import { bivio, scenaA } from '../../esporta/sequenza.ts';
 import { comparse, conTempi, tuttoSubito, unaAllaVolta, type VoceComparsa } from '../../modelli/comparse.ts';
+import { haMano } from '../../modelli/operazioni.ts';
+import { conPreset, PRESET } from '../../modelli/preset.ts';
 import { nuovoId } from '../../nucleo/id.ts';
-import type { Entrata, Id, MossaCamera, Pagina, Risorsa, TracciaAudio } from '../../nucleo/tipi.ts';
+import type { ElFoto, Entrata, Id, MossaCamera, Pagina, Risorsa, TracciaAudio } from '../../nucleo/tipi.ts';
 import { avvisa, segnalaErrore } from '../avvisi.tsx';
 import { Area, Campo, Cursore, Finestra, Levetta, Menu, Tendina, Testo } from '../comuni.tsx';
 import { DaiTuoiSuoni } from '../libreria/Suoni.tsx';
@@ -22,8 +24,8 @@ import { t } from '../../nucleo/lingue.ts';
 import { spostaPagina, TRANSIZIONI } from './Pagine.tsx';
 import { useEditore, useStato } from './stato.ts';
 
-const CAMERE: Record<MossaCamera, string> = { ferma: 'Ferma', avvicina: 'Si avvicina', allontana: 'Si allontana', destra: 'Scorre verso destra', sinistra: 'Scorre verso sinistra', su: 'Sale', giu: 'Scende' };
-const ENTRATE: Record<'subito' | Entrata, string> = { subito: 'C’è da subito', sfuma: t('Sfuma¦comparsa'), sale: 'Sale dal basso', cresce: 'Cresce', scrive: 'Si scrive' };
+const CAMERE: Record<MossaCamera, string> = { ferma: 'Ferma', mano: 'In mano, si muove appena', avvicina: 'Si avvicina', allontana: 'Si allontana', destra: 'Scorre verso destra', sinistra: 'Scorre verso sinistra', su: 'Sale', giu: 'Scende' };
+const ENTRATE: Record<'subito' | Entrata, string> = { subito: 'C’è da subito', sfuma: t('Sfuma¦comparsa'), sale: 'Sale dal basso', cresce: 'Cresce', scrive: 'Si scrive', disegna: 'Si disegna' };
 const GENERI: Record<TracciaAudio['genere'], string> = { voce: 'Voce', effetto: 'Effetto', musica: 'Musica', ambiente: 'Ambiente' };
 const ICONE: Record<TracciaAudio['genere'], ReactElement> = { voce: <Mic size={14} />, effetto: <Zap size={14} />, musica: <Music size={14} />, ambiente: <Wind size={14} /> };
 const MAX_ZOOM = 160, MIN_ZOOM = 6;
@@ -183,6 +185,8 @@ function SchedaScena({ p, i, tutte, durata, cambia, apri, sposta, rivedi }: { p:
       <div className="due"><Cursore nome="Durata" valore={p.durata} min={0.5} max={30} passo={0.5} base={4} unita=" s" cambia={(v) => cambia('Durata', (q) => ({ ...q, durata: v }), 'durata')} />{!ultima && <Campo nome="Passaggio"><Tendina valore={p.transizione} voci={TRANSIZIONI} cambia={(transizione) => cambia('Transizione', (q) => ({ ...q, transizione }))} /></Campo>}</div>
       {durata > p.durata + 0.01 && <p className="minuto">{`Le battute si leggono una alla volta: in tutto dura ${Math.round(durata * 10) / 10} secondi.`}</p>}
       <div className="due"><Campo nome="Camera"><Tendina valore={cam.come} voci={CAMERE} cambia={(come) => { cambia('Camera', (q) => { const { camera: _prima, ...resto } = q; return come === 'ferma' ? resto : { ...resto, camera: { come, quanto: cam.quanto } }; }); rivedi(); }} /></Campo>{cam.come !== 'ferma' && <Cursore nome="Quanto si muove" valore={cam.quanto} min={3} max={50} base={14} unita="%" cambia={(quanto) => cambia('Camera', (q) => ({ ...q, camera: { come: cam.come, quanto } }), 'camera')} />}</div>
+      {haMano(p) && <Levetta nome="Disegni vivi" spiega="Contorni, frecce, tasti e adesivi tremano appena, come rifatti a mano a ogni istante" attiva={!p.fermi} cambia={(v) => cambia(v ? 'Disegni vivi' : 'Disegni fermi', (q) => { const { fermi: _prima, ...resto } = q; return v ? resto : { ...resto, fermi: true }; })} />}
+      <CambioLuce p={p} durata={durata} cambia={cambia} rivedi={rivedi} />
       {tutte.length > 1 && <Campo nome="Dopo questa scena"><Tendina valore={p.poi ?? ''} voci={[{ v: '', nome: ultima ? 'La storia finisce' : 'La prossima in fila' }, ...(ultima ? [] : [{ v: 'fine', nome: 'La storia finisce' }]), ...tutte.flatMap((q, j) => (q.id === p.id || j === i + 1 ? [] : [{ v: q.id, nome: `${j + 1}. ${q.nome}`, gruppo: 'Vai a' }]))]} cambia={(v) => cambia('Dopo la scena', (q) => { const { poi: _prima, ...resto } = q; return v ? { ...resto, poi: v } : resto; })} /></Campo>}
       {b && <p className="minuto">Qui la storia si divide: le opzioni di «{b.domanda || 'Scelta'}» portano a scene diverse. Lo vedi con «Guarda», a tutto schermo.</p>}
       <Levetta nome="Qui comincia un capitolo" attiva={!!p.capitolo} cambia={(v) => cambia('Capitolo', (q) => { const { capitolo: _prima, ...resto } = q; return v ? { ...resto, capitolo: { titolo: `Capitolo ${1 + tutte.slice(0, i).filter((x) => x.capitolo).length}`, descrizione: '' } } : resto; })} />
@@ -195,6 +199,14 @@ function SchedaScena({ p, i, tutte, durata, cambia, apri, sposta, rivedi }: { p:
       <button type="button" className="p piccolo" onClick={apri}>Apri questa scena nell’editor</button>
     </>
   );
+}
+
+/** La luce della foto passa da un'atmosfera all'altra mentre la scena va avanti: dal tramonto alla notte, dal sole alla tempesta. */
+function CambioLuce({ p, durata, cambia, rivedi }: { p: Pagina; durata: number; cambia: (nome: string, f: (p: Pagina) => Pagina, gruppo?: string) => void; rivedi: () => void }): ReactElement | null {
+  const l = p.elementi.filter((e): e is ElFoto => e.tipo === 'foto' && !!e.risorsa && e.visibile), f = l.find((e) => e.principale) ?? l[0]; if (!f) return null;
+  const x = f.cambio, ora = x ? PRESET.find((q) => JSON.stringify(conPreset(f.regolazioni, q.valori)) === JSON.stringify(x.verso))?.id ?? 'altro' : '', su = (nome: string, c: ElFoto['cambio'], g?: string): void => cambia(nome, (q) => ({ ...q, elementi: q.elementi.map((e) => { if (e.id !== f.id || e.tipo !== 'foto') return e; const n = { ...e }; if (c) n.cambio = c; else delete n.cambio; return n; }) }), g), max = Math.max(1, Math.floor(durata * 10) / 10);
+  return <><Campo nome="La luce cambia"><Tendina valore={ora} voci={[{ v: '', nome: 'Resta com’è' }, ...PRESET.map((q) => ({ v: q.id, nome: q.nome, gruppo: 'Diventa' })), ...(ora === 'altro' ? [{ v: 'altro', nome: 'Personale', gruppo: 'Diventa' }] : [])]} cambia={(v) => { const q = PRESET.find((y) => y.id === v); if (v === 'altro') return; su('La luce cambia', q ? { verso: conPreset(f.regolazioni, q.valori), dopo: x?.dopo ?? tondo(durata * 0.25), durata: x?.durata ?? tondo(Math.max(0.5, durata * 0.45)) } : undefined); rivedi(); }} /></Campo>
+    {x && <div className="due"><Cursore nome="Comincia dopo" valore={x.dopo} min={0} max={max} passo={0.1} unita=" s" cambia={(dopo) => su('La luce cambia', { ...x, dopo }, 'luce-dopo')} /><Cursore nome="In quanto tempo" valore={x.durata} min={0.1} max={max} passo={0.1} unita=" s" cambia={(d) => su('La luce cambia', { ...x, durata: d }, 'luce-durata')} /></div>}</>;
 }
 
 function SchedaSuono({ a, da, lungo, scene, durata, cambia, sposta, lega, dividi, elimina }: { a: TracciaAudio; da: number; /** Secondi del file; null se non c'è più. */ lungo: number | null | undefined; scene: readonly Pagina[]; testina: number; durata: number; cambia: (nome: string, x: Partial<TracciaAudio>, gruppo?: string) => void; sposta: (t: number) => void; lega: (scena: Id | null) => void; dividi: () => void; elimina: () => void }): ReactElement {

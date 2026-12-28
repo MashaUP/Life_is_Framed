@@ -36,12 +36,14 @@ export function useBozza<T extends NomeTabella>(t: T, iniziale: Tabelle[T], erro
 
 export const PREFERENZE: Preferenze = {
   tema: 'gesso', lingua: linguaApp(), preferiti: [], recenti: [], coloriRecenti: [], scorciatoie: {}, aggancia: true, guide: true, righelli: false, ai: false, nomiMiei: true, rete: true, secondaCopia: true, animazioni: true, manoSinistra: false,
-  mostraSostegno: true, profilo: 'originale', qualita: 92, benvenuto: false, ultimoProgetto: null, catalogo: 0, ultimoBackup: 0, densita: 'standard', barraStretta: false, home: { ordine: [], spenti: ['comincia', 'attivita', 'sfida'] }, impara: { fatti: [], visti: [], spento: false }, vistaCollezione: 'griglia', scena: { quanti: 3, nomi: true, azioni: 2 }, assistente: { acceso: true, livello: 2, permessi: { scena: true, bozze: true, ordine: true, testi: true }, motore: '', modello: '', indirizzo: '', capisce: false, chiede: true, tetto: 60, ricorda: true }, ordineCollezione: { per: 'uscita', crescente: true },
+  mostraSostegno: true, profilo: 'originale', qualita: 92, benvenuto: false, ultimoProgetto: null, catalogo: 0, ultimoBackup: 0, densita: 'standard', barraStretta: false, home: { ordine: [], spenti: ['comincia', 'attivita', 'sfida'] }, impara: { fatti: [], visti: [], spento: false }, vistaCollezione: 'griglia', gruppiCollezione: 'serie', latoCopertine: 0, scena: { quanti: 3, nomi: true, azioni: 2 }, assistente: { acceso: true, livello: 2, permessi: { scena: true, bozze: true, ordine: true, testi: true }, motore: '', modello: '', indirizzo: '', capisce: false, chiede: true, tetto: 60, ricorda: true }, ordineCollezione: { per: 'uscita', crescente: true },
 };
+/** Fino alla 1.3 «elenco» e «dettagli» erano due viste: adesso sono il catalogo e la libreria. */
+const vistaDi = (v: unknown): Preferenze['vistaCollezione'] => (v === 'elenco' ? 'catalogo' : v === 'dettagli' ? 'libreria' : v === 'libreria' || v === 'scaffale' || v === 'catalogo' ? v : 'griglia');
 let pref: Preferenze = PREFERENZE, lette = false;
 const sentono = new Set<() => void>();
 export async function caricaPreferenze(): Promise<Preferenze> {
-  try { const v = await leggiValore<Partial<Preferenze>>('preferenze', {}), a = PREFERENZE.assistente; pref = { ...PREFERENZE, ...v, assistente: { ...a, ...v.assistente, permessi: { ...a.permessi, ...v.assistente?.permessi } } }; } catch { /* archivio non disponibile: valori di partenza */ }
+  try { const v = await leggiValore<Partial<Preferenze>>('preferenze', {}), a = PREFERENZE.assistente; pref = { ...PREFERENZE, ...v, assistente: { ...a, ...v.assistente, permessi: { ...a.permessi, ...v.assistente?.permessi } }, vistaCollezione: vistaDi(v.vistaCollezione) }; } catch { /* archivio non disponibile: valori di partenza */ }
   lette = true; for (const f of sentono) f();
   return pref;
 }
@@ -106,10 +108,10 @@ export const corpo = (): number => parseFloat(getComputedStyle(document.document
 export function useSchermo(domanda: string): boolean { return useSyncExternalStore((f) => { const m = matchMedia(domanda); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia(domanda).matches); }
 export const useTelefono = (): boolean => useSchermo('(max-width: 820px)');
 
-/** Quante colonne ha adesso una griglia. */
-export function useColonne(r: RefObject<HTMLElement | null>): number {
+/** Quante colonne ha adesso una griglia. Se le schede cambiano misura senza che cambi la griglia, «misura» fa ricontare. */
+export function useColonne(r: RefObject<HTMLElement | null>, misura = 0): number {
   const [n, set] = useState(4);
-  useLayoutEffect(() => { const e = r.current; if (!e) return; const conta = (): void => set(getComputedStyle(e).gridTemplateColumns.split(' ').length); conta(); const o = new ResizeObserver(conta); o.observe(e); return () => o.disconnect(); }, [r]);
+  useLayoutEffect(() => { const e = r.current; if (!e) return; const conta = (): void => set(getComputedStyle(e).gridTemplateColumns.split(' ').length); conta(); const o = new ResizeObserver(conta); o.observe(e); return () => o.disconnect(); }, [r, misura]);
   return n;
 }
 

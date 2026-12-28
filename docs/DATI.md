@@ -35,6 +35,7 @@ Elementi: foto, soggetto, azioni, nome, testo, dialogo, scelta, tasto, adesivo, 
 - Un **personaggio** sta in `personaggi`. Le battute ne copiano nome, colore e ritratto, così un progetto si apre anche dove quel personaggio non c'è.
 - Una **scelta** può portare a un'altra scena (`vai`), e una scena può dire che cosa viene dopo (`poi`). Eliminando una scena spariscono i salti e i suoni che la citavano.
 - Ogni elemento ha un **seme**, che rende ripetibile il tratto a mano.
+- La **foto dipinta** sono cinque numeri tra le regolazioni (`quadro…`). Il quadro non si salva: si rifà dalla foto.
 
 ## Salvataggio sicuro
 
@@ -132,4 +133,5 @@ Con la memoria quasi piena Android può svuotare l'archivio di una WebView. Per 
 - I campi nuovi prendono un valore di partenza: `migra` in `src/dati/progetti.ts` e `completa` in `src/dati/convalida.ts`.
 - Se cambia la forma di qualcosa, si aumentano `SCHEMA_PROGETTO` o `VERSIONE_DB` e si scrive il passaggio nello stesso punto, con una prova.
 - I campi arrivati con la 1.3.0 (camera, comparse, suoni, capitoli, salti, visite, etichette, ricette) sono tutti facoltativi: chi apre un progetto vecchio non se ne accorge. Provato anche al contrario: la 1.2.0 riapre un backup della 1.3.0 e ignora ciò che non conosce.
+- Lo stesso vale per quelli della 1.4.0: linee e dettagli dentro il contorno, carta vissuta e pila nella cornice, cambio di luce di una foto, disegni fermi, colore unico di un adesivo, foto dipinta. Nelle preferenze, le viste «elenco» e «dettagli» della Collezione si leggono come «catalogo» e «libreria».
 - `tests/dati/backup-schema-1.lifeframed` è un backup vero fatto con la 1.0.0. Non si rigenera mai: a ogni versione una prova controlla che si riapra tutto.

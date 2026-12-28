@@ -9,11 +9,13 @@ interface Pezzo { testo: string; glifo: Glifo | null; w: number }
 export interface Riga { pezzi: Pezzo[]; w: number }
 export interface Composto { righe: Riga[]; w: number; h: number; passo: number; /** Dalla cima della riga alla linea di base. */ base: number }
 
-const TASTI = /\[(A|B|X|Y|L|R|LT|RT|LB|RB|←|→|↑|↓|mouse|E|F|Q|Tab|Esc|Spazio)\]/g;
-const FRECCE: Record<string, string> = { '←': 'sinistra', '→': 'destra', '↑': 'su', '↓': 'giu' };
+const TASTI = /\[(A|B|X|Y|L|R|LT|RT|LB|RB|L1|R1|L2|R2|←|→|↑|↓|△|□|○|✕|mouse|mouse destro|E|F|Q|Tab|Esc|Spazio)\]/g;
+const FRECCE: Record<string, string> = { '←': 'sinistra', '→': 'destra', '↑': 'su', '↓': 'giu' }, FORME: Record<string, string> = { '△': 'triangolo', '□': 'quadrato', '○': 'cerchio', '✕': 'croce' };
 
 export function glifoDaTesto(t: string): Glifo {
   if (FRECCE[t]) return { genere: 'freccia', valore: FRECCE[t] };
+  if (FORME[t]) return { genere: 'forma', valore: FORME[t] };
+  if (t === 'mouse destro') return { genere: 'mouse', valore: 'destro' };
   if (t === 'mouse') return { genere: 'mouse', valore: 'sinistro' };
   return ['E', 'F', 'Q', 'Tab', 'Esc', 'Spazio'].includes(t) ? { genere: 'tasto', valore: t } : { genere: 'lettera', valore: t };
 }

@@ -108,6 +108,20 @@ export function ordina(giochi: readonly Gioco[], copie: readonly Copia[], o: Ord
   });
 }
 
+/** I modi di dividere la Collezione in gruppi. */
+export type Gruppi = 'serie' | 'stato' | 'piattaforma' | 'niente';
+export const NOMI_GRUPPI: Record<Gruppi, string> = { serie: 'Per serie', stato: 'Per partita', piattaforma: 'Per piattaforma', niente: 'Tutti insieme' };
+const PRIMA_GLI_STATI: readonly StatoGioco[] = ['in-corso', 'in-pausa', 'non-iniziato', 'giocato', 'completato', 'completato-100', 'abbandonato'];
+export interface GruppoGiochi { chiave: string; nome: string; colore?: string; l: Gioco[] }
+/** Divide un elenco già ordinato, tenendo l'ordine dentro ogni gruppo. Chi ha copie su due piattaforme sta in tutte e due. */
+export function raggruppa(l: readonly Gioco[], per: Gruppi, copie: readonly Copia[], serie: readonly Franchise[]): GruppoGiochi[] {
+  if (per === 'niente') return [{ chiave: 'tutti', nome: '', l: [...l] }];
+  if (per === 'serie') return [...serie.map((f) => ({ chiave: f.id, nome: f.nome, colore: f.colore, l: l.filter((g) => g.franchiseId === f.id) })), { chiave: 'senza', nome: 'Senza serie', l: l.filter((g) => !serie.some((f) => f.id === g.franchiseId)) }].filter((x) => x.l.length);
+  if (per === 'stato') return PRIMA_GLI_STATI.map((k) => ({ chiave: k, nome: NOMI_STATO[k], l: l.filter((g) => g.progresso.stato === k) })).filter((x) => x.l.length);
+  const di = copiePerGioco(copie), piattaforme = new Map<string, Gioco[]>(), senza = l.filter((g) => !di.get(g.id)?.length); for (const g of l) for (const p of new Set((di.get(g.id) ?? []).map((c) => c.piattaforma))) piattaforme.set(p, [...(piattaforme.get(p) ?? []), g]);
+  return [...[...piattaforme].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([nome, q]) => ({ chiave: `p-${nome}`, nome: nome || 'Altro', l: q })), { chiave: 'desideri', nome: NOMI_POSSESSO.desiderato, l: senza.filter((g) => g.desiderato) }, { chiave: 'nessuna', nome: NOMI_POSSESSO['non-posseduto'], l: senza.filter((g) => !g.desiderato) }].filter((x) => x.l.length);
+}
+
 // ── Catalogo iniziale ───────────────────────────────────────────────────────────────────────────────────────
 
 /**

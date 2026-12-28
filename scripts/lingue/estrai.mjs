@@ -9,7 +9,7 @@ import { lavora } from './testi.mjs';
 const RADICE = resolve(import.meta.dirname, '../..'), S = join(RADICE, 'src'), D = join(S, 'lingue');
 export const LINGUE = ['en', 'fr', 'de', 'es'];
 /** File senza testi dell'interfaccia: tabelle ed elenchi di parole già in cinque lingue, formati, il report per chi sviluppa (resta in italiano). */
-const FUORI = [/\/ai\/(cose|lessico|nomi|parole-vere)\.ts$/, /\/dati\/collezione-nomi\.ts$/, /\/esporta\/(pdf|tar)\.ts$/, /\/immagini\/controllo\.ts$/, /\/sw\.js$/, /\/servizi\/diagnostica\.ts$/];
+const FUORI = [/\/ai\/(cose|lessico|nomi|parole-vere)\.ts$/, /\/dati\/(collezione-nomi|copertine)\.ts$/, /\/esporta\/(pdf|tar)\.ts$/, /\/immagini\/controllo\.ts$/, /\/sw\.js$/, /\/servizi\/diagnostica\.ts$/];
 /** Cose che hanno la maiuscola o uno spazio ma non si leggono: tasti, errori del browser, formati, caratteri, tracciati. */
 const NO = [
   /", "LF |, cursive$|, sans-serif$/,

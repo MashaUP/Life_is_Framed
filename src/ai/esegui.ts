@@ -1,7 +1,8 @@
 // Esegue i passi su una bozza, uno dopo l'altro. Se uno non riesce lo dice e va avanti con gli altri; se si interrompe si ferma tutto e la bozza si butta.
 import { sullaPagina } from '../disegno/misure.ts';
 import { disegno } from '../modelli/disegni.ts';
-import { cambia, soggetti } from '../modelli/operazioni.ts';
+import { conCornice } from '../modelli/cornici.ts';
+import { soggetti } from '../modelli/operazioni.ts';
 import { conFoto, giraRitaglio, paginaDaFoto } from '../modelli/pagine.ts';
 import { prendi, tutti } from '../dati/db.ts';
 import { comeParla, conNome, leggiPersonaggi, nuovoPersonaggio } from '../dati/personaggi.ts';
@@ -9,7 +10,7 @@ import { suonoPronto } from '../dati/sintesi.ts';
 import { nuovaVoce, nuovoRicordo } from '../dati/ricordi.ts';
 import { nuovoId } from '../nucleo/id.ts';
 import { data, en, eNomeDato, nomeLingua, t, tn } from '../nucleo/lingue.ts';
-import type { ElDialogo, ElFoto, ElHud, ElOverlay, Elemento, Id, Lingua, Pagina, Progetto, Rett, StileContorno, Tema, MossaCamera, Transizione } from '../nucleo/tipi.ts';
+import type { ElDialogo, ElFoto, ElHud, ElOverlay, Elemento, Id, Lingua, Pagina, Progetto, Rett, StileContorno, Tratti, Tema, MossaCamera, Transizione } from '../nucleo/tipi.ts';
 import { creaSoggetto, creaTesto, stileDiario, temaDi } from '../nucleo/valori.ts';
 import * as archivio from './archivio.ts';
 import { bozzaVuota, type Bozza, type FotoAi, type Nota } from './bozza.ts';
@@ -142,13 +143,18 @@ const FARE: Record<string, Fare> = {
     });
   },
   contorno: async (v, b, c) => {
-    const x = v as { colore?: string; stile?: StileContorno; spessore?: 'sottile' | 'spesso' }; if (lavorate(b, c).every((p) => !soggetti(p).length)) await FARE['soggetto']!({}, b, c);
+    const x = v as { colore?: string; stile?: StileContorno; spessore?: 'sottile' | 'spesso'; dentro?: Tratti['tipo']; dettagli?: boolean }; if (lavorate(b, c).every((p) => !soggetti(p).length)) await FARE['soggetto']!({}, b, c);
     await suOgni(b, c, (p, m) => { const tutti = soggetti(p).map((s) => s.id), scelti = b.come === 'aperta' && p.id === c.aperta!.pagina.id ? soggetti(p).filter((s) => c.aperta!.scelti.includes(s.id) || p.elementi.some((e) => c.aperta!.scelti.includes(e.id) && e.soggetto === s.id)).map((s) => s.id) : [], suoi = tutti.filter((id) => b.suoi.includes(id)); return mosse.contorno(p, suoi.length ? suoi : scelti.length ? scelti : tutti, x, m); });
   },
   atmosfera: async (v, b, c) => { await suOgni(b, c, (p) => { conFotoVera(p); return mosse.atmosfera(p, v['quale'] as unknown as string, (v['forza'] as unknown as number) ?? 100); }); },
   regola: async (v, b, c) => { await suOgni(b, c, (p) => { conFotoVera(p); return mosse.regola(p, v as unknown as Parameters<typeof mosse.regola>[1]); }); },
   tema: async (v, b, c) => { b.tema = v['tema'] as unknown as string; await suOgni(b, c, (p, m) => mosse.tema(p, m.tema)); },
-  cornice: async (v, b, c) => { await suOgni(b, c, (p, m) => { conFotoVera(p); return mosse.cornice(p, v['tipo'] as unknown as ElFoto['cornice']['tipo'], m); }); },
+  cornice: async (v, b, c) => { await suOgni(b, c, (p, m) => { conFotoVera(p); return mosse.cornice(p, v['tipo'] as unknown as ElFoto['cornice']['tipo'], m, v as { consumata?: boolean; pila?: boolean }); }); },
+  istantanea: async (v, b, c) => {
+    const x = v as { cosa?: string; chi?: string }; if (x.cosa || x.chi) await FARE['soggetto']!({ ...(x.cosa ? { cosa: x.cosa } : {}), ...(x.chi ? { chi: x.chi } : {}) } as never, b, c);
+    await suOgni(b, c, (p, m) => { conFotoVera(p); return mosse.istantanea(p, soggetti(p).find((s) => b.suoi.includes(s.id))?.id ?? null, m); });
+  },
+  luce: async (v, b, c) => { await suOgni(b, c, (p) => { conFotoVera(p); return mosse.luce(p, v['verso'] as unknown as string, (v['da'] as unknown as string | undefined) ?? null); }); b.note.push({ testo: t('Si vede guardando la storia, e nei video. I tempi li regoli nel Montaggio.') }); },
   titolo: async (v, b, c) => {
     const x = v as { testo?: string; aspetto?: 'minimo'; dove?: string }; let testo = x.testo ?? titoloVero(c);
     if (!testo) { const p = lavorate(b, c)[0]!, f = await fatti(c, p, c.foto), m = (await daMotore(c, en`the title of the scene, 1 to 5 words`, f, 1, b.note))[0], q = titoli(f, seme(p.id), 1)[0]!; testo = m ?? q.testo; b.note.push({ testo: t('Il titolo «{1}» è una proposta: cambialo quando vuoi.', testo), origine: m ? 'idea' : q.origine }); }
@@ -318,6 +324,6 @@ export async function esegui(passi: readonly Passo[], c: Contesto, fatto?: (i: n
 export function conProposta(p: Pagina, che: string, testo: string, opzioni: readonly string[] | undefined, m: mosse.Mano): Pagina {
   if (che === 'dialogo') return mosse.dialogo(p, [{ chi: '', testo }], undefined, m); if (che === 'scelta') return mosse.scelta(p, testo, opzioni ?? [], m);
   if (che !== 'didascalia') return p; const f = mosse.principale(p);
-  return f && ['polaroid', 'cartolina'].includes(f.cornice.tipo) ? cambia(p, [f.id], (e) => (e.tipo === 'foto' ? { ...e, cornice: { ...e.cornice, didascalia: testo } } : e)) : mosse.testo(p, { testo, dove: 'basso', mano: true }, m);
+  return f && ['polaroid', 'cartolina'].includes(f.cornice.tipo) ? conCornice(p, f.id, { ...f.cornice, didascalia: testo }) : mosse.testo(p, { testo, dove: 'basso', mano: true }, m);
 }
 export { conFoto, manoPer };

@@ -2,6 +2,45 @@
 
 Le versioni sono `x.y.z`: la prima cifra cambia se i dati vanno convertiti, la seconda con le funzioni nuove, la terza con le correzioni.
 
+## 1.4.0 — 28 dicembre 2026
+
+Funzioni nuove e correzioni. Progetti, backup e preferenze di prima si aprono senza conversioni: per questo cambia la seconda cifra.
+
+**Foto dipinta**
+- La foto diventa un'illustrazione: piani di colore, pennellate, ombre tinte, volti più curati. Si regolano quanto è dipinta, il segno del pennello, i dettagli, le ombre e lo sfondo. Sta in «Atmosfera».
+- Gira sul dispositivo e non manda niente fuori. Nel file esportato la pittura si rifà alla misura piena. È ispirata allo stile delle foto che si vedono nei giochi, e non usa nessuna loro immagine.
+- Due atmosfere nuove: «Colori accesi» e «Sottobosco».
+
+**Contorni, tasti, frecce ed effetti**
+- Dentro la sagoma: linee inclinate, zig zag o gesso, più o meno fitte. Contorni a ciuffi, con un cerchio intorno, con più cerchi intorno, e i dettagli interni ripassati (pieghe, petali).
+- Istantanea accanto: il primo piano del soggetto su una foto appoggiata in un angolo libero. In più carta vissuta, altre foto sotto, sfondo con la stessa foto sfocata e il modello «Sfoglia le foto».
+- Tasti: accanto a quelli con un'azione restano gli altri, spenti, chiari o nascosti. Con le lettere o con le forme.
+- Frecce a onda, a gomito, a uncino, con il ricciolo, di gesso, con la punta grande.
+- Effetti: luce di pellicola, bordo scuro, riflessi sulla stampa, pioggia, lampi e neve. Interfaccia: data della macchina, conseguenza con la farfalla, «tieni premuto per riavvolgere», comandi per sfogliare, bivio con il mouse.
+- Adesivi nuovi, tra cui «Cerchi»: più giri a mano intorno alla stessa cosa. Tutti disegnati per l'app.
+- «Aggiungi i tuoi PNG»: lo sfondo nero, bianco o a quadretti se ne va da solo, e si può riavere. «Tutto di un colore» fa diventare bianco un disegno nero.
+
+**Filmati**
+- Disegni vivi: contorni, frecce, tasti e adesivi tremano appena, come rifatti a mano, e la farfalla batte le ali.
+- Si disegna da sola: prima il contorno, poi le linee dentro, il nome, i tasti e il resto, uno alla volta. Vale anche per una scena sola.
+- La luce cambia da un'atmosfera a un'altra mentre la scena scorre. Camera «in mano», che si muove appena.
+- L'anteprima del filmato si vede prima di salvare. Tutto si può spegnere.
+
+**Collezione**
+- Quattro viste: copertine grandi con titolo, piattaforma e stato (è quella di partenza), libreria con l'elenco e il gioco scelto accanto, scaffale con un ripiano per piattaforma e la vetrina, catalogo con copie, acquisti e totali.
+- «Dettagli» è diventato «Libreria» ed «Elenco» è diventato «Catalogo»: chi li usava si ritrova lì.
+- I giochi si dividono per serie, partita, piattaforma, oppure stanno tutti insieme.
+- Le tue copertine: si incollano sopra un gioco, si trascinano o si scelgono tutte insieme, e ognuna trova il suo gioco dal nome del file. L'app non ne contiene e non ne scarica: quelle ufficiali non sono nostre.
+
+**Assistente**
+- Capisce le cose nuove, nelle cinque lingue: «riempi il contorno di linee», «trasforma la foto in un dipinto», «metti un'istantanea accanto», «la luce passa dal tramonto alla notte». Gli strumenti sono 58.
+
+**Corretti**
+- *Salvando un'immagine uscivano solo gli effetti, senza la foto.* Per risparmiare memoria l'esportazione prepara soltanto i file citati nel progetto, e non riconosceva quelli delle scene d'esempio: foto e contorno restavano fuori, senza dirlo. Ora ci sono sempre. Se un file manca davvero, l'app lo dice prima di salvare.
+- *«Istantanea» e le altre cornici non si vedevano.* Con la foto a tutta pagina la cornice veniva disegnata fuori dal foglio. Ora la foto si rimpicciolisce quanto basta, e togliendo la cornice torna com'era.
+- *Polvere, graffi, pulviscolo e bordi scuri si notavano appena.* Partivano con una forza troppo bassa. Ora si vedono da subito, e si abbassano se servono leggeri.
+- *Dopo il ripristino di un backup, un'azione scritta da te diventava «Guarda» se si cambiava la lingua dei tasti.* Il controllo dei file prendeva un'azione senza verbo per una rovinata e ne metteva una di serie. Ora la lascia com'è.
+
 ## 1.3.0 — 27 dicembre 2026
 
 Funzioni nuove e correzioni. I progetti e i backup delle versioni precedenti si aprono senza conversioni: per questo cambia la seconda cifra.

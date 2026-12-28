@@ -114,8 +114,46 @@ export function disegnaOverlay(c: Contesto, e: ElOverlay): void {
       traccia(p, dentro, true); g.fillStyle = e.colore; g.shadowColor = conAlfa(e.colore, 0.8); g.shadowBlur = b * 0.55 * c.k; g.fill(p, 'evenodd'); break;
     }
     case 'dissolvenza': g.fillStyle = conAlfa(e.colore, f); g.fillRect(0, 0, w, h); break;
+    case 'striscia': {
+      // Luce entrata nella pellicola: una fascia calda, morbida da una parte e quasi tagliata dall'altra
+      const a = (e.direzione * Math.PI) / 180, W = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), H = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)), larga = W * tra(0.2, 0.8, e.dimensione / 100) * (1 + (c.animato ? Math.sin(t * 0.7) * 0.03 + Math.sin(t * 2.3) * 0.012 : 0)), q = rgb(e.colore), col = (dg: number, db: number, al: number): string => `rgba(${q.r},${Math.max(0, Math.min(255, q.g + dg))},${Math.max(0, Math.min(255, q.b + db))},${al * f})`;
+      g.translate(w / 2, h / 2); g.rotate(a); g.globalCompositeOperation = 'screen'; const x = -W / 2 - 4, s = g.createLinearGradient(x, 0, x + larga, 0); s.addColorStop(0, col(-20, 30, 0.95)); s.addColorStop(0.38, col(10, 20, 0.82)); s.addColorStop(0.72, col(60, -20, 0.7)); s.addColorStop(0.955, col(95, 10, 0.55)); s.addColorStop(1, col(110, 40, 0));
+      const p = new Path2D(); p.moveTo(x, -H / 2 - 4); for (let i = 0; i <= 24; i++) p.lineTo(x + larga * (0.985 + 0.03 * (nuvole(e.seme % 89, i / 7, 2, 2) - 0.5)), -H / 2 - 4 + ((H + 8) * i) / 24); p.lineTo(x, H / 2 + 4); p.closePath(); g.fillStyle = s; g.fill(p);
+      const m = g.createRadialGradient(x + larga * 0.2, -H * 0.18, 0, x + larga * 0.2, -H * 0.18, larga * 0.7); m.addColorStop(0, col(70, 60, 0.6)); m.addColorStop(1, col(70, 60, 0)); g.fillStyle = m; g.fillRect(x, -H / 2 - 4, larga, H + 8); break;
+    }
+    case 'bordo': {
+      // Un filo scuro e sfumato tutt'attorno, come una foto infilata in una busta
+      const d = corto * tra(0.006, 0.07, e.dimensione / 100), p = new Path2D(); p.rect(-d * 12, -d * 12, w + d * 24, h + d * 24); p.roundRect(-d * 0.15, -d * 0.15, w + d * 0.3, h + d * 0.3, d * 1.5); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = conAlfa(e.colore, f); g.shadowColor = conAlfa(e.colore, f); g.shadowBlur = d * 3.4 * c.k; for (let i = 0; i < 3; i++) g.fill(p, 'evenodd'); break;
+    }
+    case 'riflesso': {
+      // La stampa lucida prende la luce della stanza: fasce bianche di traverso, un angolo sbiancato e qualche graffio
+      const a = ((e.direzione - 24) * Math.PI) / 180, W = Math.abs(w * Math.cos(a)) + Math.abs(h * Math.sin(a)), H = Math.abs(w * Math.sin(a)) + Math.abs(h * Math.cos(a)), scorre = c.animato ? Math.sin(t * 0.5) * 0.03 : 0; g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.save(); g.translate(w / 2, h / 2); g.rotate(a); g.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 3; i++) { const cx = (r() - 0.5 + scorre) * W, l = W * tra(0.05, 0.3, e.dimensione / 100) * (0.4 + r() * 0.9), al = f * (0.24 + r() * 0.42), s = g.createLinearGradient(cx - l / 2, 0, cx + l / 2, 0); s.addColorStop(0, conAlfa(e.colore, 0)); s.addColorStop(0.1, conAlfa(e.colore, al)); s.addColorStop(0.55, conAlfa(e.colore, al * 0.62)); s.addColorStop(1, conAlfa(e.colore, 0)); g.fillStyle = s; g.fillRect(cx - l / 2, -H / 2, l, H); } g.restore();
+      const ax = r() > 0.5 ? w : 0, ay = r() > 0.6 ? h : 0, s = g.createRadialGradient(ax, ay, 0, ax, ay, corto * 0.85); s.addColorStop(0, conAlfa(e.colore, f * 0.72)); s.addColorStop(0.4, conAlfa(e.colore, f * 0.26)); s.addColorStop(1, conAlfa(e.colore, 0)); g.globalCompositeOperation = 'screen'; g.fillStyle = s; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < Math.round(3 + f * 12); i++) { const x = r() * w, y = r() * h, l = corto * (0.03 + r() ** 2 * 0.45), an = r() * Math.PI; segno(g, arco({ x, y }, { x: x + Math.cos(an) * l, y: y + Math.sin(an) * l }, (r() - 0.5) * 0.1, 10), { colore: conAlfa('#fffdf5', (0.2 + r() * 0.5) * f), spessore: 0.7 + r() * 1.7, tremolio: 6, seme: i, punte: 1 }); } break;
+    }
+    case 'pioggia': {
+      const n = Math.round(50 + f * 380), a = ((90 + (e.direzione || 12)) * Math.PI) / 180, vx = Math.cos(a), vy = Math.sin(a), gr = 0.5 + e.dimensione / 60; g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.fillStyle = conAlfa('#16233f', 0.2 * f); g.fillRect(0, 0, w, h); g.lineCap = 'round'; const base = g.globalAlpha;
+      for (let i = 0; i < n; i++) { const d = 0.3 + r() * 0.7, L = corto * (0.03 + 0.07 * d) * gr, v = h * (1.1 + d * 1.3), px = r() * (w + h * 0.5) - h * 0.25, giro = h + L * 2, y = ((r() * giro + v * t) % giro) - L, x = px + (vx / vy) * y; g.globalAlpha = base * (0.14 + 0.5 * d) * (0.5 + f * 0.5); g.strokeStyle = e.colore; g.lineWidth = (0.7 + 1.5 * d) * gr; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (vx / vy) * L, y + L); g.stroke(); }
+      g.globalAlpha = base; const s = g.createLinearGradient(0, h * 0.72, 0, h); s.addColorStop(0, conAlfa(e.colore, 0)); s.addColorStop(1, conAlfa(e.colore, 0.14 * f)); g.fillStyle = s; g.fillRect(0, 0, w, h); break;
+    }
+    case 'lampi': fulmine(c, e, f, t); break;
+    case 'neve': {
+      const n = Math.round(40 + f * 320), vento = Math.sin((e.direzione * Math.PI) / 180) * 0.25; g.beginPath(); g.rect(0, 0, w, h); g.clip(); const base = g.globalAlpha;
+      for (let i = 0; i < n; i++) { const d = r() ** 1.6, R = corto * (0.0016 + 0.0078 * d) * (0.5 + e.dimensione / 60), v = h * (0.05 + 0.13 * d), fase = r() * 6.3, giro = h + 4 * R, y = ((r() * giro + v * t) % giro) - 2 * R, x = ((((r() * w + y * vento + Math.sin(t * (0.6 + d) + fase) * corto * 0.012 * (1 + d)) % w) + w) % w); g.globalAlpha = base * (0.45 + 0.5 * d); if (R > corto * 0.0045) { const s = g.createRadialGradient(x, y, 0, x, y, R * 1.5); s.addColorStop(0, e.colore); s.addColorStop(0.45, conAlfa(e.colore, 0.75)); s.addColorStop(1, conAlfa(e.colore, 0)); g.fillStyle = s; g.fillRect(x - R * 1.5, y - R * 1.5, R * 3, R * 3); } else { g.fillStyle = e.colore; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill(); } } break;
+    }
   }
   g.restore();
+}
+
+/** Un lampo ogni tanto: il cielo si accende due volte di fila e una saetta scende dall'alto. Da fermo la saetta si vede sempre. */
+function fulmine(c: Contesto, e: ElOverlay, f: number, t: number): void {
+  const { g } = c, { w, h } = c.pagina, corto = Math.min(w, h), giro = 3.4, quale = Math.floor(t / giro), q = casuale(e.seme + quale * 101), quando = 0.5 + q() * 1.5, s = t - quale * giro - quando, luce = !c.animato ? 0.75 : s < 0 ? 0 : s < 0.09 ? 1 : s < 0.17 ? 0.25 : s < 0.26 ? 0.9 : Math.max(0, 0.7 * Math.exp(-(s - 0.26) * 5)); if (luce < 0.015) return;
+  g.beginPath(); g.rect(0, 0, w, h); g.clip(); const x0 = w * (0.18 + q() * 0.64), y1 = h * tra(0.28, 0.72, e.dimensione / 100), base = g.globalAlpha; g.globalCompositeOperation = 'screen';
+  const al = g.createRadialGradient(x0, h * 0.1, 0, x0, h * 0.1, Math.hypot(w, h) * 0.8); al.addColorStop(0, conAlfa(e.colore, 0.7 * f * luce)); al.addColorStop(0.5, conAlfa(e.colore, 0.26 * f * luce)); al.addColorStop(1, conAlfa(e.colore, 0.06 * f * luce)); g.fillStyle = al; g.fillRect(0, 0, w, h);
+  const saetta = (x: number, y: number, fino: number, sp: number, giu: number): void => { const p = [{ x, y }]; let px = x, py = y; while (py < fino) { py += h * (0.02 + q() * 0.045); px += (q() - 0.5) * corto * 0.085; p.push({ x: px, y: py }); if (giu > 0 && q() < 0.24) saetta(px, py, py + (fino - py) * (0.25 + q() * 0.35), sp * 0.45, giu - 1); }
+    g.lineJoin = 'round'; g.lineCap = 'round'; for (const [k, a] of [[7, 0.12], [3.2, 0.3], [1, 1]] as const) { g.globalAlpha = base * Math.min(1, luce * f * 1.3) * a; g.strokeStyle = k === 1 ? '#ffffff' : e.colore; g.lineWidth = sp * k; g.beginPath(); for (const [i, z] of p.entries()) if (i) g.lineTo(z.x, z.y); else g.moveTo(z.x, z.y); g.stroke(); } };
+  saetta(x0, -10, y1, corto * 0.0058, 2); g.globalAlpha = base;
 }
 
 /** Il tempo che torna indietro: copie sfalsate della scena, velo blu, scie di luce e spirale appena accennata. */

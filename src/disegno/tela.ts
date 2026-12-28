@@ -21,8 +21,16 @@ export interface Contesto {
   /** Secondi dall'inizio dell'animazione. */
   tempo: number;
   animato: boolean;
+  /** A che punto è la mano che disegna l'elemento in corso, 0–1. Senza, è finito. */
+  svelo?: number | undefined;
+  /** Mentre si anima, tutto ciò che è fatto a mano si ridisegna di continuo appena diverso. */
+  vivo?: boolean;
   /** Vero in esportazione: niente segnaposto né aiuti. */
   finale: boolean;
+  /** Vero quando il risultato è un file: ciò che manca si calcola subito, anche se ci vuole un momento. */
+  esatto?: boolean;
+  /** Chiamata quando qualcosa non è ancora pronto e il disegno andrà rifatto. */
+  attende?: (() => void) | undefined;
   /** Mentre si trascina un cursore: foto regolate a risoluzione ridotta, così l'anteprima segue il dito. */
   bozza?: boolean;
   /** Guardando da vicino: la parte di pagina che si vede. Delle foto si prepara solo quel pezzo, alla sua misura vera. */
@@ -69,4 +77,4 @@ export class Memoria<T> {
 export const pesoTela = (t: { width: number; height: number }): number => t.width * t.height;
 
 /** Seme da usare in questo istante: fermo se non si anima, altrimenti cambia poche volte al secondo, come un cartone animato a mano. */
-export const semeOra = (c: Contesto, seme: number, attivo: boolean, alSecondo = 5): number => (attivo && c.animato ? seme + (Math.floor(c.tempo * alSecondo) % 4) * 1009 : seme);
+export const semeOra = (c: Contesto, seme: number, attivo: boolean, alSecondo = 5): number => ((attivo || c.vivo) && c.animato ? seme + (Math.floor(c.tempo * (attivo ? alSecondo : 6)) % 4) * 1009 : seme);

@@ -14,7 +14,7 @@ import { conFoto, istantanea, type FotoScelta } from '../../modelli/pagine.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import type { Elemento, ElFoto, ElNota, Id, Pagina, Tema } from '../../nucleo/tipi.ts';
 import { creaNota, stileDiario } from '../../nucleo/valori.ts';
-import { segnalaErrore } from '../avvisi.tsx';
+import { avvisa, segnalaErrore } from '../avvisi.tsx';
 import { Attesa, Cerca, Finestra, Foto, Invito } from '../comuni.tsx';
 import { useTabella } from '../usa.ts';
 import { colloca } from './Componenti.tsx';
@@ -25,7 +25,8 @@ const NOMI: Record<OrigineRicordo, string> = { progetto: 'Progetti', diario: 'Di
 /** Una stampa della prima scena di un progetto, com'è adesso. */
 async function stampaDi(id: Id): Promise<FotoScelta | null> {
   const p = await apriProgetto(id), q = p?.pagine[0]; if (!p || !q) return null;
-  const k = Math.min(scalaOriginale(q), 1600 / Math.max(q.w, q.h)), { tela } = await rendiPagina(q, { w: Math.round(q.w * k), h: Math.round(q.h * k), adatta: 'contieni', colore: '#0e1428' });
+  const k = Math.min(scalaOriginale(q), 1600 / Math.max(q.w, q.h)), { tela, mancano } = await rendiPagina(q, { w: Math.round(q.w * k), h: Math.round(q.h * k), adatta: 'contieni', colore: '#0e1428' });
+  if (mancano.length) avvisa('Nella stampa manca una foto, che non è più su questo dispositivo.', { errore: true });
   try { const r = await salvaTela(tela, 'istantanea', p.titolo, 'image/jpeg'); return { id: r.id, w: r.w, h: r.h, nome: p.titolo }; } finally { tela.width = 0; }
 }
 const accorcia = (t: string, max = 170): string => { const s = t.trim(); return s.length <= max ? s : `${s.slice(0, Math.max(s.lastIndexOf(' ', max), max - 30))}…`; };

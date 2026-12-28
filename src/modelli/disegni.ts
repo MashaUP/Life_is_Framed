@@ -14,6 +14,10 @@ export interface Disegno {
   tag?: string;
   /** Proporzioni larghezza/altezza, se non è quadrato. */
   rapporto?: number;
+  /** Nasce già pieno di colore. */
+  pieno?: boolean;
+  /** Quanto è sottile la linea rispetto agli altri disegni: con tanti giri vicini una linea grossa li farebbe diventare uno solo. */
+  sottile?: number;
 }
 
 export const NOMI_CATEGORIE_DISEGNI: Record<CategoriaDisegno, string> = {
@@ -30,6 +34,9 @@ const raggi = (da: number, a: number, n: number, giro = 0, cx = 50, cy = 50): st
 
 const CUORE = 'M50 84 C22 62 9 44 14 28 C20 12 42 12 50 33 C58 12 80 12 86 28 C91 44 78 62 50 84 Z';
 const STELLA = 'M50 9 L62 37 L92 40 L69 60 L76 90 L50 74 L24 90 L31 60 L8 40 L38 37 Z';
+// Una farfalla vista dall'alto, con le ali piene di venature
+const ALA_ALTA = 'M48 47 C46 27 27 9 8 13 C3 25 10 40 21 47 C30 52 40 52 48 50 Z', ALA_BASSA = 'M48 53 C36 50 21 55 17 68 C17 81 28 89 36 86 C43 80 47 68 48 57 Z', VENE = ['M47 47 Q30 27 13 17', 'M47 48 Q28 33 9 26', 'M47 49 Q30 40 13 37', 'M47 47 Q38 29 26 16', 'M47 55 Q34 60 20 66', 'M47 56 Q37 67 24 78', 'M47 58 Q42 72 34 84'];
+const FARFALLA = [ALA_ALTA, specchia(ALA_ALTA), ALA_BASSA, specchia(ALA_BASSA), ...VENE, ...VENE.map(specchia), 'M50 34 C53 44 53 60 50 73 C47 60 47 44 50 34 Z', 'M50 36 L50 70', 'M50 35 Q45 24 36 17', 'M50 35 Q55 24 64 17'];
 const ALA_SU = 'M49 46 C38 22 20 10 9 16 C2 24 6 44 20 52 C30 56 42 54 49 50';
 const ALA_GIU = 'M49 53 C36 52 22 58 20 70 C20 84 32 90 40 82 C47 74 49 64 49 57';
 
@@ -68,6 +75,10 @@ export const DISEGNI: readonly Disegno[] = [
   d('chitarra', 'Chitarra', 'oggetti', ['M53 47 L80 17 L87 24 L59 54', 'M80 17 L86 7 L96 15 L87 24', 'M55 45 Q46 35 36 43 Q32 50 23 51 Q8 55 9 74 Q13 93 33 91 Q49 88 50 77 Q51 69 58 64 Q66 55 60 50', 'E37 65 8 8', 'M19 73 L29 83'], { tag: 'musica suona' }),
   d('zaino', 'Zaino', 'oggetti', ['M25 36 Q27 14 50 14 Q73 14 75 36 L81 86 Q50 93 19 86 Z', 'M41 15 Q41 4 50 4 Q59 4 59 15', 'M27 38 Q50 50 73 38', 'M31 60 Q50 55 69 60 L71 80 Q50 84 29 80 Z', 'M25 42 Q11 50 15 80', 'M75 42 Q89 50 85 80'], { tag: 'scuola viaggio' }),
   d('quaderno', 'Quaderno', 'oggetti', ['M22 9 L84 11 L82 91 L20 89 Z', ...[20, 32, 44, 56, 68, 80].map((y) => `M14 ${y} Q20 ${y - 6} 28 ${y}`), 'M38 30 L70 31', 'M38 42 L66 43', 'M38 54 L70 55'], { tag: 'diario journal appunti' }),
+  d('istantanea-foto', 'Istantanea scarabocchiata', 'oggetti', ['M21 10 L85 17 L77 93 L13 85 Z', 'M30 20 L75 25 L70 71 L24 66 Z', 'M29 34 L41 23 L27 49 L54 25 L27 63 L66 27 L38 65 L72 36 L49 67 L70 50 L60 69'], { pieni: ['M21 10 L85 17 L77 93 L13 85 Z'], tag: 'polaroid foto scatto' }),
+  d('mouse-cerchio', 'Mouse nel cerchio', 'oggetti', ['@cerchio', 'M37 44 C36 27 60 23 64 39 L69 59 C71 76 47 81 42 65 Z', 'M37 45 Q50 45 63 38', 'M50 29 L52 43', 'M39 41 L47 30', 'M42 43 L49 33', 'M46 43 L50 37'], { tag: 'clic interagisci' }),
+  d('diario-chiuso', 'Diario chiuso', 'oggetti', ['M27 19 L70 9 L88 73 L44 85 Z', 'M27 19 L18 28 L35 94 L44 85', 'M35 94 L79 82 L88 73', 'M38 89 L82 77', 'M39 28 L61 23 L66 41 L44 46 Z', 'M41 38 L51 26', 'M43 44 L59 24', 'M48 45 L63 28', 'M55 43 L65 33'], { pieni: ['M27 19 L70 9 L88 73 L44 85 Z', 'M27 19 L18 28 L35 94 L44 85 Z'], tag: 'libro quaderno memoria' }),
+  d('accendino', 'Accendino acceso', 'oggetti', ['M38 55 L67 55 L67 95 L38 95 Z', 'M38 55 L22 48 L30 27 L45 33', 'M44 55 L44 43 L61 43 L61 55', 'E49 49 1.5 1.5', 'E56 49 1.5 1.5', 'M61 47 Q69 44 68 53', 'M52 41 C41 34 47 24 52 12 C55 21 64 29 53 41 Z', 'M52 38 C48 34 50 29 53 24 C56 30 57 34 52 38', 'M44 66 L61 84', 'M44 74 L54 85', 'M51 66 L61 76', ...raggi(30, 42, 11, -2.9, 53, 27).slice(0, 7)], { pieni: ['M38 55 L67 55 L67 95 L38 95 Z', 'M38 55 L22 48 L30 27 L45 33 Z'], tag: 'fiamma fuoco luce' }),
   d('libro', 'Libro aperto', 'oggetti', ['M50 26 Q30 12 8 20 L8 78 Q30 70 50 84 Q70 70 92 78 L92 20 Q70 12 50 26 L50 84', 'M18 34 Q31 30 42 37', 'M18 47 Q31 43 42 50', 'M58 37 Q69 30 82 34', 'M58 50 Q69 43 82 47'], { tag: 'leggi' }),
   d('matita', 'Matita', 'oggetti', ['M14 86 L22 62 L72 12 L88 28 L38 78 Z', 'M22 62 L38 78', 'M63 21 L79 37', 'M14 86 L24 81'], { tag: 'scrivi disegna' }),
   d('lettera', 'Lettera', 'oggetti', ['M8 22 L92 22 L92 80 L8 80 Z', 'M8 22 L50 56 L92 22', 'M8 80 L38 48', 'M92 80 L62 48'], { tag: 'messaggio posta' }),
@@ -120,6 +131,7 @@ export const DISEGNI: readonly Disegno[] = [
 
   // ── Natura e animali ──
   d('rondine', 'Rondine', 'natura', ['M91 29 C84 24 76 25 70 31 C58 16 36 7 8 7 C28 16 42 28 48 43 C34 53 20 58 5 60 C18 63 29 63 39 60 C33 71 26 79 17 87 C34 81 47 70 55 57 C62 62 68 74 68 94 C76 78 79 60 77 45 C82 41 86 36 91 29 Z', 'M80 30 L81 31'], { pieni: ['M91 29 C84 24 76 25 70 31 C58 16 36 7 8 7 C28 16 42 28 48 43 C34 53 20 58 5 60 C18 63 29 63 39 60 C33 71 26 79 17 87 C34 81 47 70 55 57 C62 62 68 74 68 94 C76 78 79 60 77 45 C82 41 86 36 91 29 Z'], tag: 'uccello libertà marchio' }),
+  d('farfalla-tratti', 'Farfalla a tratti', 'natura', FARFALLA, { sottile: 0.62, pieni: [ALA_ALTA, specchia(ALA_ALTA), ALA_BASSA, specchia(ALA_BASSA)], tag: 'insetto conseguenze effetto ali' }),
   d('farfalla', 'Farfalla', 'natura', ['M50 38 L50 74', 'M50 38 Q46 24 37 20', 'M50 38 Q54 24 63 20', ALA_SU, specchia(ALA_SU), ALA_GIU, specchia(ALA_GIU), 'M16 26 Q28 34 44 46', specchia('M16 26 Q28 34 44 46'), 'M28 76 Q34 68 45 58', specchia('M28 76 Q34 68 45 58')], { pieni: [`${ALA_SU} Z`, `${specchia(ALA_SU)} Z`, `${ALA_GIU} Z`, `${specchia(ALA_GIU)} Z`], tag: 'insetto' }),
   d('uccello', 'Passero', 'natura', ['M14 40 Q22 22 40 26 Q50 30 54 42 Q72 46 92 38 Q86 56 72 66 Q56 80 38 74 Q22 68 22 46 L10 42 Z', 'E30 38 2 2', 'M40 52 Q52 66 70 58', 'M42 75 L40 90', 'M52 75 L52 90'], { tag: 'uccellino' }),
   d('gabbiani', 'Gabbiani', 'natura', ['M6 40 Q18 26 28 40 Q38 26 50 38', 'M44 68 Q56 54 66 68 Q76 54 90 66', 'M62 26 Q70 16 77 26 Q84 16 93 24'], { tag: 'mare uccelli' }),
@@ -136,7 +148,7 @@ export const DISEGNI: readonly Disegno[] = [
   d('sole', 'Sole', 'natura', ['E50 50 19 19', ...raggi(28, 42, 10, 0.2)], { pieni: ['E50 50 19 19'], tag: 'estate luce' }),
   d('luna', 'Luna', 'natura', ['M62 10 Q26 18 30 54 Q36 86 72 86 Q46 100 24 76 Q6 50 24 24 Q40 8 62 10'], { pieni: ['M62 10 Q26 18 30 54 Q36 86 72 86 Q46 100 24 76 Q6 50 24 24 Q40 8 62 10'], tag: 'notte' }),
   d('nuvola', 'Nuvola', 'natura', ['M24 74 Q6 72 10 56 Q13 43 28 45 Q31 24 51 25 Q68 26 71 43 Q91 41 91 58 Q91 74 74 74 Z'], { tag: 'cielo ricorda' }),
-  d('pioggia', 'Pioggia', 'natura', ['M24 58 Q6 56 10 41 Q13 29 28 31 Q31 11 51 12 Q68 13 71 29 Q91 27 91 43 Q91 58 74 58 Z', 'M28 68 L22 84', 'M44 68 L38 90', 'M60 68 L54 84', 'M76 68 L70 90'], { tag: 'cielo tempo' }),
+  d('pioggia', 'Nuvola con la pioggia', 'natura', ['M24 58 Q6 56 10 41 Q13 29 28 31 Q31 11 51 12 Q68 13 71 29 Q91 27 91 43 Q91 58 74 58 Z', 'M28 68 L22 84', 'M44 68 L38 90', 'M60 68 L54 84', 'M76 68 L70 90'], { tag: 'cielo tempo' }),
   d('onda', 'Onde', 'natura', ['M4 40 Q16 20 30 38 Q44 56 56 36 Q68 18 82 36 Q90 46 97 40', 'M4 66 Q16 46 30 64 Q44 82 56 62 Q68 44 82 62 Q90 72 97 66'], { tag: 'mare acqua' }),
   d('tornado', 'Tromba d’aria', 'natura', ['M14 14 Q50 26 88 12', 'M20 26 Q52 38 82 24', 'M28 38 Q54 48 76 36', 'M36 50 Q56 58 70 48', 'M42 62 Q56 68 64 60', 'M46 74 Q54 78 58 72', 'M50 84 Q52 90 48 94'], { tag: 'tempesta' }),
   d('fiocco', 'Fiocco di neve', 'natura', ['M50 8 L50 92', 'M14 29 L86 71', 'M86 29 L14 71', 'M40 16 L50 26 L60 16', 'M40 84 L50 74 L60 84', 'M18 42 L30 38 L26 26', 'M82 58 L70 62 L74 74', 'M82 42 L70 38 L74 26', 'M18 58 L30 62 L26 74'], { tag: 'inverno neve natale' }),
@@ -204,8 +216,15 @@ export const DISEGNI: readonly Disegno[] = [
   d('ghirigoro', 'Ghirigoro', 'segni', ['M4 56 Q20 20 34 50 Q42 74 28 70 Q20 52 46 44 Q66 40 62 60 Q54 70 52 54 Q58 34 96 48'], { rapporto: 2.2 }),
   d('groviglio', 'Groviglio', 'segni', ['@groviglio'], { tag: 'confusione scarabocchio' }),
   d('scarabocchio', 'Scarabocchio', 'segni', ['M6 58 L30 30 L22 66 L48 30 L40 68 L66 32 L58 70 L82 34 L76 66 L95 44'], { rapporto: 1.8, tag: 'cancella' }),
-  d('cerchio', 'Cerchio', 'segni', ['@cerchio']),
-  d('cerchi', 'Cerchi veloci', 'segni', ['@cerchi'], { tag: 'evidenzia guarda' }),
+  d('cerchi', 'Cerchi', 'segni', ['@cerchi'], { sottile: 0.5, tag: 'cerchi veloci evidenzia guarda intorno' }),
+  d('cerchio', 'Cerchio', 'segni', ['@cerchio'], { tag: 'evidenzia guarda intorno' }),
+  d('ovale', 'Ovale a mano', 'segni', ['@cerchio'], { rapporto: 0.6, tag: 'cerchio evidenzia guarda intorno' }),
+  d('freccione-sinistra', 'Freccione a sinistra', 'frecce', ['M94 33 L45 35 L46 13 L5 50 L47 88 L45 66 L94 68 Z', 'M88 63 L80 39 L74 63 L66 40 L60 63 L52 40 L45 60 L38 30 L31 66 L24 41 L17 56'], { rapporto: 1.5, pieni: ['M94 33 L45 35 L46 13 L5 50 L47 88 L45 66 L94 68 Z'], tag: 'precedente indietro sfoglia' }),
+  d('freccione-destra', 'Freccione a destra', 'frecce', ['M6 33 L55 35 L54 13 L95 50 L53 88 L55 66 L6 68 Z', 'M12 63 L20 39 L26 63 L34 40 L40 63 L48 40 L55 60 L62 30 L69 66 L76 41 L83 56'], { rapporto: 1.5, pieni: ['M6 33 L55 35 L54 13 L95 50 L53 88 L55 66 L6 68 Z'], tag: 'successiva avanti sfoglia' }),
+  d('increspature', 'Cerchi nell’acqua', 'segni', ['M4 50 C10 20 90 18 96 48 C92 82 14 84 4 50', 'M18 50 C26 31 76 30 83 49 C78 70 28 71 18 50', 'M34 50 C38 42 62 41 67 50 C62 59 40 60 34 50'], { rapporto: 2.3, tag: 'acqua onde riflesso lago' }),
+  d('buco', 'Passaggio per altrove', 'segni', ['E66 62 24 25', 'M8 22 Q18 42 35 52', 'M24 53 L36 52.5 L32 40'], { pieni: ['E66 62 24 25'], pieno: true, tag: 'buco portale universo freccia' }),
+  d('occhio-triangolo', 'Triangolo con l’occhio', 'segni', ['M50 27 L83 88 L17 88 Z', 'M30 70 Q50 48 70 70 Q50 86 30 70 Z', 'E50 69 7.5 7.5', 'E50 69 2.6 2.6', 'M43 45 L58 46', ...raggi(31, 43, 9, -2.88, 50, 44).slice(0, 5), 'M40 81 L45 77', 'M52 82 L55 77', 'M62 81 L64 76'], { tag: 'mistero complotto raggi' }),
+  d('a-cerchiata', 'A cerchiata', 'segni', ['@cerchio', 'M24 88 L53 8', 'M51 7 L73 90', 'M10 60 L91 52'], { tag: 'ribelle punk anarchia' }),
   d('quadrato', 'Riquadro', 'segni', ['M12 14 L88 12 L90 87 L11 89 Z']),
   d('angoli', 'Angoli', 'segni', ['M8 30 L8 8 L30 8', 'M70 8 L92 8 L92 30', 'M92 70 L92 92 L70 92', 'M30 92 L8 92 L8 70'], { tag: 'cornice inquadratura' }),
   d('triangolo', 'Triangolo', 'segni', ['M50 10 L92 86 L8 86 Z']),

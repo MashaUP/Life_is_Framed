@@ -1,17 +1,20 @@
 // Pannello delle proprietà: mostra solo ciò che ha senso per l'elemento scelto.
-import type { ReactElement } from 'react';
-import { ArrowDown, ArrowUp, Crop, FlipHorizontal2, ImagePlus, Plus, RotateCw, SlidersHorizontal, Trash2, UserPlus, UserRound } from 'lucide-react';
+import { useState, type ReactElement } from 'react';
+import { ArrowDown, ArrowUp, Crop, Eraser, FlipHorizontal2, ImagePlus, Plus, RotateCw, SlidersHorizontal, Trash2, UserPlus, UserRound } from 'lucide-react';
 import { comeParla, conNome, nuovoPersonaggio, salvaPersonaggio } from '../../dati/personaggi.ts';
 import { azione, AZIONI, NOMI_LINGUE, SUGGERITE, testoAzione } from '../../modelli/azioni.ts';
+import { cambiaTipo, conCornice } from '../../modelli/cornici.ts';
 import { disegno } from '../../modelli/disegni.ts';
 import { traduci } from '../../modelli/operazioni.ts';
 import { conFoto, giraRitaglio, modificaRitaglio, specchiaFoto } from '../../modelli/pagine.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import type { Azione, Battuta, ElAdesivo, ElCapitolo, ElConfronto, ElDialogo, ElDisegno, ElEtichetta, ElFoto, ElFreccia, ElFumetto, ElGlifo, ElHud, ElMirino, ElNota, ElOverlay, ElPrompt, ElScelta, ElTesto, Elemento, Glifo, Id, Lingua, Opzione } from '../../nucleo/tipi.ts';
-import { corniceBase, NOMI_EFFETTI } from '../../nucleo/valori.ts';
+import { NOMI_EFFETTI } from '../../nucleo/valori.ts';
 import { avvisa, segnalaErrore } from '../avvisi.tsx';
+import { pulisci } from '../tuoiPng.ts';
 import { vai } from '../percorso.ts';
 import { usePersonaggi } from '../personaggi.ts';
+import { conFamiglia, famigliaDi, type FamigliaTasti } from '../../disegno/elementi.ts';
 import { Area, Campo, Colori, Cursore, Foto, Levetta, Menu, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
 import { Allinea, FrecciaEditor, GlifoEditor, Posizione, ScegliDisegno, ScegliGlifo, Sezione, StileTestoEditor } from './controlli.tsx';
 import { useEditore, usePagina, useScelti, useStato, type Editore } from './stato.ts';
@@ -53,9 +56,9 @@ function Specifiche({ e, su, ed }: { e: Elemento; su: Su<Elemento>; ed: Editore 
     case 'dialogo': return <PDialogo e={e} su={per<ElDialogo>()} ed={ed} />;
     case 'scelta': return <PScelta e={e} su={per<ElScelta>()} ed={ed} />;
     case 'glifo': return <PGlifo e={e} su={per<ElGlifo>()} ed={ed} />;
-    case 'adesivo': return <PAdesivo e={e} su={per<ElAdesivo>()} />;
+    case 'adesivo': return <PAdesivo e={e} ed={ed} su={per<ElAdesivo>()} />;
     case 'disegno': return <PDisegno e={e} su={per<ElDisegno>()} ed={ed} />;
-    case 'freccia': return <Sezione titolo="Freccia"><FrecciaEditor s={(e).stile} cambia={(x, g) => ed.cambia<ElFreccia>('Freccia', (q) => ({ ...q, stile: { ...q.stile, ...x } }), g)} /></Sezione>;
+    case 'freccia': return <Sezione titolo="Freccia"><FrecciaEditor libera s={(e).stile} cambia={(x, g) => ed.cambia<ElFreccia>('Freccia', (q) => ({ ...q, stile: { ...q.stile, ...x } }), g)} /></Sezione>;
     case 'nota': return <PNota e={e} su={per<ElNota>()} ed={ed} />;
     case 'fumetto': return <PFumetto e={e} su={per<ElFumetto>()} ed={ed} />;
     case 'overlay': return <POverlay e={e} su={per<ElOverlay>()} />;
@@ -72,15 +75,16 @@ export function giraFoto(ed: Editore, e: ElFoto): void { ed.modifica('Gira la fo
 export function specchia(ed: Editore, e: ElFoto): void { ed.modifica('Specchia la foto', (p) => modificaRitaglio(p, e, specchiaFoto(e))); }
 
 function PFoto({ e, su, ed }: P<ElFoto>): ReactElement {
-  const co = e.cornice, cornice = (x: Partial<ElFoto['cornice']>, g?: string): void => su({ cornice: { ...co, ...x } }, g, 'Cornice');
+  const co = e.cornice, metti = (c: ElFoto['cornice'], g?: string): void => ed.modifica('Cornice', (p) => ed.risistema(conCornice(p, e.id, c)), g ? `${g}:${e.id}` : null), cornice = (x: Partial<ElFoto['cornice']>, g?: string): void => metti({ ...co, ...x }, g);
   return (
     <>
       <div className="attrezzini"><button type="button" className="p piccolo" disabled={!e.risorsa} onClick={() => ed.usa('ritaglia')}><Crop size={16} />Ritaglia</button><button type="button" className="pi mini" title="Gira di 90°" aria-label="Gira di 90°" disabled={!e.risorsa} onClick={() => giraFoto(ed, e)}><RotateCw size={18} /></button><button type="button" className="pi mini" title="Specchia" aria-label="Specchia" disabled={!e.risorsa} onClick={() => specchia(ed, e)}><FlipHorizontal2 size={18} /></button>
         <ScegliFoto className="pi mini" etichetta={e.risorsa ? 'Sostituisci la foto' : 'Scegli la foto'} dopo={(v) => { const f = v[0]!; ed.modifica(e.risorsa ? 'Sostituisci la foto' : 'Aggiungi la foto', (p) => ({ ...p, elementi: p.elementi.map((x) => (x.id === e.id ? conFoto(e, f) : x.tipo === 'soggetto' && x.foto === e.id ? { ...x, maschera: null, riquadro: null } : x)) })); }}><ImagePlus size={18} /></ScegliFoto></div>
       <button type="button" className="p" disabled={!e.risorsa} onClick={() => ed.apri('atmosfera', true)}><SlidersHorizontal size={17} />Luce, colore e atmosfera</button>
       <Sezione titolo="Cornice" chiusa={e.principale}>
-        <Tendina etichetta="Tipo di cornice" valore={co.tipo} voci={{ nessuna: 'Nessuna', polaroid: 'Istantanea', cartolina: 'Cartolina', strappata: 'Bordo strappato', nastro: 'Fissata con nastro', angoli: 'Angolini da album', pellicola: 'Pellicola', pennello: 'Fondo a pennellate', 'bordo-mano': 'Cornice disegnata', sottile: 'Filo sottile', fumetto: 'Vignetta' }} cambia={(tipo) => su({ cornice: { ...corniceBase(tipo, tipo === 'nastro' ? { nastri: 4 } : {}), didascalia: co.didascalia, stileDidascalia: co.stileDidascalia } }, undefined, 'Cornice')} />
+        <Tendina etichetta="Tipo di cornice" valore={co.tipo} voci={{ nessuna: 'Nessuna', polaroid: 'Istantanea', cartolina: 'Cartolina', strappata: 'Bordo strappato', nastro: 'Fissata con nastro', angoli: 'Angolini da album', pellicola: 'Pellicola', pennello: 'Fondo a pennellate', 'bordo-mano': 'Cornice disegnata', sottile: 'Filo sottile', fumetto: 'Vignetta' }} cambia={(tipo) => metti(cambiaTipo(co, tipo))} />
         {co.tipo !== 'nessuna' && <><Colori nome="Colore" valore={co.colore} cambia={(colore) => cornice({ colore }, 'cornice')} /><Cursore nome="Spessore" valore={co.spessore} min={2} max={90} base={26} cambia={(spessore) => cornice({ spessore }, 'cornice')} /><Cursore nome="Ombra" valore={co.ombra} min={0} max={100} cambia={(ombra) => cornice({ ombra }, 'cornice')} /></>}
+        {(co.tipo === 'polaroid' || co.tipo === 'cartolina') && <><Cursore nome="Carta vissuta" valore={co.usura ?? 0} min={0} max={100} base={0} cambia={(usura) => cornice({ usura }, 'usura')} /><Cursore nome="Altre foto sotto" valore={co.pila ?? 0} min={0} max={3} base={0} cambia={(pila) => cornice({ pila }, 'pila')} /></>}
         <Cursore nome="Pezzi di nastro" valore={co.nastri} min={0} max={4} cambia={(nastri) => cornice({ nastri }, 'nastri')} />
         {(co.nastri > 0 || co.tipo === 'nastro') && <Colori nome="Colore del nastro" valore={co.coloreNastro} cambia={(coloreNastro) => cornice({ coloreNastro }, 'nastro')} />}
         <Campo nome="Didascalia"><Testo value={co.didascalia} placeholder="Scritta sotto la foto" onChange={(x) => cornice({ didascalia: x.target.value }, 'didascalia')} /></Campo>
@@ -111,11 +115,18 @@ export function ElencoAzioni({ azioni, lingua, cambia, tipo }: { azioni: readonl
   );
 }
 
+/** Quale controller, e che cosa si vede dei tasti che qui non fanno niente. */
+export function TastiAzioni({ e, su }: { e: ElPrompt; su: (x: Partial<ElPrompt>, g?: string, nome?: string) => void }): ReactElement | null {
+  const f = famigliaDi(e.azioni); if (e.disposizione === 'arco' || e.azioni.length > 4) return null;
+  return <><Campo nome="Tasti"><Scelte etichetta="Tasti" valore={f ?? ('altri' as FamigliaTasti)} voci={[{ v: 'lettere', nome: 'A B X Y', titolo: 'Lettere' }, { v: 'forme', nome: '△ □ ○ ✕', titolo: 'Forme' }, { v: 'frecce', nome: '↑ ← → ↓', titolo: 'Frecce' }]} cambia={(v) => su({ azioni: conFamiglia(e.azioni, v) }, undefined, 'Tasti')} /></Campo>
+    {e.disposizione === 'croce' && f && e.azioni.length < 4 && <Campo nome="Gli altri tasti"><Scelte etichetta="Gli altri tasti" valore={e.altriTasti ?? 'nessuno'} voci={[{ v: 'nessuno', nome: 'Nascosti' }, { v: 'spenti', nome: 'Spenti' }, { v: 'chiari', nome: 'Chiari' }]} cambia={(altriTasti) => su({ altriTasti }, undefined, 'Gli altri tasti')} /></Campo>}</>;
+}
 function PPrompt({ e, su, ed }: P<ElPrompt>): ReactElement {
   return (
     <>
       <Sezione titolo="Azioni"><ElencoAzioni azioni={e.azioni} lingua={e.lingua} tipo="oggetto" cambia={(azioni, g) => su({ azioni }, g, 'Azioni')} />
         <div className="due"><Campo nome="Disposizione"><Tendina valore={e.disposizione} voci={{ croce: 'A croce', lista: 'In elenco', riga: 'In riga', arco: 'Intorno al mouse' }} cambia={(disposizione) => su({ disposizione })} /></Campo><Campo nome="Lingua"><Tendina valore={e.lingua} voci={NOMI_LINGUE} cambia={(l) => ed.cambia<ElPrompt>('Lingua delle azioni', (q) => traduci(q, l))} /></Campo></div>
+        <TastiAzioni e={e} su={su} />
         <Cursore nome="Distanza" valore={e.distanza * 100} min={50} max={220} base={100} unita="%" cambia={(v) => su({ distanza: v / 100 }, 'distanza')} />
         {e.azioni.length > 1 && <Campo nome="Azione evidenziata"><select className="testo" value={e.attiva} onChange={(x) => su({ attiva: Number(x.target.value) })}><option value={-1}>Nessuna</option>{e.azioni.map((a, i) => <option key={a.id} value={i}>{a.testo}</option>)}</select></Campo>}
         <div className="due"><Campo nome="Fondo"><Tendina valore={e.fondo} voci={{ nessuno: 'Nessuno', striscia: 'Striscia', pennello: 'Pennellata', riquadro: 'Riquadro', nastro: 'Nastro', carta: 'Carta' }} cambia={(fondo) => su({ fondo })} /></Campo></div>
@@ -237,12 +248,14 @@ function PScelta({ e, su, ed }: P<ElScelta>): ReactElement {
 
 const PGlifo = ({ e, su, ed }: P<ElGlifo>): ReactElement => <><Campo nome="Tasto"><ScegliGlifo valore={e.glifo} cambia={(glifo) => su({ glifo })} /></Campo><GlifoEditor titolo="Aspetto" s={e.stile} cambia={(x, g) => ed.cambia<ElGlifo>('Aspetto del tasto', (q) => ({ ...q, stile: { ...q.stile, ...x } }), g)} /></>;
 
-function PAdesivo({ e, su }: { e: ElAdesivo; su: Su<ElAdesivo> }): ReactElement {
-  const d = disegno(e.disegno);
+function PAdesivo({ e, su, ed }: P<ElAdesivo>): ReactElement {
+  const d = disegno(e.disegno), [lavoro, setLavoro] = useState(false);
+  const pulito = async (): Promise<void> => { if (!e.risorsa) return; setLavoro(true); try { const r = await pulisci(e.risorsa, e.nome); if (!r) { avvisa('Qui non c’è uno sfondo che so togliere: funziona con uno sfondo nero, bianco o di un colore solo.'); return; } const k = Math.max(e.w, e.h) / Math.max(r.w, r.h); ed.cambia<ElAdesivo>('Togli lo sfondo', (q) => ({ ...q, risorsa: r.id, w: r.w * k, h: r.h * k }), null, [e.id]); } catch (x) { segnalaErrore(x); } finally { setLavoro(false); } };
   return (
     <Sezione titolo="Adesivo">
       {!e.risorsa && <><ScegliDisegno nome="Disegno" valore={e.disegno} cambia={(k) => su({ disegno: k })} /><Colori nome="Colore del tratto" valore={e.colore} cambia={(colore) => su({ colore }, 'colore')} /><Cursore nome="Spessore del tratto" valore={e.spessore} min={1} max={18} passo={0.5} base={5} cambia={(spessore) => su({ spessore }, 'spessore')} />
         {d?.pieni?.length ? <Colori nome="Riempimento" valore={e.riempi} nessuno={() => su({ riempi: null })} cambia={(riempi) => su({ riempi }, 'riempi')} /> : null}</>}
+      {e.risorsa && <><button type="button" className="p" disabled={lavoro} onClick={() => void pulito()}><Eraser size={16} />{lavoro ? 'Tolgo lo sfondo…' : 'Togli lo sfondo'}</button><Levetta nome="Tutto di un colore" spiega="Un disegno nero diventa bianco, come gli altri" attiva={!!e.tinta} cambia={(v) => su({ tinta: v ? (e.tinta ?? '#ffffff') || '#ffffff' : '' })} />{e.tinta && <Colori nome="Colore" valore={e.tinta} cambia={(tinta) => su({ tinta }, 'tinta')} />}</>}
       <Cursore nome="Bordo bianco da adesivo" valore={e.bordo} min={0} max={24} base={0} cambia={(bordo) => su({ bordo }, 'bordo')} /><Cursore nome="Ombra" valore={e.ombra} min={0} max={100} base={0} cambia={(ombra) => su({ ombra }, 'ombra')} />
     </Sezione>
   );
@@ -284,9 +297,9 @@ function PFumetto({ e, su, ed }: P<ElFumetto>): ReactElement {
   );
 }
 
-const CON_DIREZIONE = new Set(['luce', 'riavvolgi', 'scie', 'distorsione', 'particelle', 'doppia']), CON_DIMENSIONE = new Set(['vignetta', 'grana', 'luce', 'polvere', 'nebbia', 'particelle', 'riavvolgi', 'scie', 'distorsione', 'doppia', 'pellicola']), CON_COLORE = new Set(['vignetta', 'luce', 'bande', 'nebbia', 'velo', 'riavvolgi', 'scie', 'particelle', 'pellicola', 'dissolvenza']);
+const CON_DIREZIONE = new Set(['luce', 'riavvolgi', 'scie', 'distorsione', 'particelle', 'doppia', 'striscia', 'riflesso', 'pioggia', 'neve']), CON_DIMENSIONE = new Set(['vignetta', 'grana', 'luce', 'polvere', 'nebbia', 'particelle', 'riavvolgi', 'scie', 'distorsione', 'doppia', 'pellicola', 'striscia', 'bordo', 'riflesso', 'pioggia', 'lampi', 'neve']), CON_COLORE = new Set(['vignetta', 'luce', 'bande', 'nebbia', 'velo', 'riavvolgi', 'scie', 'particelle', 'pellicola', 'dissolvenza', 'striscia', 'bordo', 'riflesso', 'pioggia', 'lampi', 'neve']);
 function POverlay({ e, su }: { e: ElOverlay; su: Su<ElOverlay> }): ReactElement {
-  return <Sezione titolo={NOMI_EFFETTI[e.effetto]}><Cursore nome="Intensità" valore={e.intensita} min={0} max={100} base={50} cambia={(intensita) => su({ intensita }, 'intensita')} />{CON_DIMENSIONE.has(e.effetto) && <Cursore nome={e.effetto === 'riavvolgi' || e.effetto === 'scie' ? 'Lunghezza delle scie' : e.effetto === 'distorsione' ? 'Ampiezza delle onde' : 'Dimensione'} valore={e.dimensione} min={0} max={100} base={50} cambia={(dimensione) => su({ dimensione }, 'dimensione')} />}{CON_DIREZIONE.has(e.effetto) && <Cursore nome={e.effetto === 'particelle' ? 'Direzione del movimento' : 'Direzione'} valore={e.direzione} min={-180} max={180} base={0} unita="°" cambia={(direzione) => su({ direzione }, 'direzione')} />}{CON_COLORE.has(e.effetto) && <Colori nome="Colore" valore={e.colore} cambia={(colore) => su({ colore }, 'colore')} />}</Sezione>;
+  return <Sezione titolo={NOMI_EFFETTI[e.effetto]}><Cursore nome="Intensità" valore={e.intensita} min={0} max={100} base={50} cambia={(intensita) => su({ intensita }, 'intensita')} />{CON_DIMENSIONE.has(e.effetto) && <Cursore nome={e.effetto === 'riavvolgi' || e.effetto === 'scie' ? 'Lunghezza delle scie' : e.effetto === 'distorsione' ? 'Ampiezza delle onde' : 'Dimensione'} valore={e.dimensione} min={0} max={100} base={50} cambia={(dimensione) => su({ dimensione }, 'dimensione')} />}{CON_DIREZIONE.has(e.effetto) && <Cursore nome={e.effetto === 'particelle' || e.effetto === 'pioggia' || e.effetto === 'neve' ? 'Direzione del movimento' : 'Direzione'} valore={e.direzione} min={-180} max={180} base={0} unita="°" cambia={(direzione) => su({ direzione }, 'direzione')} />}{CON_COLORE.has(e.effetto) && <Colori nome="Colore" valore={e.colore} cambia={(colore) => su({ colore }, 'colore')} />}</Sezione>;
 }
 
 function PHud({ e, su, ed }: P<ElHud>): ReactElement {
@@ -296,7 +309,8 @@ function PHud({ e, su, ed }: P<ElHud>): ReactElement {
       <Sezione titolo="Contenuto">
         {c !== 'spirale' && <Campo nome={c === 'inventario' ? 'Quantità' : 'Testo'}><Area value={e.testo} data-principale {...(c === 'indicatore' ? { placeholder: 'Facoltativo' } : {})} onChange={(x) => su({ testo: x.target.value }, 'testo')} /></Campo>}
         {(c === 'obiettivo' || c === 'orario' || c === 'inventario') && <Campo nome={c === 'obiettivo' ? 'Titoletto' : 'Dettaglio'}><Testo value={e.dettaglio} onChange={(x) => su({ dettaglio: x.target.value }, 'dettaglio')} /></Campo>}
-        {c !== 'spirale' && <ScegliDisegno valore={e.icona} cambia={(icona) => su({ icona: icona ?? '' })} />}
+        {c === 'datario' && <p className="tenue">Cifre, spazi, apostrofi, punti e trattini: come le stampavano le compatte.</p>}
+        {c !== 'spirale' && c !== 'datario' && <ScegliDisegno valore={e.icona} cambia={(icona) => su({ icona: icona ?? '' })} />}
         {c === 'spirale' && <Cursore nome="Avanzamento" valore={e.valore * 100} min={0} max={100} unita="%" cambia={(v) => su({ valore: v / 100 }, 'valore')} />}
         <Colori nome="Colore" valore={e.colore} cambia={(colore) => ed.cambia<ElHud>('Colore', (q) => ({ ...q, colore, stile: { ...q.stile, colore } }), 'colore')} />
       </Sezione>

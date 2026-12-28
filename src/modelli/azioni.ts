@@ -81,6 +81,7 @@ export function glifiPer(n: number, aCroce: boolean): Glifo[] {
 
 export const GLIFI: readonly { gruppo: string; glifi: readonly Glifo[] }[] = [
   { gruppo: 'Controller', glifi: ['A', 'B', 'X', 'Y', 'L', 'R', 'LT', 'RT', 'LB', 'RB'].map(L) },
+  { gruppo: 'Forme', glifi: ['triangolo', 'quadrato', 'cerchio', 'croce'].map((valore) => ({ genere: 'forma', valore })) },
   { gruppo: 'Frecce', glifi: ['su', 'giu', 'sinistra', 'destra', 'croce'].map((valore) => ({ genere: 'freccia', valore })) },
   { gruppo: 'Mouse', glifi: ['sinistro', 'destro', 'centro', 'muovi'].map((valore) => ({ genere: 'mouse', valore })) },
   { gruppo: 'Tastiera', glifi: ['E', 'F', 'Q', 'R', 'Tab', 'Esc', 'Spazio', 'Maiusc', '1', '2', '3', '4'].map((valore) => ({ genere: 'tasto', valore })) },

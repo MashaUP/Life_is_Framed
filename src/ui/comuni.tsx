@@ -80,12 +80,14 @@ export function Tendina<T extends string>({ valore, voci, cambia, etichetta, ...
 
 export function Cursore({ nome, valore, min, max, passo = 1, cambia, fine, base, unita = '' }: { nome: string; valore: number; min: number; max: number; passo?: number; cambia: (v: number) => void; fine?: () => void; /** Valore di partenza: doppio tocco per tornarci. */ base?: number; unita?: string }): ReactElement {
   const id = useId(), [scritto, set] = useState<string | null>(null), q = (v: number): number => ((v - min) / (max - min)) * 100, zero = min < 0 && max > 0 ? q(0) : 0, p = q(limita(valore, min, max)), cifre = passo < 0.1 ? 2 : passo < 1 ? 1 : 0;
+  // Il gesto finisce anche quando nessun dito si alza sul cursore: tastiera, lettori di schermo, tocco interrotto
+  const barra = useRef<HTMLInputElement>(null); useEffect(() => { const e = barra.current; if (!e || !fine) return; const f = (): void => fine(); e.addEventListener('change', f); return () => e.removeEventListener('change', f); }, [fine]);
   const conferma = (): void => { if (scritto === null) return; const n = Number(scritto.replace(',', '.').replace(/[^\d.-]/g, '')); if (scritto.trim() && Number.isFinite(n)) { cambia(limita(n, min, max)); fine?.(); } set(null); };
   return (
     <div className="cursore">
       <label className="nome" htmlFor={id}>{nome}</label>
       <input className="valore" inputMode="decimal" aria-label={`${nome}, valore`} value={scritto ?? `${valore.toFixed(cifre).replace('.', ',')}${unita}`} onFocus={(e) => { set(valore.toFixed(cifre)); const t = e.target; requestAnimationFrame(() => t.select()); }} onChange={(e) => set(e.target.value)} onBlur={conferma} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); e.stopPropagation(); }} />
-      <input id={id} type="range" min={min} max={max} step={passo} value={valore} style={{ '--p': `${Math.max(p, zero)}%`, '--da': `${Math.min(p, zero)}%` } as React.CSSProperties} onChange={(e) => cambia(Number(e.target.value))} onPointerUp={fine} onKeyUp={fine} onDoubleClick={() => { if (base !== undefined) { cambia(base); fine?.(); } }} />
+      <input ref={barra} id={id} type="range" min={min} max={max} step={passo} value={valore} style={{ '--p': `${Math.max(p, zero)}%`, '--da': `${Math.min(p, zero)}%` } as React.CSSProperties} onChange={(e) => cambia(Number(e.target.value))} onPointerUp={fine} onPointerCancel={fine} onKeyUp={fine} onDoubleClick={() => { if (base !== undefined) { cambia(base); fine?.(); } }} />
     </div>
   );
 }

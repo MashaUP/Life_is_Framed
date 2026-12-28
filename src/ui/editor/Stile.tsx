@@ -3,6 +3,7 @@ import { useState, type ReactElement } from 'react';
 import { BookmarkPlus, ClipboardPaste, PackagePlus, Paintbrush } from 'lucide-react';
 import { metti } from '../../dati/db.ts';
 import type { StileCopiato } from '../../dati/tipi-dati.ts';
+import { incollaSu } from '../../modelli/cornici.ts';
 import { copiaStile, incollaStile, NOMI_PARTI, partiPer, type ParteStile } from '../../modelli/operazioni.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import { avvisa, chiediTesto, segnalaErrore } from '../avvisi.tsx';
@@ -32,7 +33,7 @@ export function IncollaStile({ chiudi }: { chiudi: () => void }): ReactElement {
   const ed = useEditore(), scelti = useScelti(), salvati = useLibreria('stile'), [quale, setQuale] = useState<{ nome: string; stile: StileCopiato } | null>(() => Editore.stile ?? null), [no, setNo] = useState<ReadonlySet<ParteStile>>(new Set(['trasforma']));
   const st = quale ?? (salvati[0] ? { nome: salvati[0].nome, stile: salvati[0].dati } : null), parti = st ? [...new Set(scelti.flatMap((e) => partiPer(e, st.stile)))] : [], si = parti.filter((p) => !no.has(p)), primo = scelti.find((e) => e.tipo !== 'foto' && e.tipo !== 'overlay' && e.tipo !== 'soggetto');
   return (
-    <Finestra titolo="Incolla lo stile" chiudi={chiudi} piede={<><button type="button" className="p vuoto" onClick={chiudi}>Annulla</button><button type="button" className="p primo" disabled={!si.length} onClick={() => { ed.cambia('Incolla lo stile', (e) => incollaStile(e, st!.stile, si)); chiudi(); }}>Applica{scelti.length > 1 ? ` a ${scelti.length} elementi` : ''}</button></>}>
+    <Finestra titolo="Incolla lo stile" chiudi={chiudi} piede={<><button type="button" className="p vuoto" onClick={chiudi}>Annulla</button><button type="button" className="p primo" disabled={!si.length} onClick={() => { ed.modifica('Incolla lo stile', (p) => ed.risistema(incollaSu(p, scelti.map((e) => e.id), st!.stile, si))); chiudi(); }}>Applica{scelti.length > 1 ? ` a ${scelti.length} elementi` : ''}</button></>}>
       <div className="colonna">
         {(salvati.length > 0 || Editore.stile) && <div className="gettoni">{Editore.stile && <button type="button" className="gettone" aria-pressed={st === Editore.stile || st?.stile === Editore.stile.stile} onClick={() => setQuale(Editore.stile)}>Copiato da «{Editore.stile.nome}»</button>}{salvati.map((v) => <button key={v.id} type="button" className="gettone" aria-pressed={st?.stile === v.dati} onClick={() => setQuale({ nome: v.nome, stile: v.dati })}>{v.nome}</button>)}</div>}
         {!parti.length && <p className="tenue">Questo stile non ha niente in comune con ciò che hai scelto. Per esempio, il contorno si incolla solo su un soggetto.</p>}

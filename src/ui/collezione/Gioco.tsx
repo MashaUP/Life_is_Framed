@@ -1,18 +1,19 @@
 // La scheda di un gioco: partita, copie, recensione, preferiti, foto e ricordi. Quello che si scrive si salva da solo.
 import { segnala } from '../assistente/eventi.ts';
-import { useRef, useState, type ReactElement } from 'react';
-import { ChevronLeft, Copy, Globe, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type DragEvent as TrascinaDi, type ReactElement } from 'react';
+import { ChevronLeft, Copy, Globe, ImageOff, ImagePlus, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { eCompletato, NOMI_STATO, NOMI_VOCE } from '../../dati/collezione.ts';
 import { dataLunga, nuovoRicordoGioco } from '../../dati/ricordi.ts';
 import type { Copia, Gioco, Progresso, RicordoGioco, StatoGioco } from '../../dati/tipi-dati.ts';
 import { segnalaErrore } from '../avvisi.tsx';
-import { Area, Campo, CampoEtichette, FilaFoto, Invito, Levetta, Menu, Scelte, Stelle } from '../comuni.tsx';
+import { Area, Campo, CampoEtichette, FilaFoto, immaginiTra, Invito, Levetta, Menu, Scelte, Stelle } from '../comuni.tsx';
 import { Collegati } from '../collegati.tsx';
 import { SchedaRicordo } from '../diario/Diario.tsx';
 import { ModuloRicordoGioco } from '../diario/moduli.tsx';
 import { chiudiParametri, useParametro, vai } from '../percorso.ts';
-import { useBozza, useTabella } from '../usa.ts';
+import { useBozza, useStabile, useTabella, useTrattieniFoto } from '../usa.ts';
 import { anno, CampiLiberi, copiaPer, Copertina, descriviCopia, dettagliCopia, duplicaGioco, eliminaGioco, ModuloCopia, ModuloGioco, type Dati } from './comuni.tsx';
+import { copertinaInBozza, copertineCadute, portaCopertina, scegliImmagini } from './copertine.ts';
 import { Online } from './Online.tsx';
 import { t } from '../../nucleo/lingue.ts';
 
@@ -26,12 +27,16 @@ function Scheda({ g, d }: { g: Gioco; d: Dati }): ReactElement {
   const finito = useRef(eCompletato(g.progresso.stato)), { v, su, ora, ferma } = useBozza('giochi', g, segnalaErrore, (x) => { const si = eCompletato(x.progresso.stato); if (si && !finito.current) segnala('gioco', { giocoId: x.id }); finito.current = si; }), copie = d.per.get(g.id) ?? [], ricordi = (useTabella('ricordiGioco') ?? []).filter((r) => r.giocoId === g.id).sort((a, b) => (b.data || '').localeCompare(a.data || '')), [copia, setCopia] = useState<{ v: Copia; nuovo: boolean } | null>(null), [scheda, setScheda] = useState(false), [cerca, setCerca] = useState(false), chiesta = useParametro('online'), [ricordo, setRicordo] = useState<{ v: RicordoGioco; nuovo: boolean } | null>(null);
   const p = v.progresso, prog = (x: Partial<Progresso>): void => su({ progresso: { ...ora.current.progresso, ...x } }), madre = d.giochi.find((x) => x.id === v.madreId), figli = d.giochi.filter((x) => x.madreId === g.id), altri = [...new Set(d.giochi.flatMap((x) => x.categorie))], serie = d.franchise.find((f) => f.id === v.franchiseId);
   const stato = (s: StatoGioco): void => { const oggi = new Date().toLocaleDateString('sv'); prog({ stato: s, ...(s === 'in-corso' && !p.inizio ? { inizio: oggi } : {}), ...((s === 'completato' || s === 'completato-100') && !p.fine ? { fine: oggi } : {}) }); };
+  // Un'immagine trascinata sulla copertina, o incollata mentre si guarda la scheda, diventa la copertina
+  const [sopra, setSopra] = useState(false), vesti = (f: File): void => void copertinaInBozza(ora.current, f, su), scegli = (): void => scegliImmagini((f) => vesti(f[0]!)), giu = (e: TrascinaDi): void => { setSopra(false); e.preventDefault(); const [f] = copertineCadute(e.dataTransfer); if (f) vesti(f); };
+  const incolla = useStabile((e: ClipboardEvent): void => { const f = immaginiTra(e.clipboardData?.files); if (!f.length || (e.target as HTMLElement).closest?.('input, textarea') || document.querySelector('dialog[open]')) return; e.preventDefault(); vesti(f[0]!); }); useTrattieniFoto();
+  useEffect(() => { document.addEventListener('paste', incolla); return () => document.removeEventListener('paste', incolla); }, [incolla]);
   const quando = v.uscita ? /^\d{4}$/.test(v.uscita) ? `Uscito nel ${v.uscita}` : /^\d{4}-\d{2}$/.test(v.uscita) ? `Uscito a ${dataLunga(v.uscita)}` : `Uscito il ${dataLunga(v.uscita)}` : 'Data di uscita non indicata', chi = [v.sviluppatore ? `sviluppato da ${v.sviluppatore}` : '', v.editore && v.editore !== v.sviluppatore ? `pubblicato da ${v.editore}` : ''].filter(Boolean).join(', ');
   return (
     <article className="scheda-gioco">
-      <aside><Copertina g={v} /><div className="voto-gioco"><span className="nome">Il tuo voto</span><Stelle valore={v.voto} cambia={(voto) => su({ voto })} lato={27} /></div><Levetta nome="Voglio comprarlo" attiva={v.desiderato} cambia={(desiderato) => su({ desiderato })} /><Levetta nome="Voglio giocarci" attiva={v.vuoleGiocare} cambia={(vuoleGiocare) => su({ vuoleGiocare })} /></aside>
+      <aside><div className={`quadro-gioco${sopra ? ' accoglie' : ''}`} onDragOver={(e) => { if (portaCopertina(e.dataTransfer)) { e.preventDefault(); setSopra(true); } }} onDragLeave={() => setSopra(false)} onDrop={giu}><Copertina g={v} grande /><button type="button" className="metti-copertina" aria-label={v.copertina ? 'Cambia la copertina' : 'Metti la tua copertina'} title={v.copertina ? 'Cambia la copertina' : 'Metti la tua copertina'} onClick={scegli}><ImagePlus size={17} /></button></div><div className="voto-gioco"><span className="nome">Il tuo voto</span><Stelle valore={v.voto} cambia={(voto) => su({ voto })} lato={27} /></div><Levetta nome="Voglio comprarlo" attiva={v.desiderato} cambia={(desiderato) => su({ desiderato })} /><Levetta nome="Voglio giocarci" attiva={v.vuoleGiocare} cambia={(vuoleGiocare) => su({ vuoleGiocare })} /></aside>
       <div className="corpo-scheda">
-        <header><h1>{v.titolo}</h1><Menu etichetta="Azioni sul gioco" className="pi" voci={[{ nome: 'Modifica la scheda', icona: <Pencil size={16} />, fai: () => setScheda(true) }, { nome: 'Duplica', icona: <Copy size={16} />, fai: () => void duplicaGioco(ora.current).then((n) => vai(`/collezione/gioco/${n.id}`)).catch((e: unknown) => segnalaErrore(e)) }, null, { nome: 'Elimina', icona: <Trash2 size={16} />, pericolo: true, fai: () => void eliminaGioco(ora.current).then((si) => { if (si) { ferma(); vai('/collezione'); } }).catch((e: unknown) => segnalaErrore(e)) }]}><MoreHorizontal size={20} /></Menu></header>
+        <header><h1>{v.titolo}</h1><Menu etichetta="Azioni sul gioco" className="pi" voci={[{ nome: 'Modifica la scheda', icona: <Pencil size={16} />, fai: () => setScheda(true) }, { nome: v.copertina ? 'Cambia la copertina' : 'Metti la tua copertina', icona: <ImagePlus size={16} />, fai: scegli }, ...(v.copertina ? [{ nome: 'Togli la copertina', icona: <ImageOff size={16} />, fai: () => su({ copertina: null }) }] : []), { nome: 'Duplica', icona: <Copy size={16} />, fai: () => void duplicaGioco(ora.current).then((n) => vai(`/collezione/gioco/${n.id}`)).catch((e: unknown) => segnalaErrore(e)) }, null, { nome: 'Elimina', icona: <Trash2 size={16} />, pericolo: true, fai: () => void eliminaGioco(ora.current).then((si) => { if (si) { ferma(); vai('/collezione'); } }).catch((e: unknown) => segnalaErrore(e)) }]}><MoreHorizontal size={20} /></Menu></header>
         <p className="tenue">{quando}{chi ? `, ${chi}` : ''}.</p>
         {v.descrizione && <p className="descrizione">{t(v.descrizione)}</p>}
         <p className="tenue">{NOMI_VOCE[v.tipo]}{madre ? <> di <a href={`#/collezione/gioco/${madre.id}`}>{madre.titolo}</a></> : ''}{serie ? `, serie ${serie.nome}` : ''}{v.piattaforme.length ? `. Per ${v.piattaforme.join(', ')}` : ''}.</p>

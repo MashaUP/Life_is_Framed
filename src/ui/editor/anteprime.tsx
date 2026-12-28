@@ -44,7 +44,7 @@ function gatto(): Maschera {
 }
 
 export function paginaComponente(x: Componente, t: Tema, l: Lingua): Pagina {
-  if (x.cornice) { const f = creaFoto({ x: 200, y: 170, w: 250, h: 190, cornice: corniceBase(x.cornice, x.cornice === 'nastro' ? { nastri: 4 } : {}), segnaposto: '' }); return { ...creaPagina({ w: 400, h: 340, sfondo: sfondoBase('sfumatura', '#46538a', '#c98a72') }), elementi: [f] }; }
+  if (x.cornice) { const f = creaFoto({ x: 200, y: 170, w: 250, h: 190, cornice: corniceBase(x.cornice, { ...(x.cornice === 'nastro' ? { nastri: 4 } : {}), ...x.con }), segnaposto: '' }); return { ...creaPagina({ w: 400, h: 340, sfondo: sfondoBase('sfumatura', '#46538a', '#c98a72') }), elementi: [f] }; }
   const el = x.crea(t, l);
   // Un piccolo paesaggio disegnato: gli effetti si capiscono solo sopra qualcosa
   const paesaggio = (): Pagina => ({ ...creaPagina({ w: 800, h: 500, sfondo: sfondoBase('sfumatura', '#4a5f9c', '#e0a27a') }), elementi: [creaAdesivo(t, { disegno: 'sole', x: 590, y: 140, w: 150, h: 150, colore: '#fff3dc', riempi: '#ffdf9e', spessore: 5 }), creaAdesivo(t, { disegno: 'montagna', x: 260, y: 330, w: 520, h: 420, colore: '#1d2647', riempi: '#33406f', spessore: 5 }), creaAdesivo(t, { disegno: 'casa', x: 610, y: 385, w: 190, h: 190, colore: '#1d2647', riempi: '#f0e2cc', spessore: 6 })] });
@@ -77,7 +77,7 @@ export function Anteprima({ pagina, chiave, lato: minimo = 220, alt, className, 
       if (!vivo) return;
       try {
         const z = (lato * Math.min(2, devicePixelRatio || 1)) / Math.max(p.w, p.h), q = creaTela(p.w * z, p.h * z);
-        disegnaPagina(q.g, p, { k: z, finale: true, risorse: { immagine: (id) => { const i = perEditor.immagine(id); if (id && !i) completa = false; return i; }, maschera: (id) => { if (id === 'maschera-esempio') return gatto(); const m = perEditor.maschera(id); if (id && !m) completa = false; return m; } } });
+        disegnaPagina(q.g, p, { k: z, finale: true, attende: () => { completa = false; }, risorse: { immagine: (id) => { const i = perEditor.immagine(id); if (id && !i) completa = false; return i; }, maschera: (id) => { if (id === 'maschera-esempio') return gatto(); const m = perEditor.maschera(id); if (id && !m) completa = false; return m; } } });
         const u = q.tela.toDataURL('image/webp', 0.86); q.tela.width = 0;
         if (completa) { memoria.set(chiave, { lato, url: u }); if (memoria.size > 500) memoria.delete(memoria.keys().next().value!); }
         set(u);

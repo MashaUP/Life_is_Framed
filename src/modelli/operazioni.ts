@@ -274,6 +274,8 @@ export function incollaStile(e: Elemento, s: StileCopiato, parti: Iterable<Parte
 
 /** Ciò che chi crea ha scelto di animare: elementi e contorni, uno per voce. Serve per far vedere subito l'effetto di quella scelta. */
 export const animati = (p: Pagina): string[] => p.elementi.filter((e) => e.visibile).flatMap((e) => [...(e.anima !== 'nessuna' ? [`${e.id}:${e.anima}`] : []), ...(e.tipo === 'soggetto' && e.contorno.visibile && e.contorno.animato ? [`${e.id}:contorno`] : [])]);
-const MOSSI: ReadonlySet<string> = new Set(['grana', 'luce', 'nebbia', 'scie', 'riavvolgi', 'distorsione', 'particelle', 'doppia']);
+const MOSSI: ReadonlySet<string> = new Set(['grana', 'luce', 'nebbia', 'scie', 'riavvolgi', 'distorsione', 'particelle', 'doppia', 'striscia', 'riflesso', 'pioggia', 'lampi', 'neve']);
+/** C'è qualcosa di disegnato a mano, che animandosi si ridisegna di continuo. */
+export const haMano = (p: Pagina): boolean => p.elementi.some((e) => e.visibile && ((e.tipo === 'soggetto' && e.contorno.visibile) || e.tipo === 'freccia' || e.tipo === 'prompt' || e.tipo === 'glifo' || (e.tipo === 'adesivo' && !!e.disegno) || e.tipo === 'hud' || (e.tipo === 'etichetta' && e.frecciaVisibile)));
 /** C'è qualcosa che si muove, nell'anteprima e nei video? */
-export const siMuove = (p: Pagina): boolean => animati(p).length > 0 || p.elementi.some((e) => e.visibile && ((e.tipo === 'overlay' && MOSSI.has(e.effetto)) || (e.tipo === 'hud' && e.componente === 'spirale') || (e.tipo === 'mirino' && e.registra)));
+export const siMuove = (p: Pagina): boolean => (!p.fermi && haMano(p)) || animati(p).length > 0 || p.elementi.some((e) => e.visibile && ((e.tipo === 'overlay' && MOSSI.has(e.effetto)) || (e.tipo === 'hud' && e.componente === 'spirale') || (e.tipo === 'mirino' && e.registra)));

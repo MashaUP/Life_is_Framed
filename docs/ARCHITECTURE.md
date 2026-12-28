@@ -27,9 +27,9 @@ Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo. L'uni
 | --- | --- | --- |
 | `src/nucleo` | Tipi, geometria, rumore, tratto a mano, colori, font, cronologia, valori di partenza | solo ai temi e alle azioni di `modelli`, per i valori di partenza |
 | `src/maschere` | Selezioni: ricerca guidata, lazo magnetico, campo di distanza, contorni, worker | nucleo |
-| `src/immagini` | Controllo dei file, foto HEIC, data di scatto, GPS, prospettiva, regolazioni sui pixel | nucleo, atmosfere di `modelli` |
+| `src/immagini` | Controllo dei file, foto HEIC, data di scatto, GPS, prospettiva, regolazioni sui pixel, «Foto dipinta», volti, sfondo dei PNG | nucleo, atmosfere di `modelli` |
 | `src/disegno` | Dal modello alla tela: foto, contorni, testi, tasti, carta, effetti | nucleo, maschere, immagini, disegni pronti di `modelli` |
-| `src/modelli` | Pezzi, disegni, temi, atmosfere, modelli, azioni, catalogo, operazioni sulle pagine e sui riquadri delle tavole | nucleo, calcoli geometrici di `disegno` |
+| `src/modelli` | Pezzi, disegni, contorni pronti, cornici, temi, atmosfere, modelli, azioni, catalogo, operazioni sulle pagine e sui riquadri delle tavole | nucleo, calcoli geometrici di `disegno` |
 | `src/dati` | Archivio, risorse, backup, cronologia che resta, controllo dei dati importati, collezione e tabelle, linea del tempo, legami, suoni e loro sintesi, personaggi, moodboard, pacchetti | nucleo, immagini, maschere, catalogo di `modelli` |
 | `src/esporta` | Immagini, stampa, PDF, ZIP, foglio, vignette, video e i loro contenitori, GIF, audio | disegno, dati |
 | `src/ai` | Assistente (capire, controllare, fare), automazioni, riconoscimento facoltativo dietro un'interfaccia sostituibile, scena automatica, nomi imparati | maschere, modelli, dati |
@@ -47,15 +47,19 @@ Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo. L'uni
 
 **…si disegna il contorno.** Dalla maschera si calcola il campo di distanza, da lì le linee (marching squares), poi il tratto a mano le fa tremare quanto basta. La stessa sagoma serve anche per mettere un elemento dietro al soggetto.
 
+**…si dipinge una foto.** `dipinta.ts` lavora in due tempi. Prima *pensa* il quadro, a 1152 pixel: divide la foto in piani di colore che seguono i bordi, sceglie una tavolozza con le ombre tinte e prepara le pennellate, più fitte dove ci sono un volto (`volti.ts`) o il soggetto. Poi lo *stende* a qualunque misura: per questo l'anteprima e il file finale coincidono, senza ingrandire niente. Il pensiero sta in un worker, due o tre secondi; `quadri.ts` lo conserva, e muovendo un cursore si vede l'ultimo finito finché arriva il nuovo.
+
+**…si mette una cornice.** Se la foto occupa la pagina, si fa più piccola quanto basta e porta con sé ciò che le sta sopra; togliendola torna tutto dov'era (`modelli/cornici.ts`).
+
 **…si sposta un elemento.** Il tavolo ridisegna la pagina riusando i pezzi già pronti (foto regolata, contorni, carte). Al rilascio nasce un passo di cronologia e parte il salvataggio, 0,7 secondi dopo l'ultima modifica.
 
 **…si porta un ricordo sul foglio.** Una pagina di diario, un ricordo o un altro progetto diventano istantanee e un biglietto (`Ricordi.tsx`). Le foto sono le stesse dell'archivio, non copie; di un progetto si stampa la prima scena com'è in quel momento. L'originale non cambia più insieme alla copia, e le note private non escono dal diario.
 
 **…si chiede qualcosa all'assistente.** La frase diventa un elenco di passi (sotto, [Assistente](#assistente)). I passi lavorano su una copia della scena, la bozza. «Applica» la mette al posto dell'originale in un solo passo di cronologia; se nel frattempo la scena è cambiata, la bozza si rifà.
 
-**…si guarda una storia.** `cinema.ts` tiene il tempo: scena, camera, comparse, passaggi, scelte e suoni. Lo usano Montaggio, Anteprima e video, quindi ciò che si vede montando è ciò che esce.
+**…si guarda una storia.** `cinema.ts` tiene il tempo: scena, camera, comparse, passaggi, scelte e suoni. Lo usano Montaggio, Anteprima e video, quindi ciò che si vede montando è ciò che esce. Quando la scena scorre i disegni sono *vivi*: ogni segno a mano alterna quattro versioni di sé, sei volte al secondo. «Si disegna» scopre un elemento lungo il suo stesso tracciato. `perFilmato` applica le scelte della finestra «Esporta» a una copia delle pagine: il progetto non cambia.
 
-**…si esporta.** `rendi.ts` apre le foto originali, crea una tela della misura chiesta e ridisegna tutto. Se il dispositivo non regge quella misura, si riduce e lo dice. Non si fotografa mai lo schermo, quindi maniglie, guide e pannelli non possono finirci dentro.
+**…si esporta.** `rendi.ts` apre le foto originali, crea una tela della misura chiesta e ridisegna tutto. Se il dispositivo non regge quella misura, si riduce e lo dice. Non si fotografa mai lo schermo, quindi maniglie, guide e pannelli non possono finirci dentro. Chi disegna segna ogni file che ha chiesto e non ha trovato: se ne manca uno, l'app lo dice prima di salvare.
 
 ## Esportazione
 
@@ -69,6 +73,10 @@ Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo. L'uni
 | Video | Le scene in sequenza con suoni, camera e passaggi. `filmato.ts` disegna un fotogramma alla volta e lo fa comprimere al browser (WebCodecs), i suoni si mescolano a parte, `contenitori.ts` scrive il file: MP4 (H.264 con AAC, oppure Opus) o WebM (VP9 o VP8 con Opus). Dove WebCodecs manca si registra dal vivo con MediaRecorder, e ai WebM si aggiunge la durata (`webm.ts`) |
 | GIF | 256 colori scelti fotogramma per fotogramma, retino fisso, solo ciò che cambia da un fotogramma all'altro. Codificatore in `gif.ts`, senza librerie |
 | Fotogrammi | ZIP di JPEG numerati, per chi monta altrove |
+
+## Collezione
+
+Le quattro viste (`ui/collezione`) leggono lo stesso elenco, già filtrato, ordinato e diviso in gruppi da `dati/collezione.ts`. Sono `Copertine.tsx`, `LibreriaGiochi.tsx`, `Scaffale.tsx` e `Catalogo.tsx`; il menu di un gioco è uno solo (`azioni.tsx`). Le copertine proprie passano tutte da `copertine.ts`, da dovunque arrivino, e `dati/copertine.ts` trova il gioco dal nome del file.
 
 ## Suoni dell'app
 
@@ -85,7 +93,7 @@ Se l'app non riesce a partire (browser troppo vecchio, un file che non arriva), 
 | Passo | Dove |
 | --- | --- |
 | Dalla frase ai passi | `capisci.ts` con le parole di `lessico.ts`, in cinque lingue. La frase si divide in pezzi, e un verbo vale anche per quelli dopo («togli adesivi e scritte»). I nomi di cose e disegni si leggono prima del resto e a parole intere, plurali compresi (`nomi.ts`): così «foglio» non è una foglia, e «barattolo di lucciole» non accende le particelle. Se una parola non si conosce ma somiglia molto a una dei comandi, si prova con quella e si tiene solo se la frase si capisce meglio; le parole vere non si toccano (`parole-vere.ts`, scritto da `scripts/lingue/parole.mjs`). Se non basta e c'è un motore, chiede a lui (`motori.ts`) |
-| Che cosa si può fare | `strumenti.ts`: 56 strumenti, ciascuno con i suoi valori ammessi e il permesso che gli serve |
+| Che cosa si può fare | `strumenti.ts`: 58 strumenti, ciascuno con i suoi valori ammessi e il permesso che gli serve |
 | Il controllo | `controlla`: ogni passo, da chiunque arrivi, passa da qui. Ciò che non è nell'elenco si scarta |
 | Il lavoro | `esegui.ts` cambia una bozza, mai l'originale. Per le pagine usa le stesse operazioni dei comandi a mano |
 | Vedere, applicare, annullare | `ui/assistente/cervello.ts` |

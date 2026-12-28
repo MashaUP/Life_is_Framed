@@ -149,10 +149,14 @@ select.gettone option { background: var(--indaco); color: var(--gesso); }
 .esporta { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 26px; }
 .vista-finale { display: grid; align-content: start; justify-items: center; gap: 12px; }
 .vista-finale canvas, .vista-finale img, .vista-finale video { max-width: 100%; height: auto; max-height: 48dvh; object-fit: contain; box-shadow: 0 8px 30px #0008; }
+.vista-animata { position: relative; display: grid; justify-items: center; max-width: 100%; }
+.vista-animata canvas { display: block; background: #05070f; }
+.vista-animata .pi { position: absolute; right: 8px; bottom: 8px; background: #0b1020b8; }
 .vista-finale .minuto { font-size: 0.84rem; color: var(--gesso-2); }
 .vista-finale strong { color: var(--tramonto); }
 .scacchi { background: repeating-conic-gradient(#46507a 0 25%, #333c62 0 50%) 0 0 / 20px 20px; }
 .esito { padding: 9px 13px; border-radius: 10px; background: #1d4a3b; color: #c9f5df; font-size: 0.86rem; overflow-wrap: anywhere; }
+.esito.occhio { background: #57402a; color: #ffe2c4; }
 @media (max-width: 760px) { .esporta { grid-template-columns: 1fr; } .vista-finale canvas, .vista-finale img, .vista-finale video { max-height: 34dvh; } }
 
 /* ── Raddrizza ── */
@@ -226,3 +230,4 @@ select.gettone option { background: var(--indaco); color: var(--gesso); }
 .dai-ricordi img, .dai-ricordi .senza { width: 64px; height: 48px; flex: none; border-radius: var(--r1); object-fit: cover; background: var(--bruma); }
 .dai-ricordi .testi { display: grid; gap: 2px; min-width: 0; flex: 1; }
 .dai-ricordi svg { flex: none; }
+.foto-dipinta { display: grid; gap: 10px; } .stato-dipinto { display: flex; align-items: center; gap: 8px; min-height: 26px; margin: 0; } .stato-dipinto .gira { animation: gira 1s linear infinite; color: var(--lavanda-su); flex: none; } .stato-dipinto .p { margin-left: auto; }

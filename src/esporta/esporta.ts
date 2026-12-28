@@ -1,6 +1,7 @@
 // Esportazioni: immagini singole, sequenze, PDF, foglio riassuntivo della storia, pannelli, video.
 import { ingombro } from '../disegno/elementi.ts';
 import { matriceDi } from '../disegno/contorno.ts';
+import { preparaQuadri } from '../disegno/foto.ts';
 import { componi, scrivi } from '../disegno/testo.ts';
 import { creaTela, type Contesto, type Tela } from '../disegno/tela.ts';
 import { ErroreImmagine, inBlob, perEsportare } from '../dati/risorse.ts';
@@ -101,14 +102,14 @@ type FilmatoSonoro = OpzioniFilmato & { audio?: readonly TracciaAudio[] | undefi
 export async function esportaVideo(pagine: readonly Pagina[], o: FilmatoSonoro): Promise<{ blob: Blob; estensione: Contenitore }> {
   const { scene, durata, w, h } = filmato(pagine, o), posti = orario(o.audio ?? [], scene, durata), fps = o.fps ?? 30, tutti = await piani(w, h, fps, flusso(w, h, fps), posti.length > 0), l = [...tutti.filter((p) => p.in === o.tipo), ...tutti.filter((p) => p.in !== o.tipo)], vivo = tipoVideo(posti.length > 0);
   if (!l.length || (o.tipo && l[0]!.in !== o.tipo && vivo?.startsWith(`video/${o.tipo}`))) return registra(pagine, o);
-  await assicuraFont(pagine); const ids = risorseDi(pagine), risorse = await perEsportare(ids.immagini, ids.maschere), { tela, g } = creaTela(w, h); segna(o.note, { ridotta: false, mancano: risorse.mancano });
+  await assicuraFont(pagine); const ids = risorseDi(pagine), risorse = await perEsportare(ids.immagini, ids.maschere), { tela, g } = creaTela(w, h);
   try {
-    const { suoni, mancano } = await apriSuoni(posti); segna(o.note, { ridotta: false, mancano });
+    await preparaQuadri(pagine, risorse); const { suoni, mancano } = await apriSuoni(posti); segna(o.note, { ridotta: false, mancano });
     const parte = async (da: number, quanto: number): Promise<AudioBuffer> => { const c = new OfflineAudioContext(2, Math.max(1, Math.round(quanto * 48_000)), 48_000); new Suonatore(c, c.destination, posti, suoni).parti(da, 0); return c.startRendering(); };
     for (const [i, piano] of l.entries()) {
-      try { return { blob: await componiFilmato({ tela, durata, fps, piano, disegna: (t) => disegnaSequenza(g, w, h, scene, t, risorse, { animato: true, finale: true }), suoni: piano.audio ? parte : undefined, avanti: o.avanti, ferma: o.ferma }), estensione: piano.in }; } catch (e) { if (o.ferma?.aborted) throw new DOMException('Annullato', 'AbortError'); o.intoppo?.(e); if (i === l.length - 1 && !vivo) throw new ErroreImmagine('Il video non si è formato. Prova con una misura più piccola.'); }
+      try { return { blob: await componiFilmato({ tela, durata, fps, piano, disegna: (t) => disegnaSequenza(g, w, h, scene, t, risorse, { animato: true, finale: true, esatto: true }), suoni: piano.audio ? parte : undefined, avanti: o.avanti, ferma: o.ferma }), estensione: piano.in }; } catch (e) { if (o.ferma?.aborted) throw new DOMException('Annullato', 'AbortError'); o.intoppo?.(e); if (i === l.length - 1 && !vivo) throw new ErroreImmagine('Il video non si è formato. Prova con una misura più piccola.'); }
     }
-  } finally { risorse.libera(); tela.width = 0; }
+  } finally { segna(o.note, { ridotta: false, mancano: [...risorse.mancano] }); risorse.libera(); tela.width = 0; }
   return registra(pagine, o); // i codificatori hanno detto di sì e poi si sono fermati: resta la registrazione
 }
 
@@ -117,9 +118,10 @@ async function registra(pagine: readonly Pagina[], o: FilmatoSonoro): Promise<{ 
   const { scene, durata, w, h } = filmato(pagine, o), posti = orario(o.audio ?? [], scene, durata), mime = tipoVideo(posti.length > 0) ?? (posti.length ? tipoVideo() : null), fps = o.fps ?? 30;
   if (!mime) throw new ErroreImmagine('Questo browser non sa registrare video. Prova con Chrome o Edge.');
   await assicuraFont(pagine);
-  const ids = risorseDi(pagine), risorse = await perEsportare(ids.immagini, ids.maschere), { tela, g } = creaTela(w, h), ctx = posti.length ? new AudioContext() : null; segna(o.note, { ridotta: false, mancano: risorse.mancano });
+  const ids = risorseDi(pagine), risorse = await perEsportare(ids.immagini, ids.maschere), { tela, g } = creaTela(w, h), ctx = posti.length ? new AudioContext() : null;
   try {
-    disegnaSequenza(g, w, h, scene, 0, risorse, { animato: true, finale: true });
+    await preparaQuadri(pagine, risorse);
+    disegnaSequenza(g, w, h, scene, 0, risorse, { animato: true, finale: true, esatto: true });
     const ripresa = (tela as HTMLCanvasElement & { captureStream(f?: number): MediaStream }).captureStream(fps); let suonatore: Suonatore | null = null;
     if (ctx) { const { suoni, mancano } = await apriSuoni(posti), via = ctx.createMediaStreamDestination(); segna(o.note, { ridotta: false, mancano }); suonatore = new Suonatore(ctx, via, posti, suoni); for (const x of via.stream.getAudioTracks()) ripresa.addTrack(x); await ctx.resume(); }
     const r = new MediaRecorder(ripresa, { mimeType: mime, videoBitsPerSecond: flusso(w, h, fps), ...(ctx ? { audioBitsPerSecond: 128_000 } : {}) }), pezzi: Blob[] = []; let guasto = false;
@@ -128,19 +130,19 @@ async function registra(pagine: readonly Pagina[], o: FilmatoSonoro): Promise<{ 
     r.start(500); suonatore?.parti(0, ctx!.currentTime);
     const t0 = performance.now();
     await new Promise<void>((si) => {
-      const passo = (): void => { const t = (performance.now() - t0) / 1000; if (t >= durata || o.ferma?.aborted || guasto) { si(); return; } disegnaSequenza(g, w, h, scene, t, risorse, { animato: true, finale: true }); o.avanti?.(Math.min(t, durata), durata); setTimeout(passo, Math.max(0, 1000 / fps - 4)); };
+      const passo = (): void => { const t = (performance.now() - t0) / 1000; if (t >= durata || o.ferma?.aborted || guasto) { si(); return; } disegnaSequenza(g, w, h, scene, t, risorse, { animato: true, finale: true, esatto: true }); o.avanti?.(Math.min(t, durata), durata); setTimeout(passo, Math.max(0, 1000 / fps - 4)); };
       passo();
     });
     suonatore?.ferma(); if (r.state !== 'inactive') r.stop(); await finito; for (const x of ripresa.getTracks()) x.stop();
     if (o.ferma?.aborted) throw new DOMException('Annullato', 'AbortError');
     const film = new Blob(pezzi, { type: mime.split(';')[0]! }), mp4 = mime.startsWith('video/mp4'); return { blob: mp4 ? film : await conDurata(film, durata * 1000), estensione: mp4 ? 'mp4' : 'webm' };
-  } finally { risorse.libera(); tela.width = 0; void ctx?.close().catch(() => {}); }
+  } finally { segna(o.note, { ridotta: false, mancano: [...risorse.mancano] }); risorse.libera(); tela.width = 0; void ctx?.close().catch(() => {}); }
 }
 
 /** Disegna i fotogrammi uno per uno, senza fretta: qui il tempo lo decide il conto, non l'orologio. */
 async function fotogrammi(pagine: readonly Pagina[], o: OpzioniFilmato & { fps: number }, uno: (tela: Tela, g: CanvasRenderingContext2D, i: number, tot: number) => void | Promise<void>): Promise<{ w: number; h: number }> {
-  await assicuraFont(pagine); const { scene, durata, w, h } = filmato(pagine, o), ids = risorseDi(pagine), risorse = await perEsportare(ids.immagini, ids.maschere), { tela, g } = creaTela(w, h), tot = Math.max(1, Math.round(durata * o.fps)); segna(o.note, { ridotta: false, mancano: risorse.mancano });
-  try { for (let i = 0; i < tot; i++) { o.ferma?.throwIfAborted(); disegnaSequenza(g, w, h, scene, i / o.fps, risorse, { animato: true, finale: true }); await uno(tela, g as CanvasRenderingContext2D, i, tot); o.avanti?.(i + 1, tot); await new Promise((si) => setTimeout(si)); } return { w, h }; } finally { risorse.libera(); tela.width = 0; }
+  await assicuraFont(pagine); const { scene, durata, w, h } = filmato(pagine, o), ids = risorseDi(pagine), risorse = await perEsportare(ids.immagini, ids.maschere), { tela, g } = creaTela(w, h), tot = Math.max(1, Math.round(durata * o.fps));
+  try { await preparaQuadri(pagine, risorse); for (let i = 0; i < tot; i++) { o.ferma?.throwIfAborted(); disegnaSequenza(g, w, h, scene, i / o.fps, risorse, { animato: true, finale: true, esatto: true }); await uno(tela, g as CanvasRenderingContext2D, i, tot); o.avanti?.(i + 1, tot); await new Promise((si) => setTimeout(si)); } return { w, h }; } finally { segna(o.note, { ridotta: false, mancano: [...risorse.mancano] }); risorse.libera(); tela.width = 0; }
 }
 
 /** GIF animata, senza suoni. Il formato conta il tempo in centesimi di secondo. */

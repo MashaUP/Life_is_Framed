@@ -2,7 +2,7 @@
 
 > Scritto da `node scripts/catalogo.mjs` leggendo il codice. Non si modifica a mano.
 
-La Libreria ha **409 pezzi**, 10 contorni, 12 atmosfere, 6 temi, 42 modelli e 31 font. Tutto è disegnato dal codice dell'app: nessuna immagine viene da un gioco.
+La Libreria ha **447 pezzi**, 16 contorni, 14 atmosfere, 6 temi, 43 modelli e 31 font. Tutto è disegnato dal codice dell'app: nessuna immagine viene da un gioco.
 
 Ogni pezzo diventa un elemento normale della scena: si sposta, si ruota, si ridimensiona, si cambia di colore e di testo. Si definisce in `src/modelli/componenti.ts` con una riga: chiave, nome, gruppo e una funzione che crea gli elementi a partire dal tema.
 
@@ -10,33 +10,33 @@ Ogni pezzo diventa un elemento normale della scena: si sposta, si ruota, si ridi
 
 | Gruppo | Quanti | Quali |
 | --- | ---: | --- |
-| Azioni | 51 | Tutte le azioni qui sotto, più croce da 2, 3 e 4, elenco, arco intorno al mouse, riga, tastiera |
-| Tasti | 50 | A, B, X, Y, L, R, LT, RT, LB, RB, Freccia in su, Freccia in giù, Freccia a sinistra, Freccia a destra, Croce direzionale, Clic sinistro, Clic destro, Rotella del mouse, Muovi il mouse, Tasto E, Tasto F, Tasto Q, Tasto R, Tasto Tab, Tasto Esc, Tasto Spazio, Tasto Maiusc, Tasto 1, Tasto 2, Tasto 3, Tasto 4, Occhio, Lente, Fumetto, Fotocamera, Mano, Porta, Libro aperto, Cuffie, Riavvolgi, Zampa, Cuore, Stella, Punto di domanda, Punto esclamativo, Nota musicale, Lampadina, Orologio, Croce, Spunta |
+| Azioni | 54 | Tutte le azioni qui sotto, più croce da 2, 3 e 4, elenco, arco intorno al mouse, riga, tastiera |
+| Tasti | 54 | A, B, X, Y, L, R, LT, RT, LB, RB, Triangolo, Riquadro, Cerchio, Croce, Freccia in su, Freccia in giù, Freccia a sinistra, Freccia a destra, Croce direzionale, Clic sinistro, Clic destro, Rotella del mouse, Muovi il mouse, Tasto E, Tasto F, Tasto Q, Tasto R, Tasto Tab, Tasto Esc, Tasto Spazio, Tasto Maiusc, Tasto 1, Tasto 2, Tasto 3, Tasto 4, Occhio, Lente, Fumetto, Fotocamera, Mano, Porta, Libro aperto, Cuffie, Riavvolgi, Zampa, Cuore, Stella, Punto di domanda, Punto esclamativo, Nota musicale, Lampadina, Orologio, Croce, Spunta |
 | Nomi ed etichette | 9 | Nome con freccia, Oggetto, Nome e descrizione, Nome con stato, Linea tratteggiata, Su nastro di carta, In prospettiva, Annotazione, Segnaposto |
 | Testi | 6 | Testo, Scritto a mano, Titolo sottile, Pennarello, Macchina da scrivere, Pensiero |
 | Dialoghi | 8 | Sottotitolo, Chi parla, e cosa dice, Riquadro di dialogo, Con ritratto, Conversazione a due, Più battute, una alla volta, Cinematografico, Messaggi sul telefono |
 | Scelte | 4 | Due strade, Tre risposte, Quattro opzioni a croce, Con icone e conseguenze |
-| Interfaccia di gioco | 9 | Obiettivo, Avviso di conseguenza, Spirale del tempo, Salvataggio, Nuovo messaggio, Indicatore, Data e ora, Oggetti raccolti, Mirino della fotocamera |
+| Interfaccia di gioco | 14 | Obiettivo, Avviso di conseguenza, Spirale del tempo, Salvataggio, Nuovo messaggio, Indicatore, Data e ora, Oggetti raccolti, Data della macchina, Conseguenza con la farfalla, Tieni premuto per riavvolgere, Precedente, successiva, indietro, Due strade e il mouse, Mirino della fotocamera |
 | Titoli e luoghi | 4 | Capitolo essenziale, Capitolo da cinema, Nome del luogo, Apertura da diario |
 | Carta e nastro | 12 | Foglio strappato, Pagina a righe, Pagina a quadretti, Foglietto adesivo, Cartoncino, Cartellino, Striscia di nastro, Nastro azzurro, Nastro rosa, Nastro da pacchi, Elenco con caselle, Biglietto con nastro |
-| Adesivi | 216 | I disegni qui sotto |
-| Frecce | 9 | Freccia curva, Freccia dritta, Tratteggiata, Punta piena, Due punte, Linea con punto, Linea con cerchio, Molto incerta, Freccia che si muove |
+| Adesivi | 228 | I disegni qui sotto |
+| Frecce | 15 | Freccia curva, Freccia dritta, Tratteggiata, Punta piena, Punta grande, A onda, Con un ricciolo, A gomito, Uncino, Di gesso, Due punte, Linea con punto, Linea con cerchio, Molto incerta, Freccia che si muove |
 | Fumetti | 5 | Parlato, Pensiero, Grido, Didascalia, Rumore |
-| Effetti | 15 | Vignettatura, Grana, Infiltrazione di luce, Polvere, Graffi, Bande nere, Foschia, Velo di colore, Riavvolgimento, Scie di movimento, Distorsione, Pulviscolo, Doppia esposizione, Bordi di pellicola, Dissolvenza |
-| Cornici | 11 | Senza cornice, Istantanea, Cartolina, Bordo strappato, Fissata con nastro, Angolini da album, Pellicola, Fondo a pennellate, Cornice disegnata, Filo sottile, Vignetta |
+| Effetti | 21 | Vignettatura, Grana, Infiltrazione di luce, Polvere, Graffi, Bande nere, Foschia, Velo di colore, Riavvolgimento, Scie di movimento, Distorsione, Pulviscolo, Doppia esposizione, Bordi di pellicola, Dissolvenza, Luce di pellicola, Bordo scuro, Riflessi sulla stampa, Pioggia, Lampi, Neve |
+| Cornici | 13 | Senza cornice, Istantanea, Istantanea consumata, Pila di istantanee, Cartolina, Bordo strappato, Fissata con nastro, Angolini da album, Pellicola, Fondo a pennellate, Cornice disegnata, Filo sottile, Vignetta |
 
 ### Adesivi e disegni
 
 Tracciati originali in `src/modelli/disegni.ts`, ridisegnati ogni volta con un tratto a mano: spessore, tremolio e colore si cambiano.
 
 - **Simboli** (23): Cuore, Stella, Stella di getto, Asterisco, Spirale, Occhio, Lente, Fumetto, Punto di domanda, Punto esclamativo, Croce, Spunta, Riavvolgi, Riproduci, Pausa, Fulmine, Corona, Faccina felice, Faccina triste, Virgolette, Nota musicale, Infinito, Pace
-- **Oggetti** (57): Fotocamera, Macchina istantanea, Musicassetta, Vinile, Cuffie, Chitarra, Zaino, Quaderno, Libro aperto, Matita, Lettera, Telefono, Tazza, Caffè da asporto, Lampadina, Orologio, Chiave, Joypad, Televisore, Ciak, Cinepresa, Pellicola, Sedia, Lampada, Occhiali, Berretto, Scarpa, Skateboard, Ciotola, Dado, Puntina, Graffetta, Forbici, Regalo, Clessidra, Rullino, Fotocamera a soffietto, Giradischi, Stereo portatile, Musica nell’aria, Candela, Barattolo di lucciole, Ombrello, Felpa, Spilla, Biglietto, Palloncino, Aquilone, Torcia, Megafono, Pennarello, Tessera di puzzle, Fetta di pizza, Ghiacciolo, Ciambella, Lanterna, Calendario
-- **Natura e animali** (42): Rondine, Farfalla, Passero, Gabbiani, Gatto, Cane, Zampa, Pesce, Margherita, Foglia, Piuma, Pino, Albero, Montagne, Sole, Luna, Nuvola, Pioggia, Onde, Tromba d’aria, Fiocco di neve, Volpe, Cervo, Coniglio, Gufo, Balena, Medusa, Conchiglia, Fungo, Ape, Coccinella, Chiocciola, Tartaruga, Stella cadente, Arcobaleno, Pianeta, Costellazione, Goccia, Quadrifoglio, Ramo, Cactus, Cristalli
+- **Oggetti** (61): Fotocamera, Macchina istantanea, Musicassetta, Vinile, Cuffie, Chitarra, Zaino, Quaderno, Istantanea scarabocchiata, Mouse nel cerchio, Diario chiuso, Accendino acceso, Libro aperto, Matita, Lettera, Telefono, Tazza, Caffè da asporto, Lampadina, Orologio, Chiave, Joypad, Televisore, Ciak, Cinepresa, Pellicola, Sedia, Lampada, Occhiali, Berretto, Scarpa, Skateboard, Ciotola, Dado, Puntina, Graffetta, Forbici, Regalo, Clessidra, Rullino, Fotocamera a soffietto, Giradischi, Stereo portatile, Musica nell’aria, Candela, Barattolo di lucciole, Ombrello, Felpa, Spilla, Biglietto, Palloncino, Aquilone, Torcia, Megafono, Pennarello, Tessera di puzzle, Fetta di pizza, Ghiacciolo, Ciambella, Lanterna, Calendario
+- **Natura e animali** (43): Rondine, Farfalla a tratti, Farfalla, Passero, Gabbiani, Gatto, Cane, Zampa, Pesce, Margherita, Foglia, Piuma, Pino, Albero, Montagne, Sole, Luna, Nuvola, Nuvola con la pioggia, Onde, Tromba d’aria, Fiocco di neve, Volpe, Cervo, Coniglio, Gufo, Balena, Medusa, Conchiglia, Fungo, Ape, Coccinella, Chiocciola, Tartaruga, Stella cadente, Arcobaleno, Pianeta, Costellazione, Goccia, Quadrifoglio, Ramo, Cactus, Cristalli
 - **Persone** (7): Mano, Dito che indica, Persona, Amici, Orme, Bacio, Occhi chiusi
 - **Luoghi** (9): Porta, Finestra, Casa, Faro, Tenda, Falò, Palazzi, Altalena, Panchina
 - **Viaggio** (14): Strada, Binari, Mappa, Bussola, Segnaposto, Valigia, Bicicletta, Furgone, Aeroplanino di carta, Ancora, Mongolfiera, Barca a vela, Cartello, Ruota panoramica
-- **Segni e decorazioni** (24): Raggi, Tre segni, Sottolineatura, Sottolineatura veloce, Ghirigoro, Groviglio, Scarabocchio, Cerchio, Cerchi veloci, Riquadro, Angoli, Triangolo, Linea tratteggiata, Festone, Coriandoli, Cuoricini, Luccichii, Nuvola di pensiero, Nastro per il titolo, Parentesi, Tris, Lista, Onda sonora, Macchia d’inchiostro
-- **Frecce** (8): Freccia, Freccia curva, Freccia in giù, Freccia con ricciolo, Freccia tratteggiata, Freccia doppia, Freccia che torna, Freccia a zigzag
+- **Segni e decorazioni** (29): Raggi, Tre segni, Sottolineatura, Sottolineatura veloce, Ghirigoro, Groviglio, Scarabocchio, Cerchi, Cerchio, Ovale a mano, Cerchi nell’acqua, Passaggio per altrove, Triangolo con l’occhio, A cerchiata, Riquadro, Angoli, Triangolo, Linea tratteggiata, Festone, Coriandoli, Cuoricini, Luccichii, Nuvola di pensiero, Nastro per il titolo, Parentesi, Tris, Lista, Onda sonora, Macchia d’inchiostro
+- **Frecce** (10): Freccione a sinistra, Freccione a destra, Freccia, Freccia curva, Freccia in giù, Freccia con ricciolo, Freccia tratteggiata, Freccia doppia, Freccia che torna, Freccia a zigzag
 
 ### Azioni
 
@@ -46,7 +46,7 @@ Guarda, Esamina, Parla, Scatta una foto, Usa, Apri, Chiudi, Leggi, Raccogli, Asc
 
 ## Contorni
 
-Seguono la sagoma vera della selezione: Bianco sottile, Bianco spesso, Con bagliore, Alone morbido, Tratteggiato, Schizzato, Gesso, Animato, Cerchiato, Memoria blu. Di ognuno si cambiano colore, spessore, distanza dalla sagoma, opacità, bagliore, sfocatura, tremolio, levigatura, velo interno, animazione e velocità.
+Seguono la sagoma vera della selezione: Bianco sottile, Bianco spesso, Con bagliore, Alone morbido, Linee dentro, Scarabocchiato, Gesso pieno, Cerchio, A ciuffi, Con i dettagli, Tratteggiato, Schizzato, Gesso, Animato, Cerchi, Memoria blu. Di ognuno si cambiano colore, spessore, distanza dalla sagoma, opacità, bagliore, sfocatura, tremolio, levigatura, velo interno, animazione e velocità.
 
 ## Atmosfere
 
@@ -54,15 +54,17 @@ Regolazioni della foto, mai distruttive: l'originale resta intatto. Definite in 
 
 | Nome | Effetto | Valori |
 | --- | --- | --- |
-| Originale | La foto com’è. | nessuno |
+| Originale | La foto com’è. | quadro 0 |
 | Autunno | Ombre blu, luce calda, contrasto morbido: l’atmosfera da avventura narrativa. | filtro autunno, filtroForza 90, neri 14, contrasto -4, luci -10, bloom 24, dipinto 18, vignetta 20, grana 8 |
-| Dipinto a mano | Pennellate al posto dei dettagli: la foto sembra lo sfondo di un gioco illustrato. | dipinto 78, filtro autunno, filtroForza 60, contrasto 6, saturazione 8, bloom 18 |
+| Dipinto a mano | Pennellate al posto dei dettagli: la foto sembra lo sfondo di un gioco illustrato. | quadro 100, filtro autunno, filtroForza 45, contrasto 4, saturazione 6, bloom 14 |
 | Ora dorata | Il sole basso di fine giornata. | filtro dorata, filtroForza 92, temperatura 26, esposizione 4, neri 10, bloom 38, morbido 14, vignetta 18 |
 | Memorie blu | Freddo e lontano, come un ricordo. | filtro blu, filtroForza 95, temperatura -16, neri 18, contrasto -8, vignetta 28, grana 12 |
 | Quaderno di schizzi | Disegno a matita su carta. | matita 100, contrasto 10 |
 | Sogno | Rosa, soffice, un po’ fuori fuoco. | filtro sogno, filtroForza 90, neri 22, morbido 46, bloom 40, contrasto -14, esposizione 6 |
 | Vintage | Pellicola lasciata al sole. | filtro vintage, filtroForza 95, neri 26, contrasto -10, grana 26, vignetta 24, aberrazione 12 |
 | Tempesta | Cielo scuro e colori spenti. | filtro tempesta, filtroForza 95, esposizione -10, contrasto 14, ombre -10, vignetta 34, grana 10 |
+| Colori accesi | Rossi, gialli e turchesi pieni, come sotto il sole di mezzogiorno. | saturazione 34, contrasto 20, luci -14, ombre -6, temperatura 4, vignetta 10 |
+| Sottobosco | Verdi scuri e ombre fonde: la luce passa solo tra i rami. | filtro sottobosco, filtroForza 85, esposizione -14, contrasto 26, ombre -34, luci 8, saturazione 6, vignetta 38 |
 | Notte | Trasforma il giorno in una notte di luna. | filtro notte, filtroForza 100, esposizione -38, contrasto 10, bloom 26, vignetta 46, grana 16 |
 | Camera oscura | La luce rossa dello sviluppo. | filtro camera-oscura, filtroForza 100, contrasto 16, esposizione -8, vignetta 50, grana 22 |
 | Bianco e nero | Contrasto pieno, grana fine. | filtro grigio, filtroForza 100, contrasto 18, grana 18, vignetta 16 |
@@ -107,8 +109,9 @@ Composizioni già pronte in `src/modelli/modelli.ts`: si scelgono le foto e si p
 - Scarabocchi sulla foto: La foto resta vera, il disegno le gira intorno: raggi, stelle, frecce che si muovono.
 - Cielo disegnato: Notte, costellazioni a gesso e il titolo di un capitolo sotto le stelle.
 
-**Storie** (2)
+**Storie** (3)
 
+- Sfoglia le foto: Una pila di istantanee sopra la foto sfocata, una frase sotto: come guardare un mazzo di ricordi. Ogni foto è una scena.
 - Una scena per foto: Scegli le foto: ognuna diventa una scena da raccontare.
 - Storia in quattro scene: Un titolo, un incontro, una scelta e ciò che resta.
 

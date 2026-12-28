@@ -9,6 +9,8 @@ const APACHE = readFileSync(join(RADICE, 'public/font/LICENZE.txt'), 'utf8').spl
 if (!APACHE) throw new Error('In public/font/LICENZE.txt manca il testo della Apache License 2.0, a cui rimanda la rete neurale.');
 /** Il pacchetto npm di ONNX Runtime dichiara la licenza MIT ma non ne porta il testo: è quello del suo repository. */
 const ONNX = `MIT License\n\nCopyright (c) Microsoft Corporation\n\n${legge('LICENSE').split('\n').slice(4).join('\n')}`;
+/** Il classificatore dei volti è un file preso così com'è dal suo repository: la stessa licenza MIT, con il suo autore. */
+const PICO = `${riga}\npico (MIT)\n${riga}\n\nMIT License\n\nCopyright (c) 2013 Nenad Markus\n\n${legge('LICENSE').split('\n').slice(4).join('\n')}`;
 const voci = NOMI.map((n) => { const d = join('node_modules', n), p = JSON.parse(legge(join(d, 'package.json'))), f = readdirSync(join(RADICE, d)).find((x) => /^licen[cs]e(\.\w+)?$/i.test(x)); if (!f && n !== 'onnxruntime-web') throw new Error(`${n}: manca il file della licenza`); return `${riga}\n${n} ${p.version} (${p.license})\n${riga}\n\n${f ? legge(join(d, f)) : ONNX}`; });
 
 writeFileSync(join(RADICE, 'public/licenze.txt'), `LICENZE DI LIFE IS FRAMED
@@ -23,6 +25,10 @@ Reti neurali per il riconoscimento (cartella ai): girano sul dispositivo, i test
 Rete neurale per ritagliare il soggetto (ai/u2netp.onnx)
   U²-Net-P, di Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar Zaiane e Martin Jagersand.
   Licenza Apache 2.0: il testo è in font/LICENZE.txt. Repository: https://github.com/xuebinqin/U-2-Net
+
+Classificatore che trova i volti, per dipingerli con più cura nella «Foto dipinta» (volti.bin)
+  pico, © 2013 Nenad Markuš. Licenza MIT: il testo è più sotto. File originale, senza modifiche: https://github.com/nenadmarkus/pico
+  Dice solo dove sta un volto, non di chi è. Il codice che lo legge è scritto per questa app.
 
 Lettore delle foto HEIC (si scarica solo aprendo la prima)
   libheif, © Dirk Farin e struktur AG, con dentro libde265, © struktur AG e Dirk Farin. Licenza LGPL 3.0, senza modifiche, dal pacchetto libheif-js.
@@ -41,6 +47,6 @@ Foto d'esempio
 Life is Framed è un progetto di appassionati, non affiliato a Square Enix, Dontnod Entertainment o Deck Nine.
 Non contiene immagini, loghi, musiche, font o testi presi dai giochi.
 
-${voci.join('\n\n\n')}
+${[...voci, PICO].join('\n\n\n')}
 `);
 console.log(`public/licenze.txt: ${voci.length} librerie`);

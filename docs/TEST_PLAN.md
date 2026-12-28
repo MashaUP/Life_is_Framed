@@ -5,7 +5,7 @@
 ```bash
 npm test              # controlli del repository, lint, tipi, prove di unità
 npm run build         # serve prima delle prove nel browser
-npm run test:e2e      # tutte le prove nel browser, circa 30 minuti su due processori
+npm run test:e2e      # tutte le prove nel browser, circa 40 minuti su due processori
 node --test tests/e2e/1-editor.test.ts          # una sola
 node tests/a-caso.ts editor 7 400               # 400 azioni a caso nell'editor; «app» per il resto, «telefono» in fondo per lo schermo piccolo
 BROWSER=firefox node --test tests/e2e/1-editor.test.ts   # altro browser: firefox, webkit, edge
@@ -13,13 +13,13 @@ BROWSER=firefox node --test tests/e2e/1-editor.test.ts   # altro browser: firefo
 
 Serve un Chromium: quello di sistema, Chrome, oppure `npx playwright-core install chromium`. Le prove nel browser usano il sito finito, servito sotto `/Life_is_Framed/` come su GitHub Pages, e passano dall'interfaccia: clic, trascinamenti, tasti, file scelti e scaricati. La rete verso l'esterno è bloccata.
 
-## Risultati della 1.3.0
+## Risultati della 1.4.0
 
-Ultima esecuzione completa: 27 dicembre 2026, Linux, Chromium senza finestra. **656 prove superate su 656.** Nel giro completo ne era fallita una, sull'ordine delle foto trovate dall'assistente: corretto quello, sono stati rifatti i cinque gruppi che usano quel codice (`13`, `14`, `16`, `17`, `19`).
+Ultima esecuzione completa: 28 dicembre 2026, Linux, Chromium senza finestra. **763 prove superate su 763.** I giri completi sono stati due. Nel primo ne erano fallite quattro, che aspettavano il comportamento di prima (il numero degli effetti, il comando delle animazioni, i nomi delle piattaforme, un selettore). Nel secondo una, un testo spezzato nella vista libreria: corretto quello, sono state rifatte quella prova e tutto `23-collezione`.
 
 | Gruppo | Superate | Che cosa copre |
 | --- | ---: | --- |
-| Unità | 401 / 401 | Riconoscimento, maschere, contorni, disposizione, operazioni sulle pagine, riquadri delle tavole, modelli, traduzioni, ZIP, PDF, GIF, stampa, controllo dei file, pacchetti, collezione e tabelle, statistiche, linea del tempo, legami, assistente, automazioni, contenitori dei video, suoni dell'app, nomi imparati, personaggi, dati da Wikidata, foto HEIC, server facoltativo, annuncio su Discord, versioni, report |
+| Unità | 473 / 473 | Riconoscimento, maschere, contorni, cornici, foto dipinta, volti, sfondo dei PNG, disegni che si tracciano, copertine abbinate dal nome, disposizione, operazioni sulle pagine, riquadri delle tavole, modelli, traduzioni, ZIP, PDF, GIF, stampa, controllo dei file, pacchetti, collezione e tabelle, statistiche, linea del tempo, legami, assistente, automazioni, contenitori dei video, suoni dell'app, nomi imparati, personaggi, dati da Wikidata, foto HEIC, server facoltativo, annuncio su Discord, versioni, report |
 | `1-editor` | 14 / 14 | Importazione, tutti gli strumenti di selezione, annulla e ripeti, nome e azioni, contorno, modalità, trascinamento, salvataggio, PNG e JPEG a piena misura, poca memoria |
 | `2-studio` | 26 / 26 | Dialoghi, scelte, schermata completa, più soggetti, esplorazione fino a premere le azioni, storie, PDF, ZIP, storyboard, video, vignette, ordine e misure dei riquadri, esportazione interrotta, condivisione, confronto tra foto e scena, tutti gli effetti, animazioni, copia dello stile, disegno, ritaglio, pezzi propri, versioni |
 | `3-diario-collezione` | 16 / 16 | Pagine, linea del tempo, luoghi, sfide, moduli lasciati a metà, ricordi portati su un muro, copie, partite, recensioni, filtri, statistiche, file di scambio |
@@ -36,9 +36,13 @@ Ultima esecuzione completa: 27 dicembre 2026, Linux, Chromium senza finestra. **
 | `14-assistente` | 18 / 18 | Bozza, applica e annulla, passi tolti, scena cambiata nel frattempo, livelli, interruzione, cronologia, spento. Motori finti: solo testo in uscita, risposte senza senso, errori, attesa scaduta, limite del giorno, consenso prima dell'invio, codice mai salvato. Automazioni e lavoro su più foto |
 | `15-montaggio` | 9 / 9 | Suoni, camera, comparse, bivi, voce con un microfono finto che poi si spegne; GIF, video con l'audio e fotogrammi riaperti e misurati; video dal vivo in un browser vecchio e la sua durata; prospettiva; stampa in centimetri |
 | `16-libreria` | 10 / 10 | Pacchetti fatti, guardati, presi e tolti; file guasti, con codice dentro o gonfiati; temi subito attivi, suoni, foto, moodboard, «Rifai»; Home personalizzata, una lezione dall'inizio alla fine |
-| `17-raccolte` | 9 / 9 | Filtri della linea del tempo, visite, collegamenti, sfide che si contano da sole, tabelle CSV nei due sensi, scaffale e conti, backup di una parte, controllo dell'archivio |
+| `17-raccolte` | 9 / 9 | Filtri della linea del tempo, visite, collegamenti, sfide che si contano da sole, tabelle CSV nei due sensi, conti della collezione, backup di una parte, controllo dell'archivio |
 | `18-cartella` | 3 / 3 | Due profili del browser fanno da due computer: ciò che si fa su uno arriva sull'altro, vince la versione più recente, le eliminazioni si propongono, i file a metà si aspettano |
 | `19-novita` | 12 / 12 | Foto HEIC, zoom sull'originale, «Annulla» dopo aver chiuso e ricaricato, video MP4 e WebM fotogramma per fotogramma riaperti e ascoltati dal codice, suoni dell'app, storie con l'assistente, richieste al plurale e «accanto a», personaggi, esempi nuovi, nomi imparati, Wikidata con risposte registrate, backup aggiunto dopo il catalogo |
+| `20-come-si-vede` | 10 / 10 | Ogni esempio salvato viene confrontato con ciò che si vede: foto, contorni e tutto il resto. Un file che manca si dice prima di salvare |
+| `21-foto-dipinta` | 3 / 3 | Il filtro dal cassetto, le sue regolazioni, la stessa pittura nel file a piena misura |
+| `22-disegni-vivi` | 9 / 9 | Ogni cornice cambia davvero la pagina, istantanea accanto, tasti spenti, linee dentro la sagoma, PNG propri con e senza sfondo, disegni vivi, luce che cambia, anteprima e video di una scena sola |
+| `23-collezione` | 13 / 13 | Le quattro viste, i gruppi, le viste di prima ritrovate, il catalogo in ordine, cinque larghezze di schermo; copertine scelte, trascinate, incollate, abbinate dal nome, annullate; un indirizzo web al posto dell'immagine |
 
 Ogni gruppo nel browser finisce controllando che la console non abbia errori.
 
@@ -51,6 +55,8 @@ Misurate su due processori e senza scheda grafica: un computer normale fa meglio
 | Importare una foto da 24 megapixel | 2,5 s |
 | Ricerca guidata del soggetto | 2,0 s |
 | Esportarla a 6000 × 4000 | 0,6 s |
+| Dipingere una foto, piccola o da 24 megapixel | 2,3-2,9 s |
+| Esportarla dipinta a 6000 × 4000 | 3,5 s |
 | Ridisegnare una scena con 82 elementi | 4 ms |
 | Salvare la stessa scena | 0,4 s |
 | Memoria prima e dopo 300 spostamenti annullati | 11 → 11 MB |
@@ -59,18 +65,26 @@ Misurate su due processori e senza scheda grafica: un computer normale fa meglio
 
 ### Controlli fatti a parte
 
-- Prove a caso (`tests/a-caso.ts`): circa 8750 azioni in 30 giri tra editor e resto dell'app, computer e telefono, le ultime 1351 sulla versione consegnata. Nessun errore, nessun progetto rovinato, niente che esca dallo schermo.
+Sulla 1.4.0:
+
+- Ogni difetto corretto riprodotto sulla 1.3.0 pubblicata: `20-come-si-vede` fallisce dieci volte su dieci, e «ogni cornice» di `22-disegni-vivi` fallisce alla prima («Istantanea» cambiava lo 0,98% della pagina).
+- Prove a caso (`tests/a-caso.ts`): 1210 azioni in sei giri sulla versione consegnata, tra editor e resto dell'app, computer e telefono. Nessun errore, nessun progetto rovinato, niente che esca dallo schermo.
+- Le 58 schermate di [SCHERMATE.md](SCHERMATE.md) rifatte.
+- Un video esportato con i disegni vivi, guardato fotogramma per fotogramma: contorno, linee, nome, tasti uno alla volta, farfalla, luce che passa alla notte.
+- «Foto dipinta» provata su sedici foto: persone, animali, oggetti, stanze, paesaggi.
+- Le 31 frasi che l'assistente suggerisce fanno la stessa cosa in tutte e cinque le lingue. Chiesti per nome, in ogni lingua, si trovano i 196 disegni e le 219 cose riconoscibili, con undici eccezioni elencate nella prova.
+- Nessuna delle circa 12 300 parole diverse dei testi dell'app viene presa per un errore di battitura.
+
+Sulle versioni prima, e non ripetuti:
+
 - Le due classi Java dell'app Android compilate contro l'SDK 36 e il codice di Capacitor: nessun errore.
 - Manifest e risorse Android: nomi, riferimenti e misure coerenti (controllo statico).
 - Script Gradle valutato con un finto plugin Android: versione, identificativo e firma giusti in tre casi.
 - `npm run apk` provato con SDK e Gradle finti: chiave presente, assente, sbagliata, Java vecchio, SDK mancante.
-- Le 53 schermate di [SCHERMATE.md](SCHERMATE.md) guardate una per una.
 - Un backup della 1.3.0, con suoni dell'app, personaggi e nomi imparati, riaperto nella 1.2.0: 19 progetti, nessun errore.
 - Nomi imparati, fuori dall'app: 158 foto di 30 soggetti. A soglia 0,55 il nome torna nel 76% delle foto con un esempio e nell'86% con tre; un cane diverso lo prende per sbaglio una volta su mille. Con 365 foto di animali l'etichetta sbagliata scende da 39 a 14, e 26 diventano «Animale».
-- Le 28 frasi che l'assistente suggerisce fanno la stessa cosa in tutte e cinque le lingue, e nessuna viene «corretta».
 - Quarantaquattro frasi con più soggetti, aggettivi in fila, «accanto a», plurali e parole che ne somigliano ad altre danno esattamente i passi attesi.
-- Chiesti per nome, in ogni lingua, si trovano i 184 disegni e le 219 cose riconoscibili. Fanno eccezione undici nomi, elencati nella prova: vince il comando che si chiama allo stesso modo, o un'altra cosa con quel nome.
-- Errori di battitura: nessuna delle circa 10 600 parole diverse dei testi dell'app viene toccata, e nessuna delle circa 13 000 frasi. Su 599 errori finti nelle parole dei comandi, l'81% si corregge bene, il 18% resta com'è e l'1% diventa un'altra parola.
+- Errori di battitura: su 599 errori finti nelle parole dei comandi, l'81% si corregge bene, il 18% resta com'è e l'1% diventa un'altra parola.
 - Ogni difetto corretto nella 1.3.0 verificato anche sulla 1.2.0, dove lo stesso controllo fallisce: pulsanti della Home e di «Esplora», temi personali, backup aperto dall'Editor, voti coperti dal catalogo, modelli in un'altra lingua, nomi delle icone e della barra in basso, schede a 320 pixel, durata dei WebM.
 - `release.yml` passato con actionlint. Il messaggio per Discord provato fino all'invio, che è finto.
 
@@ -80,13 +94,14 @@ Misurate su due processori e senza scheda grafica: un computer normale fa meglio
 | --- | --- |
 | **L'APK** su un telefono | GitHub lo costruisce (primo giro riuscito il 27 dicembre 2026), ma non è ancora stato installato |
 | **Un telefono vero**, anche nel browser | Provati il tocco e le misure, non la velocità, la fotocamera, la memoria poca davvero |
-| **Firefox, Edge, Safari** | Non disponibili lì. C'è il lavoro «Altri browser» su GitHub |
+| **Firefox, Edge, Safari, Brave** | Non disponibili lì. C'è il lavoro «Altri browser» su GitHub |
 | **Due lavori di GitHub**: Release (con l'annuncio su Discord) e Altri browser | Controlli, sito e APK sono andati a buon fine il 27 dicembre 2026; questi due non sono ancora partiti |
 | **Motori di testo veri** | Chrome, Ollama e il server sono provati con risposte finte |
 | **Un microfono vero** | Provato quello finto di Chromium |
 | **Video MP4 con audio AAC** | Il Chromium delle prove non comprime in AAC: lì l'MP4 esce con audio Opus. Chrome ed Edge di solito lo sanno fare |
 | **Una cartella vera** di Drive, Dropbox o OneDrive | Provata una cartella privata del browser, con gli stessi comandi |
 | **Wikidata dal vivo** dentro l'app | Le risposte sono quelle vere, registrate il 27 dicembre 2026. Dall'app la chiamata non è ancora partita |
+| **Un'immagine trascinata da un altro sito** | Nelle prove il trascinamento è simulato: che cosa arrivi davvero dipende dal browser. Se arriva solo l'indirizzo, l'app lo dice |
 | **I suoni dell'app, ascoltati** | Controllati volume, distorsione, intonazione e giunzioni, non da un orecchio |
 | **Foto HEIC di vari telefoni** | Una sola, fatta apposta, con data e posizione |
 | **La stampa** su carta | Misure e punti per pollice riletti dai file, non stampati |
@@ -105,7 +120,7 @@ Le prime reggono le altre: se una non va, conviene fermarsi lì.
 7. **Assistente:** «rendila più cinematografica», guarda la bozza, applica, annulla.
 8. **Una foto HEIC** dal tuo iPhone, su Chrome o Firefox.
 9. **Più computer:** «Scegli la cartella» dentro Drive o Dropbox, su due computer.
-10. **«Cerca online»** nella scheda di un gioco.
+10. **«Cerca online»** nella scheda di un gioco. Poi una copertina: da un altro sito, tasto destro, «Copia immagine», Ctrl+V sopra il gioco. E la stessa immagine trascinata.
 11. **Actions › Altri browser:** prova editor, diario e collezione su Firefox, Edge e WebKit.
 12. **iPhone**, se c'è: importazione, selezione, condivisione dell'immagine.
 

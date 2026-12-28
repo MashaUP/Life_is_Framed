@@ -95,3 +95,16 @@ export function aParte(c: Contesto, disegna: (g: Pennello) => void, poi?: (g: Pe
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tela, 0, 0); g.restore();
   tela.width = 0;
 }
+
+/** Un disegno passato nella trama del gesso: il colore resta solo dove la polvere ha preso. */
+export function aGesso(c: Contesto, disegna: (g: Pennello) => void, trama = 0.62, forza = 0.78): void {
+  aParte(c, disegna, (h) => { const p = h.createPattern(tramaGesso(), 'repeat'); if (!p) return; p.setTransform(new DOMMatrix([trama, 0, 0, trama, 0, 0])); h.globalCompositeOperation = 'destination-out'; h.shadowColor = 'transparent'; h.fillStyle = p; h.globalAlpha = forza; h.fillRect(-9000, -9000, 18000, 18000); });
+}
+
+/** Fa vedere un disegno a poco a poco lungo i suoi percorsi, come se la mano lo stesse facendo adesso. «quanto» va da 0 a 1. */
+export function svela(c: Contesto, percorsi: readonly (readonly Punto[])[], larghezza: number, quanto: number, disegna: (c: Contesto) => void): void {
+  if (quanto >= 1) { disegna(c); return; } if (quanto <= 0) return;
+  const via = new Path2D(); let resta = 0; for (const p of percorsi) for (let i = 1; i < p.length; i++) resta += Math.hypot(p[i]!.x - p[i - 1]!.x, p[i]!.y - p[i - 1]!.y); resta *= quanto;
+  for (const p of percorsi) { if (resta <= 0 || !p.length) break; via.moveTo(p[0]!.x, p[0]!.y); for (let i = 1; i < p.length; i++) { const a = p[i - 1]!, b = p[i]!, l = Math.hypot(b.x - a.x, b.y - a.y); if (l > resta) { const t = resta / l; via.lineTo(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); resta = 0; break; } via.lineTo(b.x, b.y); resta -= l; } }
+  aParte(c, (h) => disegna({ ...c, g: h }), (h) => { h.globalCompositeOperation = 'destination-in'; h.globalAlpha = 1; h.shadowColor = 'transparent'; h.strokeStyle = '#000'; h.lineWidth = larghezza; h.lineCap = 'round'; h.lineJoin = 'round'; h.stroke(via); });
+}

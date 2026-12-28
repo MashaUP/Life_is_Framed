@@ -11,6 +11,10 @@ Rete neurale per ritagliare il soggetto (ai/u2netp.onnx)
   U²-Net-P, di Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan, Osmar Zaiane e Martin Jagersand.
   Licenza Apache 2.0: il testo è in font/LICENZE.txt. Repository: https://github.com/xuebinqin/U-2-Net
 
+Classificatore che trova i volti, per dipingerli con più cura nella «Foto dipinta» (volti.bin)
+  pico, © 2013 Nenad Markuš. Licenza MIT: il testo è più sotto. File originale, senza modifiche: https://github.com/nenadmarkus/pico
+  Dice solo dove sta un volto, non di chi è. Il codice che lo legge è scritto per questa app.
+
 Lettore delle foto HEIC (si scarica solo aprendo la prima)
   libheif, © Dirk Farin e struktur AG, con dentro libde265, © struktur AG e Dirk Farin. Licenza LGPL 3.0, senza modifiche, dal pacchetto libheif-js.
   Sta in un file a sé (assets/libheif-….wasm) e si può sostituire con una propria versione ricostruendo l'app: il codice è tutto su https://github.com/MashaUP/Life_is_Framed
@@ -475,6 +479,33 @@ scheduler 0.28.0 (MIT)
 MIT License
 
 Copyright (c) Meta Platforms, Inc. and affiliates.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+==============================================================================
+pico (MIT)
+==============================================================================
+
+MIT License
+
+Copyright (c) 2013 Nenad Markus
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

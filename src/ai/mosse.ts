@@ -7,6 +7,7 @@ import type { Pixel } from '../maschere/guidata.ts';
 import type { Maschera } from '../maschere/maschera.ts';
 import { disegno } from '../modelli/disegni.ts';
 import { migliore, postiDecoro } from '../modelli/disposizione.ts';
+import { cambiaTipo, conCornice, istantaneaAccanto } from '../modelli/cornici.ts';
 import { applicaTema, cambiaModo } from '../modelli/modi.ts';
 import { aggiungi, cambia, muovi, riordinaTesti, risistema, soggetti, togli as togliEl, traduci } from '../modelli/operazioni.ts';
 import { cambiaFormato, modificaRitaglio } from '../modelli/pagine.ts';
@@ -15,8 +16,9 @@ import { temaBase } from '../modelli/temi.ts';
 import { comune, limita } from '../nucleo/geometria.ts';
 import { nuovoId } from '../nucleo/id.ts';
 import { data as inData, t } from '../nucleo/lingue.ts';
-import type { ElAdesivo, ElCapitolo, ElDialogo, ElFoto, ElHud, ElOverlay, ElSoggetto, Elemento, Glifo, Id, Lingua, Pagina, Regolazioni, Rett, StileContorno, Tema } from '../nucleo/tipi.ts';
-import { corniceBase, creaAdesivo, creaCapitolo, creaDialogo, creaFumetto, creaHud, creaMirino, creaOverlay, creaScelta, creaTesto, regolazioniBase, stileDiario, stileGioco } from '../nucleo/valori.ts';
+import type { ElAdesivo, ElCapitolo, ElDialogo, ElFoto, ElHud, ElOverlay, ElSoggetto, Elemento, Glifo, Id, Lingua, Pagina, Regolazioni, Rett, StileContorno, Tema, Tratti } from '../nucleo/tipi.ts';
+import { trattiBase } from '../nucleo/tratti.ts';
+import { corniceBase, creaAdesivo, creaCapitolo, creaDialogo, creaFumetto, creaHud, creaMirino, creaOverlay, creaScelta, creaTesto, dataMacchina, regolazioniBase, stileDiario, stileGioco } from '../nucleo/valori.ts';
 import { COSE } from './cose.ts';
 import type { DOVE, REGOLE, RITOCCABILI, TOGLI } from './strumenti.ts';
 
@@ -47,16 +49,16 @@ export function regola(p: Pagina, v: Partial<Record<(typeof REGOLE)[number], num
   return cambia(p, p.elementi.filter((e) => e.tipo === 'foto' && e.risorsa).map((e) => e.id), (e) => { if (e.tipo !== 'foto') return e; const r: Regolazioni = { ...e.regolazioni }; for (const [k, d] of Object.entries(v) as [(typeof REGOLE)[number], number][]) r[k] = limita(r[k] + d, DA_ZERO.has(k) ? 0 : -100, 100); if (v.sfocatura && soggetti(p).some((s) => s.foto === e.id && s.maschera)) r.sfocaturaModo = 'soggetti'; else if (v.sfocatura && e.regolazioni.sfocatura === 0) r.sfocaturaModo = 'radiale'; return { ...e, regolazioni: r }; });
 }
 
-export function contorno(p: Pagina, ids: readonly Id[], v: { colore?: string; stile?: StileContorno; spessore?: 'sottile' | 'spesso' }, m: Mano): Pagina {
-  return cambia(p, ids, (e) => { if (e.tipo !== 'soggetto') return e; const c: ElSoggetto['contorno'] = { ...m.tema.contorno, ...e.contorno, visibile: true, ...(v.colore ? { colore: v.colore, coloreBagliore: v.colore } : {}), ...(v.stile ? { stile: v.stile, ...(v.stile === 'alone' ? { bagliore: Math.max(70, e.contorno.bagliore) } : v.stile === 'gesso' || v.stile === 'schizzo' ? { tremolio: Math.max(34, e.contorno.tremolio) } : {}) } : {}) }; if (v.spessore) c.spessore = v.spessore === 'sottile' ? 3.5 : 11; return { ...e, contorno: c }; });
+export function contorno(p: Pagina, ids: readonly Id[], v: { colore?: string; stile?: StileContorno; spessore?: 'sottile' | 'spesso'; dentro?: Tratti['tipo']; dettagli?: boolean }, m: Mano): Pagina {
+  return cambia(p, ids, (e) => { if (e.tipo !== 'soggetto') return e; const c: ElSoggetto['contorno'] = { ...m.tema.contorno, ...e.contorno, visibile: true, ...(v.colore ? { colore: v.colore, coloreBagliore: v.colore } : {}), ...(v.stile ? { stile: v.stile, ...(v.stile === 'alone' ? { bagliore: Math.max(70, e.contorno.bagliore) } : v.stile === 'gesso' || v.stile === 'schizzo' ? { tremolio: Math.max(34, e.contorno.tremolio) } : {}) } : {}) }; if (v.spessore) c.spessore = v.spessore === 'sottile' ? 3.5 : 11; if (v.dentro) c.tratti = trattiBase({ tipo: v.dentro, spessore: v.dentro === 'gesso' ? Math.max(9, c.spessore) : Math.max(3, c.spessore * 0.85) }); if (v.dettagli) c.interne = Math.max(45, c.interne ?? 0); return { ...e, contorno: c }; });
 }
 
-/** Con una foto a tutta pagina la cornice resterebbe fuori: la foto si appoggia su un foglio, come farebbe la modalità diario. */
-export async function cornice(p: Pagina, tipo: ElFoto['cornice']['tipo'], m: Mano): Promise<Pagina> {
-  const intera = principale(p), fuori: ReadonlySet<string> = new Set(['polaroid', 'cartolina', 'strappata', 'nastro', 'angoli']); let q = p;
-  if (intera?.principale && fuori.has(tipo) && p.modo !== 'diario') q = await sistema(cambiaModo(p, 'diario', m.tema, { didascalia: m.luogo || m.titolo, decora: false }), m, true);
-  const f = principale(q); return f ? cambia(q, [f.id], (e) => (e.tipo === 'foto' ? { ...e, cornice: { ...corniceBase(tipo, tipo === 'nastro' ? { nastri: 4 } : tipo === 'polaroid' ? { nastri: 1 } : {}), didascalia: e.cornice.didascalia, stileDidascalia: e.cornice.stileDidascalia } } : e)) : q;
-}
+/** Lo stesso che premere una cornice nel cassetto Foto. */
+export async function cornice(p: Pagina, tipo: ElFoto['cornice']['tipo'], m: Mano, x: { consumata?: boolean; pila?: boolean } = {}): Promise<Pagina> { const f = principale(p); return f ? sistema(conCornice(p, f.id, { ...cambiaTipo(f.cornice, tipo), usura: x.consumata ? 72 : 0, pila: x.pila ? 3 : 0 }), m) : p; }
+/** Lo stesso che premere «Istantanea accanto». */
+export async function istantanea(p: Pagina, id: Id | null, m: Mano): Promise<Pagina> { const sg = await sagome(p), f = principale(p), s = soggetti(p).filter((x) => x.foto === f?.id && x.riquadro), di = s.find((x) => x.id === id) ?? s.sort((a, b) => b.riquadro!.w * b.riquadro!.h - a.riquadro!.w * a.riquadro!.h)[0] ?? null; return f ? aggiungi(p, [istantaneaAccanto(p, f, { soggetto: di, scritta: m.scatto ? inData(giornoOra(m.scatto), { day: 'numeric', month: 'long', year: 'numeric' }) : '', stile: stileDiario(m.tema, 40, { colore: '#2b3353' }), dentroDi: (x) => { const k = sg.get(x.id); return k ? sullaSagoma(p, x, k) : null; } })]) : p; }
+/** La luce della foto passa da un'atmosfera all'altra mentre la scena va avanti. */
+export function luce(p: Pagina, verso: string, da: string | null): Pagina { const v = PRESET.find((x) => x.id === verso)?.valori, f = principale(p); if (!v || !f) return p; const q = da ? atmosfera(p, da) : p; return cambia(q, [f.id], (e) => (e.tipo === 'foto' ? { ...e, cambio: { verso: conPreset(e.regolazioni, v), dopo: Math.round(p.durata * 2.5) / 10, durata: Math.max(0.5, Math.round(p.durata * 4.5) / 10) } } : e)); }
 
 export function titolo(p: Pagina, testo: string, aspetto: ElCapitolo['variante'], dove: unknown, m: Mano): Pagina {
   const gia = p.elementi.find((e): e is ElCapitolo => e.tipo === 'capitolo'); if (gia) return cambia(p, [gia.id], (e) => ({ ...e, titolo: testo, nome: testo }) as Elemento);
@@ -88,15 +90,17 @@ export function interfaccia(p: Pagina, pezzi: readonly ElHud['componente'][], m:
   let q = p; const d = giornoOra(m.scatto);
   for (const k of pezzi) {
     if (q.elementi.some((e) => e.tipo === 'hud' && e.componente === k)) continue; // uno per tipo basta
-    const e = creaHud(m.tema, k, k === 'obiettivo' ? { testo: t('Guardati intorno') } : k === 'orario' ? { testo: `${inData(d, { weekday: 'long' }).replace(/^./, (c) => c.toLocaleUpperCase())}${conOra(m.scatto) || !m.scatto ? `, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : ''}`, dettaglio: inData(d, { day: 'numeric', month: 'long' }) } : {}), r = sullaPagina({ ...e, x: 0, y: 0 }, q), sx = r.w / 2 + 56, dx = q.w - r.w / 2 - 50, su = r.h / 2 + 48, giu = q.h - r.h / 2 - 44;
-    const casa = { obiettivo: { x: sx, y: su }, avviso: { x: sx, y: su }, spirale: { x: dx, y: su }, orario: { x: dx, y: su }, salvataggio: { x: dx, y: giu }, messaggio: { x: dx, y: giu }, inventario: { x: sx, y: giu }, indicatore: { x: q.w / 2, y: q.h * 0.3 } }[k];
+    const e = creaHud(m.tema, k, k === 'obiettivo' ? { testo: t('Guardati intorno') } : k === 'datario' ? { testo: dataMacchina(d) } : k === 'orario' ? { testo: `${inData(d, { weekday: 'long' }).replace(/^./, (c) => c.toLocaleUpperCase())}${conOra(m.scatto) || !m.scatto ? `, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : ''}`, dettaglio: inData(d, { day: 'numeric', month: 'long' }) } : {}), r = sullaPagina({ ...e, x: 0, y: 0 }, q), sx = r.w / 2 + 56, dx = q.w - r.w / 2 - 50, su = r.h / 2 + 48, giu = q.h - r.h / 2 - 44;
+    const casa = { obiettivo: { x: sx, y: su }, avviso: { x: sx, y: su }, spirale: { x: dx, y: su }, orario: { x: dx, y: su }, salvataggio: { x: dx, y: giu }, messaggio: { x: dx, y: giu }, inventario: { x: sx, y: giu }, indicatore: { x: q.w / 2, y: q.h * 0.3 }, datario: { x: dx, y: giu } }[k];
     q = aggiungi(q, [posa(q, e, [casa, { x: sx, y: su }, { x: dx, y: su }, { x: sx, y: giu }, { x: dx, y: giu }], 0.8)]);
   }
   return q;
 }
+/** Effetti che partono già con la forza giusta. */
+const NUOVI: ReadonlySet<string> = new Set(['striscia', 'bordo', 'riflesso', 'pioggia', 'lampi', 'neve']);
 export function effetto(p: Pagina, quali: readonly ElOverlay['effetto'][]): Pagina {
   let q = p;
-  for (const k of quali) { const gia = q.elementi.find((e): e is ElOverlay => e.tipo === 'overlay' && e.effetto === k); q = gia ? cambia(q, [gia.id], (e) => (e.tipo === 'overlay' ? { ...e, visibile: true, intensita: Math.min(100, e.intensita + 15) } : e)) : aggiungi(q, [creaOverlay(k, { x: q.w / 2, y: q.h / 2, intensita: { bande: 30, luce: 46, polvere: 38, graffi: 30, nebbia: 40, particelle: 48, riavvolgi: 34 }[k as string] ?? 45 })]); }
+  for (const k of quali) { const gia = q.elementi.find((e): e is ElOverlay => e.tipo === 'overlay' && e.effetto === k); q = gia ? cambia(q, [gia.id], (e) => (e.tipo === 'overlay' ? { ...e, visibile: true, intensita: Math.min(100, e.intensita + 15) } : e)) : aggiungi(q, [creaOverlay(k, { x: q.w / 2, y: q.h / 2, ...(NUOVI.has(k) ? {} : { intensita: { bande: 30, luce: 46, polvere: 38, graffi: 30, nebbia: 40, particelle: 48, riavvolgi: 34 }[k as string] ?? 45 }) })]); }
   return q;
 }
 
@@ -150,7 +154,7 @@ export function pulisci(p: Pagina, che: readonly (keyof typeof TOGLI)[], solo: {
   let q = togliEl(p, p.elementi.filter((e) => !e.bloccato && che.some((k) => DI[k](e)) && vale(e)).map((e) => e.id));
   if (che.includes('contorni')) q = cambia(q, miei ?? soggetti(q).map((e) => e.id), (e) => (e.tipo === 'soggetto' && e.contorno.visibile ? { ...e, contorno: { ...e.contorno, visibile: false } } : e));
   const foto = q.elementi.filter((e) => e.tipo === 'foto').map((e) => e.id);
-  if (che.includes('cornice')) q = cambia(q, foto, (e) => (e.tipo === 'foto' && e.cornice.tipo !== 'nessuna' ? { ...e, cornice: corniceBase('nessuna') } : e));
+  if (che.includes('cornice')) q = foto.reduce((r, id) => conCornice(r, id, corniceBase('nessuna')), q);
   if (che.includes('colore') || che.includes('tutto')) q = cambia(q, foto, (e) => (e.tipo === 'foto' ? { ...e, regolazioni: regolazioniBase() } : e));
   return q;
 }

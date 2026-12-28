@@ -103,7 +103,7 @@ export const spazio = (p: Scheda['p']): Promise<string[]> => p.evaluate(() => {
     const fine = Math.max(...riga.map((x) => i + x.offsetLeft + x.offsetWidth - f[0]!.offsetLeft)); if (d - fine > 3) g.push(`${e.className}: la riga si ferma ${Math.round(d - fine)} pixel prima`);
   }
   for (const e of a.querySelectorAll('.modello .anteprima')) { const r = e.getBoundingClientRect(); if (Math.abs(r.width / r.height - 1.5) > 0.02) g.push(`anteprima deformata: ${Math.round(r.width)}×${Math.round(r.height)}`); }
-  for (const e of a.querySelectorAll('.copertina:not(.mini)')) { const r = e.getBoundingClientRect(); if (Math.abs(r.width / r.height - 0.75) > 0.02) g.push(`copertina deformata: ${Math.round(r.width)}×${Math.round(r.height)}`); }
+  for (const e of a.querySelectorAll<HTMLElement>('.copertina:not(.mini)')) { const [w, h] = [e.offsetWidth, e.offsetHeight]; /* misure prima delle rotazioni: sullo scaffale le scatole sono girate */ if (h && Math.abs(w / h - 0.75) > 0.02) g.push(`copertina deformata: ${w}×${h}`); }
   for (const e of a.querySelectorAll('.modello, .stampa, .tessera-gioco, .luogo, .pezzo, .tessera-voce')) { const r = e.getBoundingClientRect(); if (innerHeight > 600 && r.height > innerHeight * 0.8) g.push(`${e.className} alta ${Math.round(r.height)} su ${innerHeight}`); if (r.width && r.width < 88) g.push(`${e.className} larga solo ${Math.round(r.width)}`); }
   return [...new Set(g)];
 });

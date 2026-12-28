@@ -85,18 +85,20 @@ export const attivi = (l: readonly Progetto[] | undefined): Progetto[] => (l ?? 
 
 // ── Risorse usate ───────────────────────────────────────────────────────────────────────────────────────────
 
-/** Raccoglie ogni identificativo di risorsa citato in un dato, ovunque sia. */
-export function citate(v: unknown, dentro: Set<string>): void {
-  if (typeof v === 'string') { if (/^(?:foto|audio|maschera|adesivo|miniatura|font|copertina|istantanea)-[a-z0-9-]{6,}$/.test(v)) dentro.add(v); return; }
-  if (Array.isArray(v)) { for (const x of v) citate(x, dentro); return; }
-  if (v && typeof v === 'object' && !(v instanceof Blob)) for (const x of Object.values(v)) citate(x, dentro);
+/** Raccoglie ogni identificativo di risorsa citato in un dato, ovunque sia. Le immagini d'esempio («demo:…») viaggiano con l'app e non stanno nell'archivio:
+ *  copie, pulizie e controlli non le devono contare, chi disegna la pagina sì («esempi»). */
+export function citate(v: unknown, dentro: Set<string>, esempi = false): void {
+  if (typeof v === 'string') { if (/^(?:foto|audio|maschera|adesivo|miniatura|font|copertina|istantanea)-[a-z0-9-]{6,}$/.test(v) || (esempi && /^demo:[a-z0-9-]+$/.test(v))) dentro.add(v); return; }
+  if (Array.isArray(v)) { for (const x of v) citate(x, dentro, esempi); return; }
+  if (v && typeof v === 'object' && !(v instanceof Blob)) for (const x of Object.values(v)) citate(x, dentro, esempi);
 }
 
+/** Tutto ciò che serve per disegnare queste pagine: foto e maschere importate, e quelle degli esempi. */
 export function risorseDi(pagine: readonly Pagina[]): { immagini: Id[]; maschere: Id[] } {
   const s = new Set<string>();
-  citate(pagine.map((p) => p.elementi), s);
-  const t = [...s];
-  return { immagini: t.filter((x) => !/^(maschera|font|audio)-/.test(x)), maschere: t.filter((x) => x.startsWith('maschera-')) };
+  citate(pagine.map((p) => p.elementi), s, true);
+  const t = [...s], maschera = (x: string): boolean => /^(?:demo:)?maschera-/.test(x);
+  return { immagini: t.filter((x) => !maschera(x) && !/^(font|audio)-/.test(x)), maschere: t.filter(maschera) };
 }
 
 // ── Foto che nessuno usa più ────────────────────────────────────────────────────────────────────────────────

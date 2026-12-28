@@ -1,16 +1,18 @@
 // Fotografie dentro la pagina: ritaglio, rotazione, regolazioni, cornici.
 import { sfocaCampo, type Maschera } from '../maschere/maschera.ts';
-import { mappaFuoco, regola, type Parte } from '../immagini/regola.ts';
+import { LATO_DIPINTO, pensa, stendi as stendiQuadro, type Dipinto } from '../immagini/dipinta.ts';
+import { chiediQuadro, mettiQuadro, numeroQuadro, quadro, type Prepara } from '../immagini/quadri.ts';
+import { mappaFuoco, regola, sfocaTutto, type Parte } from '../immagini/regola.ts';
 import { conAlfa } from '../nucleo/colore.ts';
 import { applica, inversa, per, ruota, scala, sposta, type Matrice } from '../nucleo/matrice.ts';
 import { casuale } from '../nucleo/rumore.ts';
 import { pennellataPiena, strappo } from '../nucleo/tratto.ts';
-import type { ElFoto, ElSoggetto, Rett, StileTesto } from '../nucleo/tipi.ts';
+import type { ElFoto, ElSoggetto, Pagina, Rett, Sfondo, StileTesto } from '../nucleo/tipi.ts';
 import { senzaRegolazioni, stileTesto } from '../nucleo/valori.ts';
 import { formaDi, nastro, ombraSotto, stendi } from './carta.ts';
 import { segno, traccia } from './pennello.ts';
 import { componi, scrivi } from './testo.ts';
-import { creaTela, Memoria, pesoTela, type Contesto, type Immagine, type Pennello, type Tela } from './tela.ts';
+import { creaTela, Memoria, pesoTela, type Contesto, type Fornitore, type Immagine, type Pennello, type Tela } from './tela.ts';
 
 /**
  * Dalla foto originale (0–1 su larghezza e altezza) al riquadro dell'elemento, centrato nell'origine.
@@ -40,7 +42,7 @@ export function disegnaRitaglio(g: Pennello, img: Immagine, f: ElFoto): void {
 }
 
 const pronte = new Memoria<Tela>(26_000_000, (t) => { t.width = 0; });
-export const liberaFoto = (): void => { pronte.svuota(); pezzi.svuota(); };
+export const liberaFoto = (): void => { pronte.svuota(); pezzi.svuota(); sfocate.svuota(); dipinte.svuota(); };
 
 /** Maschera come immagine bianca trasparente, per ritagliare e coprire. */
 const sagome = new Memoria<Tela>(12_000_000, (t) => { t.width = 0; });
@@ -70,6 +72,42 @@ function fuoco(c: Contesto, f: ElFoto, w: number, h: number, parte: Parte = { x:
   return sfocaCampo(q, w, h, Math.max(1, Math.round((parte.w / f.w) * 1.6)));
 }
 
+// ── «Foto dipinta» ──────────────────────────────────────────────────────────────────────────────────────────
+
+const cento = (v: number | undefined, base: number): number => Math.max(0, Math.min(100, typeof v === 'number' && Number.isFinite(v) ? v : base));
+const conMaschera = (p: Pagina, f: ElFoto): ElSoggetto[] => p.elementi.filter((e): e is ElSoggetto => e.tipo === 'soggetto' && e.foto === f.id && !!e.maschera);
+/** Quale quadro vuole una foto. Le regolazioni di luce e colore non contano: si stendono sopra, e muoverle non costringe a ridipingere. */
+function commissione(p: Pagina, f: ElFoto, img: Immagine, risorse: Fornitore, lato: number): { chiave: string; foto: string; prepara: Prepara } {
+  const r = f.regolazioni, sfondo = cento(r.quadroSfondo, 0), sagome = sfondo ? conMaschera(p, f) : [], pronte = sagome.every((s) => risorse.maschera(s.maschera)), foto = JSON.stringify([f.risorsa, f.ritaglio, f.giri, f.specchio, lato]), dettagli = Math.round(cento(r.quadroDettagli, 50)), pennello = Math.round(cento(r.quadroPennello, 50));
+  return { foto, chiave: JSON.stringify([foto, dettagli, pennello, sagome.length ? [Math.round(sfondo), pronte, sagome.map((s) => s.maschera)] : 0]), prepara: () => {
+    // Si pensa sempre alla stessa misura, anche se la foto è più piccola: i bordi vengono lisci e l'esportazione è uguale all'anteprima
+    const o = girata(f), a = Math.max(1, o.w * f.ritaglio.w), b = Math.max(1, o.h * f.ritaglio.h), k = lato / Math.max(a, b), w = Math.max(8, Math.round(a * k)), h = Math.max(8, Math.round(b * k)), { tela, g } = creaTela(w, h), posa = (): void => g.setTransform(w / f.w, 0, 0, h / f.h, w / 2, h / 2);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); posa(); disegnaRitaglio(g, img, f); g.setTransform(1, 0, 0, 1, 0, 0); const dati = g.getImageData(0, 0, w, h).data; let soggetto: Uint8Array | null = null;
+    if (sagome.length && pronte) { g.clearRect(0, 0, w, h); posa(); for (const s of sagome) { const m = risorse.maschera(s.maschera); if (m) disegnaRitaglio(g, sagoma(s.maschera!, m), f); } g.setTransform(1, 0, 0, 1, 0, 0); const d = g.getImageData(0, 0, w, h).data; soggetto = new Uint8Array(w * h); for (let i = 0; i < soggetto.length; i++) soggetto[i] = d[i * 4 + 3]!; }
+    tela.width = 0; return { raster: { w, h, dati }, stile: { dettagli, pennello, sfondo: soggetto ? sfondo : 0 }, soggetto };
+  } };
+}
+const vuoleQuadro = (f: ElFoto): boolean => cento(f.regolazioni.quadro, 0) > 0;
+/** Il quadro di una foto, se c'è. Nelle anteprime minuscole se ne pensa uno piccolo sul posto; esportando, se manca, si fa sul momento: nel file finale non può mancare. */
+function quadroDi(c: Contesto, f: ElFoto, img: Immagine, w: number, h: number): Dipinto | null {
+  if (!vuoleQuadro(f)) return null; const mini = !c.esatto && Math.max(w, h) <= 420, q = commissione(c.pagina, f, img, c.risorse, mini ? 360 : LATO_DIPINTO), v = quadro(q.chiave, q.foto); if (v?.giusto || (v && c.bozza)) return v.d;
+  if (mini || c.esatto) { const x = q.prepara(), d = pensa(x.raster, x.stile, { soggetto: x.soggetto }); mettiQuadro(q.chiave, q.foto, d); return d; }
+  void chiediQuadro(q.chiave, q.foto, q.prepara); c.attende?.(); return v?.d ?? null;
+}
+/** Pensa prima tutti i quadri che servono a queste pagine, senza fermare la pagina web. Da chiamare prima di esportare. */
+export async function preparaQuadri(pagine: readonly Pagina[], risorse: Fornitore): Promise<void> {
+  for (const p of pagine) for (const f of p.elementi) if (f.tipo === 'foto' && f.visibile && vuoleQuadro(f)) { const img = risorse.immagine(f.risorsa); if (img) { const q = commissione(p, f, img, risorse, LATO_DIPINTO); await chiediQuadro(q.chiave, q.foto, q.prepara, true); } }
+}
+/** La chiave del quadro che una foto aspetta: serve al pannello per dire a che punto è. */
+export function chiaviQuadro(p: Pagina, f: ElFoto, risorse: Fornitore): { chiave: string; foto: string } | null { const img = risorse.immagine(f.risorsa); return img && vuoleQuadro(f) ? commissione(p, f, img, risorse, LATO_DIPINTO) : null; }
+/** Stende il quadro sopra i punti della foto. «parte» = il pezzo che si ha in mano, nelle misure della foto intera. */
+function dipingi(d: ImageData, q: Dipinto, f: ElFoto, W: number, x: number, y: number): void {
+  const s = stendiQuadro(q, W, { x, y, w: d.width, h: d.height }, cento(f.regolazioni.quadroTinta, 60)), k = cento(f.regolazioni.quadro, 0) / 100, p = d.data;
+  for (let i = 0; i < p.length; i += 4) { p[i] = p[i]! + (s[i]! - p[i]!) * k; p[i + 1] = p[i + 1]! + (s[i + 1]! - p[i + 1]!) * k; p[i + 2] = p[i + 2]! + (s[i + 2]! - p[i + 2]!) * k; }
+}
+/** Le foto già dipinte, prima di luce e colore: muovendo un cursore non si stendono da capo diecimila pennellate. */
+const dipinte = new Memoria<ImageData>(7_000_000);
+
 /** Gradini di risoluzione dell'editor: zoomando non si rifanno i conti a ogni passo. */
 const GRADINI = [240, 480, 760, 1120, 1600, 2048], BOZZA = 640;
 
@@ -81,14 +119,15 @@ export function fotoPronta(c: Contesto, f: ElFoto, img: Immagine): Tela {
   const gradino = (GRADINI.find((g) => g >= lungo * serve * 0.94) ?? lungo) / lungo, k = Math.min(vera, c.finale ? serve : c.bozza && !senzaRegolazioni(r) ? Math.min(gradino, BOZZA / lungo) : gradino);
   const w = Math.max(1, Math.min(Math.ceil(ow), Math.ceil(ow * k))), h = Math.max(1, Math.round((w * oh) / ow));
   const maschere = r.sfocatura > 0 && r.sfocaturaModo === 'soggetti' ? c.pagina.elementi.filter((e): e is ElSoggetto => e.tipo === 'soggetto' && e.foto === f.id).map((s) => s.id + (s.maschera ?? '')).join() : '';
-  const chiave = JSON.stringify([f.risorsa, img.width, w, h, f.ritaglio, f.giri, f.specchio, r, maschere, r.grana ? f.seme : 0]);
+  const quale = quadroDi(c, f, img, w, h), numero = quale ? numeroQuadro(quale) : 0, chiave = JSON.stringify([f.risorsa, img.width, w, h, f.ritaglio, f.giri, f.specchio, r, maschere, r.grana ? f.seme : 0, numero]);
   return pronte.prendi(chiave, () => {
     const { tela, g } = creaTela(w, h);
     g.setTransform(w / f.w, 0, 0, h / f.h, w / 2, h / 2);
     disegnaRitaglio(g, img, f);
     if (!senzaRegolazioni(r)) {
       g.setTransform(1, 0, 0, 1, 0, 0);
-      const d = g.getImageData(0, 0, w, h);
+      let d = g.getImageData(0, 0, w, h);
+      if (quale) { const base = dipinte.prendi(JSON.stringify([f.risorsa, img.width, w, h, f.ritaglio, f.giri, f.specchio, numero, r.quadro, r.quadroTinta]), () => { const x = new ImageData(new Uint8ClampedArray(d.data), w, h); dipingi(x, quale, f, w, 0, 0); return x; }, pesoTela); d = new ImageData(new Uint8ClampedArray(base.data), w, h); }
       regola({ w, h, dati: d.data }, r, { scala: w / f.w, fuoco: fuoco(c, f, w, h), seme: f.seme % 97 });
       g.putImageData(d, 0, 0);
     }
@@ -111,12 +150,25 @@ function pezzoPronto(c: Contesto, f: ElFoto, img: Immagine, z: { x: number; y: n
   const r = f.regolazioni, liscia = senzaRegolazioni(r), densita = ((f.giri % 2 ? img.height : img.width) * f.ritaglio.w) / f.w, aria = liscia ? 1 : 12 + (r.sfocatura > 0 ? 30 : 0) + (r.bloom > 0 ? 36 : r.morbido > 0 ? 16 : 0);
   const s = Math.min(f.scala * c.k, densita, Math.sqrt(5e6 / ((z.w + 2 * aria) * (z.h + 2 * aria)))), W = Math.round(f.w * s), H = Math.round(f.h * s), X = Math.max(0, Math.floor((z.x - aria + f.w / 2) * s)), Y = Math.max(0, Math.floor((z.y - aria + f.h / 2) * s)), w = Math.max(1, Math.min(W, Math.ceil((z.x + z.w + aria + f.w / 2) * s)) - X), h = Math.max(1, Math.min(H, Math.ceil((z.y + z.h + aria + f.h / 2) * s)) - Y);
   const parte: Parte = { x: X, y: Y, w: W, h: H }, chi = r.sfocatura > 0 && r.sfocaturaModo === 'soggetti' ? c.pagina.elementi.flatMap((e) => (e.tipo === 'soggetto' && e.foto === f.id ? [e.id + (e.maschera ?? '')] : [])).join() : '';
-  const tela = pezzi.prendi(JSON.stringify([f.risorsa, img.width, parte, w, h, f.ritaglio, f.giri, f.specchio, r, chi, r.grana ? f.seme : 0]), () => {
+  const quale = quadroDi(c, f, img, W, H), tela = pezzi.prendi(JSON.stringify([f.risorsa, img.width, parte, w, h, f.ritaglio, f.giri, f.specchio, r, chi, r.grana ? f.seme : 0, quale ? numeroQuadro(quale) : 0]), () => {
     const { tela: t, g } = creaTela(w, h); g.setTransform(W / f.w, 0, 0, H / f.h, W / 2 - X, H / 2 - Y); disegnaRitaglio(g, img, f);
-    if (!liscia) { g.setTransform(1, 0, 0, 1, 0, 0); const d = g.getImageData(0, 0, w, h); regola({ w, h, dati: d.data }, r, { scala: W / f.w, fuoco: fuoco(c, f, w, h, parte), seme: f.seme % 97, parte }); g.putImageData(d, 0, 0); }
+    if (!liscia) { g.setTransform(1, 0, 0, 1, 0, 0); const d = g.getImageData(0, 0, w, h); if (quale) dipingi(d, quale, f, W, X, Y); regola({ w, h, dati: d.data }, r, { scala: W / f.w, fuoco: fuoco(c, f, w, h, parte), seme: f.seme % 97, parte }); g.putImageData(d, 0, 0); }
     return t;
   }, pesoTela);
   return { tela, x: (X / W - 0.5) * f.w, y: (Y / H - 0.5) * f.h, w: (w / W) * f.w, h: (h / H) * f.h };
+}
+
+const sfocate = new Memoria<Tela>(400_000, (t) => { t.width = 0; });
+/** Lo sfondo «La foto, sfocata»: la foto principale grande quanto la pagina, fuori fuoco, sotto un velo di colore. Senza foto resta il colore. */
+export function sfondoFoto(c: Contesto, s: Sfondo): void {
+  const { g, pagina: { w, h, elementi } } = c, l = elementi.filter((e): e is ElFoto => e.tipo === 'foto' && !!e.risorsa), f = l.find((e) => e.principale) ?? l[0], img = f ? c.risorse.immagine(f.risorsa) : null; if (!f || !img) return;
+  // Della foto servono solo i colori: si lavora in piccolissimo e senza ciò che la sfocatura cancellerebbe
+  const r = { ...f.regolazioni, dipinto: 0, quadro: 0, grana: 0, vignetta: 0, aberrazione: 0, sfocatura: 0 }, t = sfocate.prendi(JSON.stringify([f.risorsa, f.ritaglio, f.giri, f.specchio, r]), () => {
+    const a = fotoPronta({ ...c, finale: true, bozza: false, k: 112 / (Math.max(f.w, f.h) * f.scala) }, { ...f, regolazioni: r }, img), { tela, g: q } = creaTela(a.width, a.height); q.drawImage(a, 0, 0);
+    const d = q.getImageData(0, 0, tela.width, tela.height); sfocaTutto({ w: tela.width, h: tela.height, dati: d.data }, 4); q.putImageData(d, 0, 0); return tela;
+  }, pesoTela), k = Math.max(w / t.width, h / t.height) * 1.1;
+  g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(t, (w - t.width * k) / 2, (h - t.height * k) / 2, t.width * k, t.height * k);
+  g.fillStyle = conAlfa(s.colore, 0.42); g.fillRect(0, 0, w, h); g.restore();
 }
 
 /** Spazio occupato dalla cornice intorno alla foto: sinistra, sopra, destra, sotto. */
@@ -148,6 +200,15 @@ function pannello(f: ElFoto): Path2D {
 
 const nero = '#10131f';
 
+/** Una stampa passata per molte mani: carta ingiallita, aloni, ditate, bordi sporchi. Lo sporco sta soprattutto in basso, dove la si tiene. */
+function vissuta(g: Pennello, r: Rett, f: ElFoto, k: number): void {
+  const q = casuale(f.seme + 97), corto = Math.min(r.w, r.h); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(214,186,136,${0.32 * k})`; g.fillRect(r.x, r.y, r.w, r.h);
+  for (let i = 0; i < Math.round(5 + 11 * k); i++) { const giu = q() < 0.62, x = r.x + q() * r.w, y = giu ? r.y + r.h * (0.84 + q() * 0.16) : r.y + (q() < 0.5 ? q() * r.h * 0.07 : q() * r.h), R = corto * (0.02 + q() ** 2 * 0.13), a = (0.1 + q() * 0.24) * k, s = g.createRadialGradient(x, y, R * 0.2, x, y, R); s.addColorStop(0, `rgba(122,98,66,${a * 0.55})`); s.addColorStop(0.78, `rgba(122,98,66,${a})`); s.addColorStop(1, 'rgba(122,98,66,0)'); g.save(); g.translate(x, y); g.scale(1, 0.4 + q() * 0.6); g.translate(-x, -y); g.fillStyle = s; g.fillRect(x - R, y - R, 2 * R, 2 * R); g.restore(); }
+  for (let i = 0; i < Math.round(3 + 5 * k); i++) { const x = r.x + r.w * (0.1 + q() * 0.7), y = r.y + r.h * (0.88 + q() * 0.1), l = r.w * (0.05 + q() * 0.2); segno(g, [{ x, y }, { x: x + l * 0.5, y: y + (q() - 0.5) * corto * 0.02 }, { x: x + l, y: y + (q() - 0.5) * corto * 0.03 }], { colore: `rgba(92,84,78,${(0.08 + q() * 0.16) * k})`, spessore: corto * (0.004 + q() * 0.014), tremolio: 80, seme: f.seme + i * 13, punte: 1, varia: 0.9 }); }
+  for (const [x0, y0, x1, y1] of [[r.x, r.y, r.x + r.w, r.y], [r.x + r.w, r.y, r.x + r.w, r.y + r.h], [r.x + r.w, r.y + r.h, r.x, r.y + r.h], [r.x, r.y + r.h, r.x, r.y]] as const) segno(g, Array.from({ length: 9 }, (_, i) => ({ x: x0 + ((x1 - x0) * i) / 8, y: y0 + ((y1 - y0) * i) / 8 })), { colore: `rgba(108,84,54,${0.42 * k})`, spessore: corto * 0.011, tremolio: 90, seme: f.seme + Math.round(x0 + y1), punte: 0.6, varia: 1 });
+  g.restore();
+}
+
 export function disegnaFoto(c: Contesto, f: ElFoto): void {
   const { g } = c, co = f.cornice, r = ingombroFoto(f), z = c.finestra ? pezzoVisto(c, f) : null, img = z === 'fuori' ? null : c.risorse.immagine(f.risorsa), om = co.ombra / 100;
   const cx = r.x + r.w / 2, retta = new Path2D(); retta.rect(-f.w / 2, -f.h / 2, f.w, f.h);
@@ -158,10 +219,12 @@ export function disegnaFoto(c: Contesto, f: ElFoto): void {
     const p = new Path2D();
     if (co.tipo === 'polaroid') p.roundRect(r.x, r.y, r.w, r.h, Math.min(f.w, f.h) * 0.012);
     else { const d = Math.max(7, co.spessore * 0.42), nx = Math.max(6, Math.round(r.w / (d * 2))), ny = Math.max(6, Math.round(r.h / (d * 2))); const lato = (x0: number, y0: number, x1: number, y1: number, n: number): void => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = Math.atan2(y1 - y0, x1 - x0); p.arc(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, (Math.hypot(x1 - x0, y1 - y0) / n) * 0.36, a + Math.PI, a, true); } }; p.moveTo(r.x, r.y); lato(r.x, r.y, r.x + r.w, r.y, nx); p.lineTo(r.x + r.w, r.y); lato(r.x + r.w, r.y, r.x + r.w, r.y + r.h, ny); p.lineTo(r.x + r.w, r.y + r.h); lato(r.x + r.w, r.y + r.h, r.x, r.y + r.h, nx); p.lineTo(r.x, r.y + r.h); lato(r.x, r.y + r.h, r.x, r.y, ny); p.closePath(); }
+    // Le altre istantanee della pila spuntano storte da sotto
+    const q = casuale(f.seme + 61); for (let i = Math.max(0, Math.min(3, Math.round(co.pila ?? 0))); i > 0; i--) { g.save(); g.translate(cx + (q() - 0.5) * r.w * 0.05, r.y + r.h / 2 + (q() - 0.5) * r.h * 0.05); g.rotate(((i % 2 ? 1 : -1) * (1.6 + q() * 2.6) * Math.PI) / 180); g.translate(-cx, -r.y - r.h / 2); ombraSotto(c, p, Math.max(0.35, om) * 0.8); g.fillStyle = co.colore; g.fill(p); g.clip(p); stendi(c, 'carta', 0.5, null, r.x, r.y, r.w, r.h); g.fillStyle = `rgba(70,78,100,${0.05 * i})`; g.fillRect(r.x, r.y, r.w, r.h); g.restore(); }
     ombraSotto(c, p, om);
     g.fillStyle = co.colore; g.fill(p);
     g.save(); g.clip(p); stendi(c, 'carta', 0.55, null, r.x, r.y, r.w, r.h);
-    const s = g.createLinearGradient(r.x, r.y, r.x + r.w * 0.4, r.y + r.h); s.addColorStop(0, 'rgba(255,255,255,.3)'); s.addColorStop(1, 'rgba(90,70,45,.13)'); g.fillStyle = s; g.fillRect(r.x, r.y, r.w, r.h); g.restore();
+    const s = g.createLinearGradient(r.x, r.y, r.x + r.w * 0.4, r.y + r.h); s.addColorStop(0, 'rgba(255,255,255,.3)'); s.addColorStop(1, 'rgba(90,70,45,.13)'); g.fillStyle = s; g.fillRect(r.x, r.y, r.w, r.h); if ((co.usura ?? 0) > 0) vissuta(g, r, f, Math.min(1, co.usura! / 100)); g.restore();
   } else if (co.tipo === 'strappata') {
     const p = formaDi(strappo(r.w, r.h, f.seme, 1.1));
     ombraSotto(c, p, om); g.fillStyle = '#f7f3ea'; g.fill(p);
@@ -180,6 +243,7 @@ export function disegnaFoto(c: Contesto, f: ElFoto): void {
   if (img) {
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     if (z && z !== 'fuori') { const q = pezzoPronto(c, f, img, z); g.drawImage(q.tela, q.x, q.y, q.w, q.h); } else g.drawImage(fotoPronta(c, f, img), -f.w / 2, -f.h / 2, f.w, f.h);
+    const cb = f.cambio, q = cb && c.scena ? Math.max(0, Math.min(1, (c.scena.t - cb.dopo) / Math.max(0.05, cb.durata))) : 0; if (cb && q > 0) { const a = g.globalAlpha; g.globalAlpha = a * q * q * (3 - 2 * q); g.drawImage(fotoPronta(c, { ...f, regolazioni: cb.verso }, img), -f.w / 2, -f.h / 2, f.w, f.h); g.globalAlpha = a; }
   } else if (z !== 'fuori' && (!c.finale || !f.risorsa)) segnaposto(c, f);
   g.restore();
 

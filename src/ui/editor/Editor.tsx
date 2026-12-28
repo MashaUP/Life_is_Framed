@@ -239,7 +239,7 @@ async function salvaModello(ed: Editore): Promise<void> {
 async function primaDopo(ed: Editore): Promise<void> {
   const p = ed.pagina, pr = ed.stato.progetto; if (!p.elementi.some((e) => e.tipo === 'foto' && e.risorsa)) { avvisa('Qui non c’è ancora una foto da confrontare.'); return; }
   const k = Math.min(scalaOriginale(p), 3200 / Math.max(p.w, p.h)), w = Math.round(p.w * k), h = Math.round(p.h * k);
-  const ferma = async (q: Pagina, nome: string): Promise<{ id: Id; w: number; h: number }> => { const { tela } = await rendiPagina(q, { w, h, adatta: 'contieni', colore: '#0e1428' }); try { return { id: (await salvaTela(tela, 'istantanea', nome, 'image/jpeg')).id, w, h }; } finally { tela.width = 0; } };
+  const ferma = async (q: Pagina, nome: string): Promise<{ id: Id; w: number; h: number }> => { const { tela, mancano } = await rendiPagina(q, { w, h, adatta: 'contieni', colore: '#0e1428' }); if (mancano.length) { tela.width = 0; throw new Error('Una foto di questa scena non è più su questo dispositivo.'); } try { return { id: (await salvaTela(tela, 'istantanea', nome, 'image/jpeg')).id, w, h }; } finally { tela.width = 0; } };
   ed.imposta({ occupato: 'Preparo il prima e dopo…' });
   try {
     const foto = [await ferma(soloOriginale(p), 'La foto'), await ferma(p, 'La scena')], m = modello('confronto-divisa')!;

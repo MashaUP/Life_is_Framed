@@ -52,11 +52,11 @@ export const passaggio = (s: Scena, dopo: Scena | null | undefined): number => (
 
 let foglio: Tela | null = null;
 
-export interface OpzioniSequenza { animato: boolean; finale: boolean; fondo?: string; /** La scena che segue, se non è quella dopo in fila; null se non segue niente. */ dopo?: Scena | null | undefined; /** L'ora delle animazioni, quando la storia aspetta una scelta e il resto è fermo. */ orologio?: number | undefined; /** Opzione sotto il dito: si illumina al posto di quella salvata. */ accesa?: number | undefined }
+export interface OpzioniSequenza { animato: boolean; finale: boolean; /** Vero quando si fa un file. */ esatto?: boolean; fondo?: string; /** La scena che segue, se non è quella dopo in fila; null se non segue niente. */ dopo?: Scena | null | undefined; /** L'ora delle animazioni, quando la storia aspetta una scelta e il resto è fermo. */ orologio?: number | undefined; /** Opzione sotto il dito: si illumina al posto di quella salvata. */ accesa?: number | undefined }
 
 export function disegnaSequenza(g: Pennello, w: number, h: number, scene: readonly Scena[], t: number, risorse: Fornitore, o: OpzioniSequenza): void {
   const i = scenaA(scene, t), s = scene[i]!, resto = s.inizio + s.durata - t, dopo = o.dopo === undefined ? scene[i + 1] : o.dopo, tr = s.pagina.transizione, passa = passaggio(s, dopo);
-  const una = (q: Pennello, x: Scena, quando: number): void => { const r = contieni(x.pagina.w, x.pagina.h, w, h); q.save(); q.translate(Math.round(r.x), Math.round(r.y)); disegnaPagina(q, conAccesa(istante(x, quando), x === s ? o.accesa : undefined), { k: r.w / x.pagina.w, risorse, tempo: o.orologio ?? quando, animato: o.animato, finale: o.finale, scena: { t: quando - x.inizio, durata: x.durata } }); q.restore(); };
+  const una = (q: Pennello, x: Scena, quando: number): void => { const r = contieni(x.pagina.w, x.pagina.h, w, h); q.save(); q.translate(Math.round(r.x), Math.round(r.y)); disegnaPagina(q, conAccesa(istante(x, quando), x === s ? o.accesa : undefined), { k: r.w / x.pagina.w, risorse, tempo: o.orologio ?? quando, animato: o.animato, finale: o.finale, esatto: o.esatto ?? false, scena: { t: quando - x.inizio, durata: x.durata } }); q.restore(); };
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = o.fondo ?? '#05070f'; g.fillRect(0, 0, w, h);
   if (!passa || resto > passa) { una(g, s, t); g.restore(); return; }
   const p = 1 - resto / passa, liscio = p * p * (3 - 2 * p);

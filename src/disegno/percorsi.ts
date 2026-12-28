@@ -40,7 +40,7 @@ function leggi(linea: string): Percorso[] {
 function speciale(quale: string, seme: number): Percorso[] {
   if (quale === 'spirale') return [{ punti: spirale(50, 50, 3, 45, 4.1, seme), chiuso: false }];
   if (quale === 'cerchio') return [{ punti: cerchioMano(50, 50, 42, 42, seme, 1.1), chiuso: false }];
-  if (quale === 'cerchi') return [{ punti: cerchiVeloci({ x: 24, y: 24, w: 52, h: 52 }, seme, 4), chiuso: false }];
+  if (quale === 'cerchi') return [{ punti: cerchiVeloci({ x: 17, y: 17, w: 66, h: 66 }, seme, 4), chiuso: false }];
   // groviglio: anelli che si inseguono intorno al centro
   const r = casuale(seme), p: Punto[] = [], giri = 13;
   for (let i = 0; i <= giri * 26; i++) {

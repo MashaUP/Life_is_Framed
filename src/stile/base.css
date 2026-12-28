@@ -39,6 +39,7 @@
   --scheda-grande: clamp(152px, min(30vw, 44dvh), 384px); /* la stessa, quando sono poche */
   --tassello: clamp(96px, 11vw, 152px);     /* pezzi della Libreria */
   --costa: clamp(136px, 14vw, 192px);       /* copertine dei giochi */
+  --costa-grande: clamp(156px, 16.5vw, 264px); /* le stesse, nella griglia che si apre per prima */
   --voce: clamp(256px, 26vw, 336px);        /* schede fatte soprattutto di testo */
   --blocco: clamp(280px, 34vw, 480px);      /* gruppi di comandi e schede ricche: impostazioni, dettagli di un gioco */
   --lettura: 68ch;                          /* righe da leggere: qui il limite serve */

@@ -4,14 +4,15 @@ import { Heart } from 'lucide-react';
 import { COMPONENTI, cercaComponenti, componente, NOMI_COMPONENTI, type Componente, type GruppoComponente } from '../../modelli/componenti.ts';
 import { insieme, sullaPagina } from '../../disegno/misure.ts';
 import { migliore } from '../../modelli/disposizione.ts';
-import { cambia, conSeguito, trova } from '../../modelli/operazioni.ts';
+import { cambiaTipo, conCornice } from '../../modelli/cornici.ts';
+import { conSeguito, trova } from '../../modelli/operazioni.ts';
 import { senzaFoto } from '../../modelli/pagine.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import { metti } from '../../dati/db.ts';
 import { rinnovaElementi } from '../../dati/progetti.ts';
 import type { VoceLibreria } from '../../dati/tipi-dati.ts';
 import type { ElFoto, ElOverlay, Elemento, Id, Pagina, Punto, TipoElemento } from '../../nucleo/tipi.ts';
-import { corniceBase, creaAdesivo } from '../../nucleo/valori.ts';
+import { creaAdesivo } from '../../nucleo/valori.ts';
 import { avvisa, chiediTesto, segnalaErrore } from '../avvisi.tsx';
 import { Cerca, Foto } from '../comuni.tsx';
 import { alternaPreferito, segnaRecente, useLibreria, usePreferenze, useTabella } from '../usa.ts';
@@ -33,7 +34,7 @@ export function colloca(ed: Editore, el: Elemento[]): Elemento[] {
   if (primo.tipo === 'mirino') return [{ ...primo, x: p.w / 2, y: p.h / 2, w: p.w * 0.9, h: p.h * 0.9 }];
   const t = ed.tavolo, c = t ? t.aPagina({ x: t.w / 2, y: t.h / 2 }) : { x: p.w / 2, y: p.h / 2 }, r = insieme(el, p), w = Math.min(r.w, p.w * 0.9), h = r.h, cx = Math.max(p.w * 0.12, Math.min(p.w * 0.88, c.x)), cy = Math.max(p.h * 0.12, Math.min(p.h * 0.88, c.y));
   // Ogni famiglia ha il suo posto naturale: i dialoghi in basso, gli obiettivi in alto a sinistra.
-  const casa = primo.tipo === 'dialogo' || primo.tipo === 'scelta' ? [{ x: p.w / 2, y: p.h - h / 2 - 70 }] : primo.tipo === 'hud' ? ({ obiettivo: [{ x: w / 2 + 60, y: h / 2 + 50 }], avviso: [{ x: w / 2 + 60, y: h / 2 + 50 }], spirale: [{ x: p.w - w / 2 - 50, y: h / 2 + 50 }], salvataggio: [{ x: p.w - w / 2 - 50, y: p.h - h / 2 - 40 }], messaggio: [{ x: p.w - w / 2 - 50, y: p.h - h / 2 - 40 }], indicatore: [{ x: cx, y: cy }], orario: [{ x: p.w - w / 2 - 50, y: h / 2 + 50 }], inventario: [{ x: w / 2 + 50, y: p.h - h / 2 - 40 }] }[primo.componente]) : primo.tipo === 'capitolo' && primo.variante === 'luogo' ? [{ x: w / 2 + 80, y: p.h - h / 2 - 90 }] : [];
+  const casa = primo.tipo === 'dialogo' || primo.tipo === 'scelta' ? [{ x: p.w / 2, y: p.h - h / 2 - 70 }] : primo.tipo === 'hud' ? ({ obiettivo: [{ x: w / 2 + 60, y: h / 2 + 50 }], avviso: [{ x: w / 2 + 60, y: h / 2 + 50 }], spirale: [{ x: p.w - w / 2 - 50, y: h / 2 + 50 }], salvataggio: [{ x: p.w - w / 2 - 50, y: p.h - h / 2 - 40 }], messaggio: [{ x: p.w - w / 2 - 50, y: p.h - h / 2 - 40 }], indicatore: [{ x: cx, y: cy }], orario: [{ x: p.w - w / 2 - 50, y: h / 2 + 50 }], inventario: [{ x: w / 2 + 50, y: p.h - h / 2 - 40 }], datario: [{ x: p.w - w / 2 - 60, y: p.h - h / 2 - 50 }] }[primo.componente]) : primo.tipo === 'capitolo' && primo.variante === 'luogo' ? [{ x: w / 2 + 80, y: p.h - h / 2 - 90 }] : [];
   const posti = [...casa, { x: cx, y: cy }, { x: cx, y: cy - h - 40 }, { x: cx, y: cy + h + 40 }, { x: cx - w - 40, y: cy }, { x: cx + w + 40, y: cy }], ost = p.elementi.filter((e) => e.visibile && !e.disposto && !e.automatico && e.tipo !== 'overlay' && e.tipo !== 'mirino' && e.tipo !== 'soggetto' && e.tipo !== 'confronto' && !(e.tipo === 'foto' && e.principale)).map((e) => ({ r: sullaPagina(e, p), peso: e.tipo === 'foto' ? 0.1 : 2 }));
   const q = primo.tipo === 'foto' && !primo.principale ? postoLibero(ed, p, w, h) : migliore(posti, w, h, p, ost, 20), dx = q.x - r.x - r.w / 2, dy = q.y - r.y - r.h / 2;
   return el.map((e) => { const n = { ...e, x: e.x + dx, y: e.y + dy }; if ('w' in n && (n.tipo === 'dialogo' || n.tipo === 'scelta' || n.tipo === 'capitolo')) n.w = Math.min(n.w, p.w * 0.92); return n; });
@@ -43,7 +44,7 @@ export function usaComponente(ed: Editore, x: Componente): void {
   segnaRecente(x.chiave);
   if (x.cornice) {
     const f = ed.sceltiEl.filter((e): e is ElFoto => e.tipo === 'foto'), quali = f.length ? f : ed.fotoAttiva ? [ed.fotoAttiva] : []; if (!quali.length) { avvisa('Scegli prima la foto da incorniciare.'); return; }
-    ed.modifica(`Cornice «${x.nome.toLowerCase()}»`, (p) => cambia(p, quali.map((e) => e.id), (e) => (e.tipo === 'foto' ? { ...e, cornice: { ...corniceBase(x.cornice, x.cornice === 'nastro' ? { nastri: 4 } : {}), didascalia: e.cornice.didascalia, stileDidascalia: e.cornice.stileDidascalia } } : e))); return;
+    const tipo = x.cornice; ed.modifica(`Cornice «${x.nome.toLowerCase()}»`, (p) => ed.risistema(quali.reduce((q, e) => conCornice(q, e.id, { ...cambiaTipo(e.cornice, tipo), usura: 0, pila: 0, ...x.con }), p))); return;
   }
   const el = x.crea(ed.tema, ed.stato.progetto.lingua), e0 = el[0];
   // Un effetto già presente si seleziona, invece di sommarne un altro identico

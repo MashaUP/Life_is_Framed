@@ -107,6 +107,8 @@ const tocca = async (q, x, y) => { const r = await q.locator('.tela-pagina').bou
 /** Accende o spegne «Opzioni avanzate» nel pannello del soggetto. */
 const avanzate = async (q, si) => { const l = q.getByRole('switch', { name: /Opzioni avanzate/ }); if ((await l.isChecked()) !== si) await l.click(); await q.waitForTimeout(300); };
 
+/** Apre la Collezione in una delle sue quattro viste. */
+const vista = async (n) => { await vai(p, '/collezione', 1000); await p.locator('.attrezzi').getByRole('button', { name: n, exact: true }).click(); await p.waitForTimeout(1200); };
 /** Aggiunge un suono dell'app, dalla finestra che li elenca. */
 const suono = async (q, gruppo, nome) => { const d = q.locator('dialog[data-nome=suoni-app]'); await d.getByRole('button', { name: gruppo, exact: true }).click(); await d.getByRole('button', { name: `Aggiungi «${nome}»` }).click(); await d.getByRole('button', { name: `«${nome}» aggiunto` }).waitFor({ timeout: 30_000 }); };
 
@@ -144,11 +146,11 @@ const LISTA = [
   [31, 'muro', p, async () => { await apri(p, 'p-muro'); }],
   [32, 'ricordi-di-gioco', p, async () => { await vai(p, '/diario/giochi', 1800); }],
   [33, 'sfide', p, async () => { await vai(p, '/diario/sfide', 1500); }],
-  [34, 'collezione', p, async () => { await vai(p, '/collezione', 1500); }],
+  [34, 'collezione', p, async () => { await vista('Copertine'); }],
   [35, 'gioco', p, async () => { await vai(p, `/collezione/gioco/${d.primo}`, 1500); }],
   [36, 'copia', p, async () => { await vai(p, `/collezione/gioco/${d.due}`, 1200); await p.getByRole('button', { name: /Aggiungi una copia/ }).first().click(); await p.waitForTimeout(600); }],
   [37, 'statistiche', p, async () => { await vai(p, '/collezione/statistiche', 1500); }],
-  [38, 'filtri', p, async () => { await vai(p, '/collezione', 1200); await p.getByRole('button', { name: /^Filtri/ }).first().click(); await p.waitForTimeout(600); }],
+  [38, 'filtri', p, async () => { await vista('Copertine'); await p.getByRole('button', { name: /^Filtri/ }).first().click(); await p.waitForTimeout(600); }],
   [39, 'esporta', p, async () => { await apri(p, 'p-storia'); await p.getByRole('button', { name: 'Esporta', exact: true }).click(); await p.waitForTimeout(1500); }],
   [40, 'sostegno', p, async () => { await vai(p, '/', 1500); await giu(p, 99999); await p.waitForTimeout(1200); }],
   [41, 'impostazioni', p, async () => { await vai(p, '/impostazioni', 1200); }],
@@ -158,12 +160,17 @@ const LISTA = [
   [45, 'automazioni', p, async () => { await vai(p, '/assistente/automazioni', 1500); }],
   [46, 'moodboard', p, async () => { await vai(p, '/libreria/moodboard', 900); await p.locator('.tavole a').first().click(); await p.waitForTimeout(1500); }],
   [47, 'pacchetti', p, async () => { await vai(p, '/libreria/temi', 700); await p.getByRole('button', { name: 'Personalizza', exact: true }).nth(1).click(); await p.locator('dialog[open]').getByLabel('Nome', { exact: true }).fill('Autunno'); await p.getByRole('button', { name: 'Salva il tema' }).click(); await vai(p, '/libreria/pacchetti', 900); await p.getByRole('button', { name: 'Crea un pacchetto' }).click(); await p.locator('dialog[open]').getByLabel('Nome', { exact: true }).fill('Autunno al molo'); await p.locator('dialog[open]').getByLabel('Chi l’ha fatto').fill('Marta'); await p.locator('dialog .scelta-voci button').first().click(); await p.waitForTimeout(900); }],
-  [48, 'scaffale', p, async () => { await vai(p, '/collezione', 900); await p.getByRole('button', { name: 'Scaffale' }).click(); await p.waitForTimeout(1000); }],
+  [48, 'scaffale', p, async () => { await vista('Scaffale'); }],
   [49, 'lezioni', p, async () => { await vai(p, '/impara', 1500); }],
   [50, 'stampa', p, async () => { await apri(p, 'p-istantanea'); await p.getByRole('button', { name: 'Esporta', exact: true }).first().click(); await p.locator('dialog label.campo', { hasText: /^Formato/ }).locator('select').selectOption('stampa-foto13'); await p.waitForTimeout(1200); }],
   [51, 'personaggi', p, async () => { await vai(p, '/studio/personaggi', 1600); }],
   [52, 'suoni-dell-app', p, async () => { await vai(p, '/libreria/suoni', 900); await p.getByRole('button', { name: 'Suoni dell’app' }).first().click(); await p.locator('dialog[data-nome=suoni-app]').waitFor(); await p.waitForTimeout(700); }],
   [53, 'due-finali', p, async () => { await vai(p, '/impara', 900); await p.locator('.modelli .modello button', { hasText: 'Due finali' }).click(); await p.waitForSelector('.tela-pagina'); await p.waitForTimeout(800); await p.locator('.striscia li').nth(2).locator('button').first().click(); await p.waitForTimeout(1300); }],
+  [54, 'libreria-dei-giochi', p, async () => { await vista('Libreria'); }],
+  [55, 'catalogo', p, async () => { await vista('Catalogo'); }],
+  [56, 'foto-dipinta', p, async () => { await apri(p, 'p-scelta'); await cassetto(p, 'Atmosfera'); await p.getByRole('button', { name: 'Dipinto a mano' }).first().click(); await p.getByText('La foto è dipinta.').waitFor({ timeout: 60_000 }); await p.waitForTimeout(900); }],
+  [57, 'effetti', p, async () => { await apri(p, 'p-incontro'); await cassetto(p, 'Foto'); await p.getByRole('button', { name: /^Istantanea accanto/ }).first().click(); await p.waitForTimeout(700); await tocca(p, 0.3, 0.3); await avanzate(p, true); await p.getByRole('button', { name: 'Linee dentro', exact: true }).click(); await p.waitForTimeout(1200); }],
+  [58, 'filmato', p, async () => { await apri(p, 'p-incontro'); await p.getByRole('button', { name: 'Esporta', exact: true }).first().click(); await p.locator('dialog[open]').getByRole('button', { name: /^Video/ }).first().click(); await p.waitForTimeout(3200); }],
 ];
 for (const [n, nome, q, fai] of LISTA) {
   if (solo.length && !solo.includes(n)) continue;

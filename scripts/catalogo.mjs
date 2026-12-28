@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { AZIONI, NOMI_LINGUE } from '../src/modelli/azioni.ts';
 import { COMPONENTI, NOMI_COMPONENTI } from '../src/modelli/componenti.ts';
+import { CONTORNI_PRONTI } from '../src/modelli/contorni.ts';
 import { DISEGNI, NOMI_CATEGORIE_DISEGNI } from '../src/modelli/disegni.ts';
 import { MODELLI, NOMI_GRUPPI_MODELLI } from '../src/modelli/modelli.ts';
 import { PRESET } from '../src/modelli/preset.ts';
@@ -12,7 +13,7 @@ import { TEMI } from '../src/modelli/temi.ts';
 import { FONT } from '../src/nucleo/font.ts';
 
 const RADICE = resolve(import.meta.dirname, '..'), legge = (f) => readFileSync(join(RADICE, f), 'utf8'), o = [], r = (...x) => o.push(...x), font = (k) => FONT.find((f) => f.chiave === k)?.nome ?? k;
-const contorni = [...legge('src/ui/editor/controlli.tsx').match(/CONTORNI_PRONTI[\s\S]*?\n\];/)[0].matchAll(/nome: '([^']+)'/g)].map((m) => m[1]);
+const contorni = CONTORNI_PRONTI.map((k) => k.nome);
 const comandi = [...legge('src/ui/editor/scorciatoie.ts').matchAll(/id: '[^']+', nome: (?:tt\()?'([^'¦]+)(?:¦[^']*)?'\)?, gruppo: '([^']+)', tasti: (?:'([^']*)'|"([^"]*)")/g)].map((m) => ({ nome: m[1], gruppo: m[2], tasti: m[3] ?? m[4] })), strumenti = [...legge('src/ui/editor/scorciatoie.ts').matchAll(/\bs\('[^']+', '([^']+)', '([^']+)'\)/g)].map((m) => ({ nome: m[1], gruppo: 'Strumenti', tasti: m[2] }));
 
 r('# Pezzi, atmosfere, temi e modelli', '', '> Scritto da `node scripts/catalogo.mjs` leggendo il codice. Non si modifica a mano.', '');

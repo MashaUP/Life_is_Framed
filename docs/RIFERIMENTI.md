@@ -15,7 +15,7 @@ Riferimento principale: l'interfaccia del primo Life is Strange (2015). Di Befor
 
 ## Catalogo
 
-Le immagini non sono copiate qui: si vedono alla fonte. I numeri tra parentesi quadre rimandano all'elenco delle [fonti](#fonti); «R» sono le immagini ricevute all'inizio del progetto.
+Le immagini non sono copiate qui: si vedono alla fonte. I numeri tra parentesi quadre rimandano all'elenco delle [fonti](#fonti); «R» sono le immagini ricevute all'inizio del progetto, «R2» quelle del 27 dicembre 2026.
 
 ### Interazione con un oggetto
 
@@ -27,7 +27,7 @@ Le immagini non sono copiate qui: si vedono alla fonte. I numeri tra parentesi q
 | Posizione | Azioni di fianco o sotto il soggetto, mai sopra. Fino a quattro, disposte intorno al puntatore o a croce come i tasti del controller |
 | Colori e caratteri | Bianco sulla foto, tasti chiari con lettera scura. Scrittura a mano semplice, minuta, un po' spaziata |
 | Comportamento | Compare quando si è vicini all'oggetto |
-| Come l'abbiamo rifatto | Contorno calcolato dalla maschera, 10 stili (`contorno.ts`). Tasti ridisegnati da zero (`glifi.ts`). Disposizione automatica che evita soggetto e bordi (`disposizione.ts`). Comparsa in «Esplora» |
+| Come l'abbiamo rifatto | Contorno calcolato dalla maschera, 16 stili pronti (`contorno.ts`). Tasti ridisegnati da zero (`glifi.ts`). Disposizione automatica che evita soggetto e bordi (`disposizione.ts`). Comparsa in «Esplora» |
 | Classe | Ricostruzione |
 
 ### Conseguenze di un'azione
@@ -102,6 +102,27 @@ Le immagini non sono copiate qui: si vedono alla fonte. I numeri tra parentesi q
 | Come l'abbiamo rifatto | Quattro aperture nostre: essenziale, cinema, luogo, diario |
 | Classe | Disegni generici originali |
 
+### Le foto dentro i giochi
+
+| | |
+| --- | --- |
+| Gioco e scena | Life is Strange e Life is Strange 2: istantanee e foto che si trovano nel mondo di gioco |
+| Fonti | [15], [7], R2 |
+| Aspetto | Piani di colore netti, poche pennellate larghe, ombre tinte e mai nere, sfondi semplificati, colori un po' sbiaditi |
+| Nelle fonti | Edouard Caplain, che ha disegnato i bozzetti del primo gioco, parla di forme realistiche con superfici dipinte a mano, di gradini di luce lasciati apposta e di due tavolozze, una calda da tramonto e una blu [15] |
+| Come l'abbiamo rifatto | «Foto dipinta»: un calcolo nostro sui pixel della foto di chi usa l'app (`src/immagini/dipinta.ts`). Nessuna immagine dei giochi, nessuna rete addestrata sulle loro immagini. Non riproduce lo stile di un'illustrazione precisa |
+| Classe | Ricostruzione |
+
+### Effetti degli appassionati
+
+| | |
+| --- | --- |
+| Dove | Foto trasformate in scene, pubblicate da appassionati |
+| Fonti | R2 |
+| Aspetto | Sagome riempite di linee inclinate, istantanea con il primo piano in un angolo, cerchi veloci, tasti spenti accanto a quelli attivi, luce di pellicola, data arancione, disegni che tremano |
+| Come l'abbiamo rifatto | Disegni e calcoli nostri. Dalle schermate si è preso che cosa c'è e dove, non i segni: niente è stato ricalcato, e le scritte sono altre |
+| Classe | Disegni generici originali |
+
 ## Le immagini ricevute
 
 | Che cosa | Quante | A che cosa sono servite |
@@ -109,6 +130,7 @@ Le immagini non sono copiate qui: si vedono alla fonte. I numeri tra parentesi q
 | Foto di viaggio con contorni, nomi e azioni, fatte da un'altra persona | 9 | Capire la prova da superare: una foto vera che sembri una scena giocabile. Distanze, grandezza dei testi, frecce curve, cerchi veloci intorno agli oggetti |
 | Bozze dell'app | 2 | Aree, blu notte e viola, struttura dell'editor |
 | Fogli di adesivi | 3 | Vocabolario di segni: farfalle, spirali, nastri, cartigli, istantanee |
+| Schermate del 27 dicembre 2026 (R2): scene di appassionati, foto dentro i giochi, coppie di fotogrammi | 91 | Effetti, «Foto dipinta», disegni vivi |
 
 Non sono nel repository: mostrano persone vere, un fotogramma del gioco e lavori di altri.
 
@@ -161,5 +183,6 @@ La società pubblica una [politica sull'uso dei suoi materiali][5]. In breve: ni
 12. Nintendo, [Wavelengths](https://ec.nintendo.com/AU/en/aocs/70050000027804)
 13. Engadget, [Double Exposure su Switch](https://www.engadget.com/gaming/nintendo/life-is-strange-double-exposure-comes-to-nintendo-switch-today-130005279.html)
 14. Gematsu, [annuncio di Reunion](https://www.gematsu.com/2026/01/life-is-strange-reunion-announced-for-ps5-xbox-series-and-pc)
+15. 80 Level, [intervista a Edouard Caplain](https://80.lv/articles/life-is-strange-concept-artist-talks-about-art/), consultata il 27 dicembre 2026
 
 [5]: https://www.square-enix-games.com/documents/materialusagepolicy

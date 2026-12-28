@@ -1,6 +1,6 @@
 // Costruttore di interazioni: nome, azioni e contorno di ogni soggetto, e la panoramica di tutti quelli della scena.
 import { useState, type ReactElement } from 'react';
-import { BookmarkPlus, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Scissors, Trash2, WandSparkles } from 'lucide-react';
+import { BookmarkPlus, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Scissors, StickyNote, Trash2, WandSparkles } from 'lucide-react';
 import { metti } from '../../dati/db.ts';
 import { sullaPagina } from '../../disegno/misure.ts';
 import { ritagliaSoggetto } from '../../esporta/ritaglia.ts';
@@ -14,8 +14,10 @@ import { Area, Campo, Levetta, Scelte, Tendina, Testo } from '../comuni.tsx';
 import { Disegno } from '../disegno.tsx';
 import { useLibreria, useTelefono } from '../usa.ts';
 import { Anteprima, paginaContorno } from './anteprime.tsx';
-import { CONTORNI_PRONTI, ContornoEditor, Sezione } from './controlli.tsx';
+import { conPronto, CONTORNI_PRONTI } from '../../modelli/contorni.ts';
+import { ContornoEditor, Sezione } from './controlli.tsx';
 import { ElencoAzioni } from './Proprieta.tsx';
+import { aggiungiIstantanea } from './istantanea.ts';
 import { useEditore, usePagina, useStato, type Editore } from './stato.ts';
 import { eNomeDato, t, tn } from '../../nucleo/lingue.ts';
 
@@ -31,7 +33,7 @@ export function interazioneVeloce(ed: Editore, id: Id, categoria?: CategoriaSogg
 
 export function ContorniPronti({ s }: { s: ElSoggetto }): ReactElement {
   const ed = useEditore(), t = ed.tema;
-  return <div className="contorni-pronti">{CONTORNI_PRONTI.map((c) => { const k = { ...s.contorno, animato: false, visibile: true, opacita: 1, soloEsterno: false, ...c.x }, on = Object.entries(c.x).every(([a, b]) => s.contorno[a as keyof typeof s.contorno] === b); return <button key={c.chiave} type="button" aria-pressed={on} title={c.nome} onClick={() => ed.cambia<ElSoggetto>(`Contorno ${c.nome.toLowerCase()}`, (q) => ({ ...q, contorno: { ...q.contorno, animato: false, visibile: true, opacita: 1, ...c.x } }), null, [s.id])}><Anteprima chiave={`contorno|${c.chiave}`} pagina={() => paginaContorno(t, k)} lato={92} alt="" /><span>{c.nome}</span></button>; })}</div>;
+  return <div className="contorni-pronti">{CONTORNI_PRONTI.map((c) => { const k = conPronto({ ...s.contorno, soloEsterno: false }, c.x), on = Object.entries({ tratti: null, ...c.x }).every(([a, b]) => JSON.stringify(s.contorno[a as keyof typeof s.contorno] ?? null) === JSON.stringify(b)); return <button key={c.chiave} type="button" aria-pressed={on} title={c.nome} onClick={() => ed.cambia<ElSoggetto>(`Contorno ${c.nome.toLowerCase()}`, (q) => ({ ...q, contorno: conPronto(q.contorno, c.x) }), null, [s.id])}><Anteprima chiave={`contorno|${c.chiave}`} pagina={() => paginaContorno(t, k)} lato={92} alt="" /><span>{c.nome}</span></button>; })}</div>;
 }
 
 export function PannelloSoggetto({ id }: { id: Id }): ReactElement | null {
@@ -60,6 +62,7 @@ export function PannelloSoggetto({ id }: { id: Id }): ReactElement | null {
       <div className="gettoni">
         {(e || a) && <button type="button" className="gettone" onClick={() => ed.disponi(id)}>Riposiziona</button>}
         <button type="button" className="gettone" onClick={() => { ed.scegli([id]); ed.apri('soggetti', true); ed.usa('pennello'); }}>Correggi la selezione</button>
+        <button type="button" className="gettone" title="Il primo piano del soggetto, su un’istantanea appoggiata in un angolo" onClick={() => { const f = trova(p, s.foto); void aggiungiIstantanea(ed, f?.tipo === 'foto' ? f : null, s); }}><StickyNote size={14} />Istantanea accanto</button>
         <button type="button" className="gettone" disabled={!s.maschera} onClick={() => void scontorna()}><Scissors size={14} />Fanne un adesivo</button>
         <button type="button" className="gettone" onClick={() => void salvaModello()}><BookmarkPlus size={14} />Salva l’interazione</button>
         {modelli.length > 0 && <select className="gettone" aria-label="Applica un’interazione salvata" value="" onChange={(x) => { const m = modelli.find((v) => v.id === x.target.value); if (m) su({ categoria: m.dati.categoria, contorno: m.dati.contorno, azioni: m.dati.azioni.map((z) => ({ ...z, id: nuovoId() })), disposizione: m.dati.disposizione, lingua: m.dati.lingua ?? lingua, glifo: m.dati.glifo, ...(s.descrizione ? {} : { descrizione: m.dati.descrizione }), ...(eNomeDato(s.nome, 'Soggetto {1}') ? { nome: m.dati.nome } : {}) }, `Applica «${m.nome}»`); }}><option value="">Applica una salvata…</option>{modelli.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>}

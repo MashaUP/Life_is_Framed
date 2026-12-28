@@ -1,6 +1,6 @@
 # Schermate
 
-Cinquantatré schermate vere dell'app, riprese dallo script `node scripts/schermate.mjs` con contenuti inventati e le [foto d'esempio](LICENZE.md#immagini-desempio). Quelle «sul telefono» sono il sito a misura di telefono: l'APK non è ancora stato provato.
+Cinquantotto schermate vere dell'app, riprese dallo script `node scripts/schermate.mjs` con contenuti inventati e le [foto d'esempio](LICENZE.md#immagini-desempio). Quelle «sul telefono» sono il sito a misura di telefono: l'APK non è ancora stato provato.
 
 ## Home ed editor
 
@@ -28,7 +28,8 @@ Cinquantatré schermate vere dell'app, riprese dallo script `node scripts/scherm
 | | |
 | --- | --- |
 | ![Libreria degli adesivi](schermate/21-libreria.jpg)<br>21. Libreria degli adesivi | ![Livelli](schermate/22-livelli.jpg)<br>22. Livelli |
-| ![Atmosfere](schermate/23-atmosfere.jpg)<br>23. Atmosfere |  |
+| ![Atmosfere](schermate/23-atmosfere.jpg)<br>23. Atmosfere | ![Foto dipinta](schermate/56-foto-dipinta.jpg)<br>56. Foto dipinta |
+| ![Linee dentro la sagoma e istantanea accanto](schermate/57-effetti.jpg)<br>57. Linee dentro la sagoma e istantanea accanto |  |
 
 ## Diario
 
@@ -44,9 +45,10 @@ Cinquantatré schermate vere dell'app, riprese dallo script `node scripts/scherm
 
 | | |
 | --- | --- |
-| ![Collezione](schermate/34-collezione.jpg)<br>34. Collezione | ![Scheda di un gioco](schermate/35-gioco.jpg)<br>35. Scheda di un gioco |
+| ![Collezione, vista copertine](schermate/34-collezione.jpg)<br>34. Collezione, vista copertine | ![Scheda di un gioco](schermate/35-gioco.jpg)<br>35. Scheda di un gioco |
 | ![Una copia posseduta](schermate/36-copia.jpg)<br>36. Una copia posseduta | ![Statistiche](schermate/37-statistiche.jpg)<br>37. Statistiche |
-| ![Filtri](schermate/38-filtri.jpg)<br>38. Filtri |  |
+| ![Filtri](schermate/38-filtri.jpg)<br>38. Filtri | ![Vista libreria](schermate/54-libreria-dei-giochi.jpg)<br>54. Vista libreria |
+| ![Vista scaffale](schermate/48-scaffale.jpg)<br>48. Vista scaffale | ![Vista catalogo](schermate/55-catalogo.jpg)<br>55. Vista catalogo |
 
 ## Esportare, sostenere, regolare
 
@@ -61,7 +63,7 @@ Cinquantatré schermate vere dell'app, riprese dallo script `node scripts/scherm
 | --- | --- |
 | ![L'assistente mostra una bozza prima di applicarla](schermate/43-assistente.jpg)<br>43. L'assistente mostra una bozza prima di applicarla | ![Montaggio di una storia con due suoni dell'app](schermate/44-montaggio.jpg)<br>44. Montaggio di una storia con due suoni dell'app |
 | ![Automazioni](schermate/45-automazioni.jpg)<br>45. Automazioni | ![Moodboard](schermate/46-moodboard.jpg)<br>46. Moodboard |
-| ![Un pacchetto da dare ad altri](schermate/47-pacchetti.jpg)<br>47. Un pacchetto da dare ad altri | ![Collezione a scaffale](schermate/48-scaffale.jpg)<br>48. Collezione a scaffale |
+| ![Un pacchetto da dare ad altri](schermate/47-pacchetti.jpg)<br>47. Un pacchetto da dare ad altri | ![Un filmato, con l'anteprima](schermate/58-filmato.jpg)<br>58. Un filmato, con l'anteprima |
 | ![Lezioni sull'app vera](schermate/49-lezioni.jpg)<br>49. Lezioni sull'app vera | ![Esportazione per la stampa](schermate/50-stampa.jpg)<br>50. Esportazione per la stampa |
 | ![I personaggi delle storie](schermate/51-personaggi.jpg)<br>51. I personaggi delle storie | ![I suoni che compone l'app](schermate/52-suoni-dell-app.jpg)<br>52. I suoni che compone l'app |
 | ![Una scelta che porta a due finali](schermate/53-due-finali.jpg)<br>53. Una scelta che porta a due finali |  |

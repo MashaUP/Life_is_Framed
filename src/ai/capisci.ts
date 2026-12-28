@@ -256,9 +256,14 @@ function grande(f: Frase, m: Momento): Passo[] | null {
 /** Quanto spingere una regolazione, da come viene detta. */
 const quanto = (p: Pezzo, base: number): number => Math.round(base * (p.ha('meno', 'troppo') ? -1 : 1) * /* «troppo scura» vuol dire schiariscila */ (p.ha('poco') ? 0.5 : p.ha('molto') ? 1.7 : 1));
 const TOGLI: readonly (readonly [string, Parola])[] = [['contorni', 'contorno'], ['nomi', 'nome'], ['azioni', 'azioni'], ['dialoghi', 'dialogo'], ['dialoghi', 'sottotitolo'], ['dialoghi', 'nuvoletta'], ['dialoghi', 'fumetto'], ['scelte', 'scelta'], ['adesivi', 'adesivo'], ['interfaccia', 'interfaccia'], ['interfaccia', 'mirino'], ['cornice', 'cornice'], ['effetti', 'effetti'], ['colore', 'colore'], ['colore', 'grana'], ['testi', 'titolo'], ['testi', 'capitolo'], ['testi', 'testo'], ['tutto', 'tutto']];
-const EFFETTI: readonly Parola[] = ['polvere', 'graffi', 'nebbia', 'luce', 'bande', 'particelle', 'riavvolgi'];
+const EFFETTI: readonly Parola[] = ['polvere', 'graffi', 'nebbia', 'luce', 'bande', 'particelle', 'riavvolgi', 'striscia', 'bordo', 'riflesso', 'pioggia', 'lampi', 'neve'];
+/** Il tempo che fa è anche un disegno e un suono: chi chiede un adesivo, un fiocco o un rumore vuole quelli. */
+const CIELO: ReadonlySet<Parola> = new Set(['pioggia', 'lampi', 'neve']);
+/** «Fai piovere», «make it snow»: il verbo vale solo se si chiede di farlo. */
+const FAR: Partial<Record<Parola, string>> = { pioggia: 'piov*|it rain|pleuvoir|regnen|llover|llueva', neve: 'nevic*|it snow|neiger|schneien|nevar|nieve' };
+const eEffetto = (p: Pezzo, e: Parola): boolean => (p.ha(e) || (!!FAR[e] && p.ha('aggiungi', 'trasforma') && dentro(FAR[e], p.testo))) && !(CIELO.has(e) && (p.ha('adesivo', 'suono') || dentro('fiocc*|nuvol*|snowflake*|flocon*|schneeflock*|copo*|cloud*|nuage*|wolke*|nube*|ombrell*|umbrella*|parapluie*|regenschirm*|paragua*', p.testo)));
 const CORNICI: readonly (readonly [string, string])[] = [['polaroid|istantane*|instantane*|sofortbild*|instantanea*', 'polaroid'], ['cartolin*|postcard*|carte postale|postkarte*|postal', 'cartolina'], ['strappat*|torn|ripped|dechir*|gerissen*|rasgad*|roto', 'strappata'], ['nastro|tape|scotch|ruban|klebeband|cinta', 'nastro'], ['pellicola|film|filmstreifen|pelicula', 'pellicola'], ['angolin*|corners|coins|ecken|esquinas', 'angoli'], ['pennello|brush|pinceau|pinsel|pincel', 'pennello'], ['fumetto|comic*|bd', 'fumetto'], ['a mano|hand drawn|a la main|handgezeichnet|dibujad*', 'bordo-mano'], ['sottil*|thin|fine|dunn*|fin*', 'sottile']];
-const HUD: readonly Parola[] = ['obiettivo', 'spirale', 'salvataggio', 'messaggio', 'orario', 'inventario', 'avviso'];
+const HUD: readonly Parola[] = ['obiettivo', 'spirale', 'salvataggio', 'messaggio', 'orario', 'inventario', 'avviso', 'datario'];
 
 /** Le richieste sulla scena: ogni pezzo della frase aggiunge i suoi passi. */
 function piccola(f: Frase, m: Momento): Passo[] {
@@ -269,26 +274,28 @@ function piccola(f: Frase, m: Momento): Passo[] {
     if (p.ha('coprire', 'disponi')) { r.push(passo('disponi')); continue; }
     // Storie in movimento
     if (p.ha('movimento')) {
-      const come = p.via ? 'ferma' : dentro('zoom out|allontan*|zoom indietro|dezoom*|zoom arriere|recul*|herauszoom*|weg|alej*|hacia atras', p.testo) ? 'allontana' : dentro('destra|right|droite|rechts|derecha', p.testo) ? 'destra' : dentro('sinistra|left|gauche|links|izquierda', p.testo) ? 'sinistra' : dentro('verso l alto|in su|sale|salga|up|upwards|vers le haut|monte|nach oben|hacia arriba', p.testo) ? 'su' : dentro('verso il basso|in giu|scende|scenda|down|downwards|vers le bas|descend*|nach unten|hacia abajo', p.testo) ? 'giu' : 'avvicina';
+      const come = p.via ? 'ferma' : dentro('zoom out|allontan*|zoom indietro|dezoom*|zoom arriere|recul*|herauszoom*|weg|alej*|hacia atras', p.testo) ? 'allontana' : dentro('destra|right|droite|rechts|derecha', p.testo) ? 'destra' : dentro('sinistra|left|gauche|links|izquierda', p.testo) ? 'sinistra' : dentro('verso l alto|in su|sale|salga|up|upwards|vers le haut|monte|nach oben|hacia arriba', p.testo) ? 'su' : dentro('verso il basso|in giu|scende|scenda|down|downwards|vers le bas|descend*|nach unten|hacia abajo', p.testo) ? 'giu' : p.ha('inMano') ? 'mano' : 'avvicina';
       r.push(passo('camera', { come, quanto: come === 'ferma' ? null : p.ha('molto') ? 26 : p.ha('poco') ? 7 : null })); capito = true; if (!p.ha('comparire')) continue;
     }
     if (p.ha('comparire') && !p.citati.length) { r.push(passo('comparse')); capito = true; continue; }
+    // «Dal tramonto alla notte»: la luce passa da un'atmosfera all'altra mentre la scena va avanti
+    if (p.ha('luceCambia', 'lucePassa') && !p.via) { const l = Object.entries(ATMOSFERE).flatMap(([k, v]) => { const i = ` ${p.testo} `.search(modello(v)); return i < 0 ? [] : [{ k, i }]; }).sort((a, b) => a.i - b.i).map((x) => x.k); const verso = l.at(-1) ?? (p.ha('luceCambia') ? 'notte' : null); if (verso) { r.push(passo('luce', { da: l.length > 1 ? l[0] : null, verso })); capito = true; continue; } }
     if (p.via) {
-      for (const [che, k] of TOGLI) if (p.ha(k) && !togli.includes(che) && !(che === 'tutto' && togli.length)) togli.push(che); for (const e of EFFETTI) if (p.ha(e) && !togli.includes('effetti')) togli.push('effetti');
+      for (const [che, k] of TOGLI) if (p.ha(k) && !togli.includes(che) && !(che === 'tutto' && togli.length)) togli.push(che); for (const e of EFFETTI) if (eEffetto(p, e) && !togli.includes('effetti')) togli.push('effetti');
       // «Togli il contorno al gatto», «togli la foglia»: solo quello
       const chi = m.nomi?.find((n) => ` ${p.testo} `.includes(` ${semplice(n)} `)) ?? null, quali = disegniIn(p.testo.replace(modello(LESSICO.adesivo), ' ')); if (dopo() && !p.ha('adesivo')) { soloDi ??= p.ha('contorno', 'nome', 'azioni') ? chi ?? coseIn(p.testo)[0] ?? null : null; capito = true; continue; }
       if (quali.length) { if (!togli.includes('adesivi')) togli.push('adesivi'); soloDisegni.push(...quali); } if (dopo()) { capito = true; continue; }
     }
     const colore = coloreIn(p.testo);
     // Soggetti e contorni
-    const cerca = p.ha('trova') && quiDavanti(f, m); if (p.ha('contorno', 'scegli', 'soggetto', 'evidenzia') || p.segue || cerca) {
-      const chi = m.nomi?.find((n) => ` ${p.testo} `.includes(` ${semplice(n)} `)) ?? null, cosa = chi ? null : coseIn(p.testo)[0] ?? null, stile = p.ha('gesso') ? 'gesso' : p.ha('schizzo') ? 'schizzo' : p.ha('tratteggio') ? 'tratteggio' : p.ha('doppio') ? 'doppio' : p.ha('luminoso') ? 'alone' : null, spessore = p.ha('sottile') ? 'sottile' : p.ha('spesso') ? 'spesso' : null, conContorno = p.ha('contorno') || (p.ha('evidenzia') && (!!(cosa || chi) || p.ha('soggetto'))) || (p.segue && !!(colore || stile || spessore) && r.some((x) => x.strumento === 'contorno'));
+    const cerca = p.ha('trova') && quiDavanti(f, m); if (p.ha('contorno', 'scegli', 'soggetto', 'evidenzia') || (p.ha('linee', 'zigzag') && !p.ha('adesivo')) || p.segue || cerca) {
+      const chi = m.nomi?.find((n) => ` ${p.testo} `.includes(` ${semplice(n)} `)) ?? null, cosa = chi ? null : coseIn(p.testo)[0] ?? null, stile = p.ha('gesso') ? 'gesso' : p.ha('schizzo') ? 'schizzo' : p.ha('tratteggio') ? 'tratteggio' : p.ha('doppio') ? 'doppio' : p.ha('luminoso') ? 'alone' : p.ha('ciuffi') ? 'pelo' : p.ha('tondo') ? 'cerchio' : p.ha('contorno') && p.ha('tanti') ? 'cerchi' : null, dentroSagoma = p.ha('zigzag') ? 'zigzag' : p.ha('linee') ? (p.ha('gesso') ? 'gesso' : 'linee') : null, spessore = p.ha('sottile') ? 'sottile' : p.ha('spesso') ? 'spesso' : null, conContorno = p.ha('contorno') || !!dentroSagoma || (p.ha('evidenzia') && (!!(cosa || chi) || p.ha('soggetto'))) || (p.segue && !!(colore || stile || spessore) && r.some((x) => x.strumento === 'contorno'));
       // «Seleziona le case»: se non è tra le cose che l'app conosce lo si dice, invece di prendere qualcos'altro
       const resta = !cosa && !chi && p.ha('scegli') ? togliVoci(p.testo, `${LESSICO.scegli}|${LESSICO.soggetto}|${LESSICO.contorno}|${LESSICO.tutto}|${LESSICO.automatica}|${FRASI.generiche}|${ASPETTO}`) : '', ignoto = resta && !resta.includes(' ') && resta.length > 2 && !/\d/.test(resta) ? f.grezza.split(/[^\p{L}]+/u).find((w) => semplice(w) === resta) ?? resta : null;
       // «… al gatto e al cane»: il secondo si sceglie prima di disegnare il contorno, che così vale per tutti e due
       const posto = p.segue && !conContorno ? r.findLastIndex((x) => x.strumento === 'soggetto') + 1 : r.length;
       if (cosa || chi || ((p.ha('scegli') || cerca) && !conContorno)) r.splice(posto, 0, passo('soggetto', { cosa, chi: chi ?? ignoto, tutti: (cosa && piuDiUno(p.testo, cosa, p.numero)) || null, ...(p.ha('nome') ? { nome: true } : {}), ...(p.ha('azioni') ? { azioni: 2 } : {}) }));
-      if (conContorno) r.push(passo('contorno', { colore, stile, spessore }));
+      if (conContorno) r.push(passo('contorno', { colore, stile, spessore, dentro: dentroSagoma, dettagli: p.ha('dettagli') || null }));
       if (cosa || chi || conContorno || cerca || p.ha('scegli', 'evidenzia')) { capito = true; continue; }
     }
     // «Aggiungi un nome al gatto», «dai due azioni al cane»
@@ -302,13 +309,15 @@ function piccola(f: Frase, m: Momento): Passo[] {
     if (dentro('tema|theme|theme|thema', p.testo)) { const k = Object.keys(PER_NOME).find((x) => dentro(`${x.slice(0, 5)}*|${semplice(t(TEMI.find((q) => q.id === x)?.nome ?? x))}`, p.testo)); if (k) { r.push(passo('tema', { tema: k })); capito = true; continue; } }
     // Luce, colore, atmosfera
     if (p.ha('cinema') && !p.ha('cornice')) cinema = true;
-    const cornice = p.ha('cornice') || dentro('polaroid|istantanea', p.testo) ? primaDi(CORNICI, p.testo) ?? 'sottile' : null; if (cornice && !p.ha('trasforma', 'gioco')) { r.push(passo('cornice', { tipo: cornice })); capito = true; continue; }
+    // «Un'istantanea del gatto»: una foto in più, appoggiata sulla scena. «Una cornice da istantanea» invece veste la foto
+    if (p.ha('accantoFoto') && !p.ha('cornice', 'trasforma')) { const chi = m.nomi?.find((n) => ` ${p.testo} `.includes(` ${semplice(n)} `)) ?? null; r.push(passo('istantanea', { cosa: chi ? null : coseIn(p.testo)[0] ?? null, chi })); capito = true; continue; }
+    const cornice = p.ha('cornice') || dentro('polaroid|istantanea', p.testo) ? primaDi(CORNICI, p.testo) ?? 'sottile' : null; if (cornice && !p.ha('trasforma', 'gioco')) { r.push(passo('cornice', { tipo: cornice, ...(cornice === 'polaroid' || cornice === 'cartolina' ? { consumata: p.ha('consumata') || null, pila: p.ha('pila') || null } : {}) })); capito = true; continue; }
     if (!p.citati.length && !p.ha('adesivo')) for (const [k, v] of Object.entries(ATMOSFERE)) if (!atmosfera && dentro(v, p.testo)) atmosfera = k;
     if (p.ha('sfoca')) metti('sfocatura', quanto(p, 45));
     if (p.ha('calda') && atmosfera !== 'dorata') metti('temperatura', quanto(p, 24)); if (p.ha('fredda') && atmosfera !== 'blu') metti('temperatura', -quanto(p, 22));
     if (p.ha('chiara') || (p.ha('luminoso') && p.ha('trasforma') && !p.ha('titolo', 'testo'))) metti('esposizione', quanto(p, 14)); if (p.ha('scura')) metti('esposizione', -quanto(p, 16));
     if (p.ha('contrasto')) metti('contrasto', quanto(p, 18)); if (p.ha('vivi')) metti('saturazione', quanto(p, 20)); if (p.ha('grana')) metti('grana', quanto(p, 26)); if (p.ha('vignetta') && !p.ha('fumetto')) metti('vignetta', quanto(p, 32));
-    for (const e of EFFETTI) if (p.ha(e) && !(e === 'luce' && p.ha('calda'))) effetti.push(e);
+    for (const e of EFFETTI) if (eEffetto(p, e) && !(e === 'luce' && p.ha('calda'))) effetti.push(e);
     // Scritte
     const dove = p.ha('alto') ? 'alto' : p.ha('basso') ? 'basso' : null, q = p.citati;
     if (p.ha('scelta')) r.push(passo('scelta', { domanda: q.length > 2 || /\?$/.test(q[0] ?? '') ? q[0] : null, opzioni: q.length > 2 || /\?$/.test(q[0] ?? '') ? q.slice(1) : q }));
@@ -324,12 +333,12 @@ function piccola(f: Frase, m: Momento): Passo[] {
     if (!formato) { const x = FORMATI_DETTI.find(([v]) => dentro(v, p.testo)); if (x && !p.ha('dialogo')) formato = x[1]; }
     if (p.ha('palette')) r.push(passo('palette')); if (p.ha('inquadratura') && !formato) r.push(passo('inquadratura'));
     // Disegni: si chiamano per nome, oppure «un adesivo» e basta
-    if (p.ha('adesivo') || (p.piu && !dopo()) || /(?:^| )yy/.test(p.testo)) { vicino ??= p.vicino; const d = disegniIn(p.testo.replace(modello(LESSICO.adesivo), ' ')).filter((k) => k !== p.vicino); if (d.length) adesivi.push(...d); else if (p.ha('adesivo')) adesivi.push(...(umoriIn(p.testo).length ? umoriIn(p.testo).slice(0, 3) : ['*'])); }
+    if ((p.ha('adesivo') && !(p.ha('dipinto') && dentro('grafica|graphics|graphismes|grafik', p.testo))) || (p.piu && !dopo()) || /(?:^| )yy/.test(p.testo)) { vicino ??= p.vicino; const d = disegniIn(p.testo.replace(modello(LESSICO.adesivo), ' ')).filter((k) => k !== p.vicino); if (d.length) adesivi.push(...d); else if (p.ha('adesivo')) adesivi.push(...(umoriIn(p.testo).length ? umoriIn(p.testo).slice(0, 3) : ['*'])); }
     if (dopo()) capito = true;
   }
   if (cinema) { effetti.unshift('bande'); if (!atmosfera && !stileGioco) { atmosfera = 'dorata'; delete regola['temperatura']; } }
   const testa: Passo[] = [];
-  if (stileGioco) { testa.push(passo('modo', { modo: 'gioco' }), passo('scena')); atmosfera ??= 'autunno'; if (!hud.length) hud.push('obiettivo'); }
+  if (stileGioco) { testa.push(passo('modo', { modo: 'gioco' }), passo('scena')); atmosfera ??= f.ha('dipinto') ? 'dipinto' : 'autunno'; if (!hud.length) hud.push('obiettivo'); }
   if (atmosfera) testa.push(passo('atmosfera', { quale: atmosfera }));
   if (Object.keys(regola).length) testa.push(passo('regola', regola));
   const fine: Passo[] = [];
@@ -357,7 +366,7 @@ function nomina(f: Frase, m: Momento): Frase {
     let q = p.testo, vicino: string | null = null;
     // «Una freccia verso il gatto»: il gatto è il posto, non un secondo adesivo
     const dove = cose ? null : modello(FRASI.accanto).exec(p.testo), coda = dove ? p.testo.slice(dove.index + dove[0].length) : ''; if (dove) { const di = nomeIn(coda) ?? coseIn(coda)[0], capo = p.testo.slice(0, dove.index).trim(); if (di) { vicino = di; if (disegniIn(capo).length || p.ha('nuvoletta', 'fumetto', 'adesivo')) q = capo; } }
-    if (!nomeIn(q)) { const s = solo(q); q = segna(cose ? 'cose' : 'disegni', q, [s, togliVoci(s, cose ? `${LESSICO.contorno}|${LESSICO.evidenzia}` : LESSICO.adesivo)], new Set(['spirale', 'riavvolgi', ...(p.ha('cornice') ? ['quadrato', 'cornice'] : []), ...(!cose && !p.ha('adesivo') ? ['fumetto'] : [])])); } // la spirale e il riavvolgimento sono anche un pezzo d'interfaccia e un effetto: vincono quelli
+    if (!nomeIn(q)) { const s = solo(q); q = segna(cose ? 'cose' : 'disegni', q, [s, togliVoci(s, cose ? `${LESSICO.contorno}|${LESSICO.evidenzia}` : LESSICO.adesivo)], new Set(['spirale', 'riavvolgi', ...(p.ha('adesivo') ? [] : ['pioggia']), ...(p.ha('cornice') ? ['quadrato', 'cornice'] : []), ...(!cose && !p.ha('adesivo') ? ['fumetto'] : [])])); } // la spirale e il riavvolgimento sono anche un pezzo d'interfaccia e un effetto: vincono quelli
     if (q === p.testo && !segue && !vicino) return p; testo = testo.replace(p.testo, q); return { ...pezzo(q, p.citati, p.chi), via: p.via, piu: p.piu && !segue, vicino, segue };
   });
   return { ...pezzo(testo, f.citati, f.chi), grezza: f.grezza, pezzi, formato: f.formato, ovunque: f.ovunque };
@@ -384,6 +393,6 @@ export function capisciMeglio(richiesta: string, m: Momento): { passi: Passo[]; 
 /** Interpreta una richiesta. Un elenco vuoto vuol dire «non ho capito»: meglio dirlo che tirare a indovinare. */
 export function capisci(richiesta: string, m: Momento): Passo[] {
   const f = nomina(leggiFrase(richiesta.slice(0, 600)), m); if (!f.testo) return [];
-  const l = interpreta(f, m), DI_TUTTE = new Set(['formato', 'modo', 'scena', 'soggetto', 'contorno', 'atmosfera', 'regola', 'tema', 'cornice', 'testo', 'mirino', 'effetto', 'interfaccia', 'adesivi', 'inquadratura', 'camera', 'comparse', 'disponi', 'togli', 'ritocca']);
+  const l = interpreta(f, m), DI_TUTTE = new Set(['formato', 'modo', 'scena', 'soggetto', 'contorno', 'atmosfera', 'regola', 'tema', 'cornice', 'testo', 'mirino', 'effetto', 'interfaccia', 'adesivi', 'inquadratura', 'camera', 'comparse', 'disponi', 'togli', 'ritocca', 'luce', 'istantanea']);
   return f.ovunque && m.aperto && !m.foto && l.length && l.every((p) => DI_TUTTE.has(p.strumento)) ? [passo('ovunque'), ...l] : l;
 }

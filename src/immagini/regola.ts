@@ -105,6 +105,12 @@ function scatola3(d: Float32Array, w: number, h: number, r: number): void {
   if (a !== d) d.set(a);
 }
 
+/** Sfoca tutta l'immagine allo stesso modo. */
+export function sfocaTutto(p: Raster, raggio: number): void {
+  const n = p.w * p.h, q = new Float32Array(n), d = p.dati;
+  for (let c = 0; c < 3; c++) { for (let i = 0; i < n; i++) q[i] = d[i * 4 + c]!; scatola3(q, p.w, p.h, Math.max(1, Math.round(raggio))); for (let i = 0; i < n; i++) d[i * 4 + c] = q[i]!; }
+}
+
 function campione(q: Float32Array, w: number, h: number, x: number, y: number): number {
   const sx = x < 0 ? 0 : x > w - 1 ? w - 1 : x, sy = y < 0 ? 0 : y > h - 1 ? h - 1 : y, x0 = sx | 0, y0 = sy | 0, x1 = x0 + 1 < w ? x0 + 1 : x0, y1 = y0 + 1 < h ? y0 + 1 : y0, u = sx - x0, v = sy - y0;
   return (q[y0 * w + x0]! * (1 - u) + q[y0 * w + x1]! * u) * (1 - v) + (q[y1 * w + x0]! * (1 - u) + q[y1 * w + x1]! * u) * v;

@@ -1,28 +1,27 @@
 // I cassetti dell'editor: uno per ogni tipo di cosa che si può aggiungere o cambiare.
 import { segnala } from '../assistente/eventi.ts';
 import { useState, type ReactElement } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Aperture, BookHeart, Gamepad2, Image as Foto1, Lasso, LayoutPanelTop, MessageCircle, PanelTop, PencilLine, Plus, Shapes, Sparkles, Sticker, StickyNote, Type } from 'lucide-react';
-import { metti } from '../../dati/db.ts';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Aperture, BookHeart, Gamepad2, Image as Foto1, ImagePlus, Lasso, LayoutPanelTop, MessageCircle, PanelTop, PencilLine, Plus, Shapes, Sparkles, Sticker, StickyNote, Type } from 'lucide-react';
 import { sullaPagina } from '../../disegno/misure.ts';
 import { fotoLibera, istantanea, paginaDaFoto, riempiPosti, FORMATI, cambiaFormato, conFoto } from '../../modelli/pagine.ts';
 import { cambiaModo, applicaTema } from '../../modelli/modi.ts';
 import { TEMI } from '../../modelli/temi.ts';
 import { conBordo, conMargine, conOrdine, conSpazio, inOrdine, misure } from '../../modelli/vignette.ts';
 import { aggiungi } from '../../modelli/operazioni.ts';
-import { nuovoId } from '../../nucleo/id.ts';
 import type { ElFoto, Modo, Pagina, Sfondo, Tema, TipoSfondo } from '../../nucleo/tipi.ts';
-import { avvisa } from '../avvisi.tsx';
+import { importaAdesivi } from '../tuoiPng.ts';
 import { Area, Campo, Colori, Cursore, Foto, Levetta, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
 import { cambiaPreferenze, useLibreria, usePreferenze } from '../usa.ts';
 import { Anteprima, paginaTema } from './anteprime.tsx';
 import { PanAtmosfera } from './Atmosfera.tsx';
-import { PanComponenti, PanLibreria, PezziMiei, PezzoMio, postoLibero } from './Componenti.tsx';
+import { PanComponenti, PanLibreria, PezziMiei, PezzoMio, postoLibero, usaVoce } from './Componenti.tsx';
 import { FrecciaEditor, Sezione } from './controlli.tsx';
 import { PanInterazioni } from './Interazioni.tsx';
 import { PanSelezione } from './Selezione.tsx';
 import { Aggiungi, TRANSIZIONI } from './Pagine.tsx';
 import { Prospettiva } from './Prospettiva.tsx';
 import { DaiRicordi } from './Ricordi.tsx';
+import { aggiungiIstantanea } from './istantanea.ts';
 import { useEditore, usePagina, useStato, type Editore, type NomeCassetto } from './stato.ts';
 import { eNomeDato } from '../../nucleo/lingue.ts';
 
@@ -63,9 +62,14 @@ export function Contenuto({ c }: { c: NomeCassetto }): ReactElement {
 }
 
 function PanAdesivi(): ReactElement {
-  const miei = useLibreria('adesivo');
+  const ed = useEditore(), miei = useLibreria('adesivo');
   return <PanComponenti gruppi={ADESIVI} sopra={<>
-    <ScegliFoto piu tipo="adesivo" className="p" dopo={async (v) => { const ora = Date.now(); for (const x of v) await metti('libreria', { id: nuovoId(), tipo: 'adesivo', nome: x.nome || 'Adesivo', creato: ora, modificato: ora, dati: { risorsa: x.id, w: x.w, h: x.h } }); avvisa(v.length > 1 ? `${v.length} adesivi importati` : 'Adesivo importato'); }}><Plus size={16} />Importa immagini</ScegliFoto>
+    <ScegliFoto piu tipo="adesivo" className="p" dopo={(v) => importaAdesivi(v, (l) => {
+      // Uno solo va subito sulla foto; se sono tanti si scelgono poi dall'elenco
+      if (l.length === 1) usaVoce(ed, l[0]!);
+      return (da, a) => ed.modifica('Tieni lo sfondo', (p) => ({ ...p, elementi: p.elementi.map((e) => { if (e.tipo !== 'adesivo' || e.risorsa !== da) return e; const k = Math.max(e.w, e.h) / Math.max(a.w, a.h); return { ...e, risorsa: a.id, w: a.w * k, h: a.h * k }; }) }));
+    }).then(() => undefined)}><ImagePlus size={16} />Aggiungi i tuoi PNG</ScegliFoto>
+    <p className="minuto">Lo sfondo nero, bianco o a quadretti se ne va da solo. Restano su questo dispositivo, pronti per ogni scena.</p>
     {miei.length > 0 && <section className="gruppo-pezzi"><h3>I tuoi</h3><div className="pezzi">{miei.map((v) => <PezzoMio key={v.id} v={v} />)}</div></section>}
   </>} />;
 }
@@ -100,6 +104,7 @@ function PanFoto(): ReactElement {
   return <PanComponenti gruppi={CORNICI} sopra={<>
     <ScegliFoto piu scatta className="p primo" dopo={(v) => aggiungiFoto(ed, v)}><Plus size={17} />Aggiungi foto</ScegliFoto>
     <button type="button" className="p" onClick={() => setRicordi(true)}><BookHeart size={17} />Dai tuoi ricordi…</button>{ricordi && <DaiRicordi chiudi={() => setRicordi(false)} />}
+    {ed.fotoAttiva?.risorsa && <button type="button" className="p" title="Il primo piano del soggetto, su un’istantanea appoggiata in un angolo" onClick={() => void aggiungiIstantanea(ed, ed.fotoAttiva)}><StickyNote size={17} />Istantanea accanto</button>}
     {l.length > 0 && <div className="foto-pagina">{l.map((f) => <button key={f.id} type="button" aria-pressed={scelti.includes(f.id)} aria-label={f.nome} title={f.nome} onClick={() => ed.scegli([f.id])}>{f.risorsa ? <Foto id={f.risorsa} alt="" /> : <span className="senza-foto"><Plus size={18} /></span>}</button>)}</div>}
     <Strumentini /><h3 className="titoletto">Cornici</h3></>} />;
 }
@@ -120,8 +125,8 @@ function PanEffetti(): ReactElement {
 export const MODI: readonly { v: Modo; nome: string; titolo: string }[] = [{ v: 'gioco', nome: 'In gioco', titolo: 'La foto a tutto campo, contorni bianchi e tasti' }, { v: 'diario', nome: 'Diario', titolo: 'La foto diventa un’istantanea su una pagina di quaderno' }, { v: 'ibrido', nome: 'Ibrido', titolo: 'Schermata di gioco con appunti a mano' }];
 export function cambiaModalita(ed: Editore, modo: Modo): void { const pr = ed.stato.progetto; ed.modifica(`Modalità ${MODI.find((m) => m.v === modo)!.nome.toLowerCase()}`, (p) => ed.risistema(cambiaModo(p, modo, ed.tema, { didascalia: pr.luogo || (eNomeDato(pr.titolo, 'Senza titolo') ? '' : pr.titolo) }), true)); }
 
-const SFONDI: Record<TipoSfondo, string> = { colore: 'Colore', sfumatura: 'Sfumatura', carta: 'Carta', quaderno: 'Quaderno a righe', sughero: 'Sughero', legno: 'Legno', muro: 'Parete', trasparente: 'Trasparente' };
-const PARTENZA: Record<TipoSfondo, [string, string]> = { colore: ['#0e1428', '#0e1428'], sfumatura: ['#2a3157', '#c98a72'], carta: ['#ddd2bd', '#5e78a8'], quaderno: ['#e4dac6', '#5e78a8'], sughero: ['#b98a5a', '#5e78a8'], legno: ['#7a5a40', '#5e78a8'], muro: ['#8f9fc0', '#5e78a8'], trasparente: ['#ffffff', '#ffffff'] };
+const SFONDI: Record<TipoSfondo, string> = { colore: 'Colore', sfumatura: 'Sfumatura', foto: 'La foto, sfocata', carta: 'Carta', quaderno: 'Quaderno a righe', sughero: 'Sughero', legno: 'Legno', muro: 'Parete', trasparente: 'Trasparente' };
+const PARTENZA: Record<TipoSfondo, [string, string]> = { colore: ['#0e1428', '#0e1428'], sfumatura: ['#2a3157', '#c98a72'], foto: ['#0e1428', '#0e1428'], carta: ['#ddd2bd', '#5e78a8'], quaderno: ['#e4dac6', '#5e78a8'], sughero: ['#b98a5a', '#5e78a8'], legno: ['#7a5a40', '#5e78a8'], muro: ['#8f9fc0', '#5e78a8'], trasparente: ['#ffffff', '#ffffff'] };
 
 /** L'ordine del racconto: si sceglie un riquadro e lo si porta prima o dopo. */
 function Ordine(): ReactElement {

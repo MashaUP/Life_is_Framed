@@ -2,7 +2,7 @@
 // Solo geometria (punti dentro, punti fuori): il disegno vero sta in disegno/pennello.ts.
 import { ammorbidisci, area, limita, lunghezza, ricampiona, tra } from './geometria.ts';
 import { casuale, rumore1, rumoreChiuso } from './rumore.ts';
-import type { Punto, Rett } from './tipi.ts';
+import type { FormaFreccia, Punto, Rett } from './tipi.ts';
 
 /** Sposta i punti lungo la perpendicolare con un rumore morbido. */
 export function tremola(p: readonly Punto[], ampiezza: number, onda: number, seme: number, chiusa = false): Punto[] {
@@ -100,8 +100,8 @@ export function cerchiVeloci(r: Rett, seme: number, giri = 4, aria = 0.12): Punt
   const n = 58 * giri, da = q() * Math.PI * 2, verso = q() > 0.5 ? 1 : -1, fuori: Punto[] = [];
   for (let i = 0; i <= n; i++) {
     const t = i / 58, a = da + verso * t * Math.PI * 2;
-    const kx = 1 + rumore1(seme + 5, t * 1.15) * 0.1, ky = 1 + rumore1(seme + 9, t * 1.05) * 0.1;
-    fuori.push({ x: cx + rumore1(seme + 21, t * 0.9) * rx * 0.05 + Math.cos(a) * rx * kx, y: cy + rumore1(seme + 27, t * 0.9) * ry * 0.05 + Math.sin(a) * ry * ky });
+    const kx = 1 + rumore1(seme + 5, t * 1.05) * 0.115, ky = 1 + rumore1(seme + 9, t * 0.95) * 0.1; // ogni giro passa un poco più in là del precedente
+    fuori.push({ x: cx + rumore1(seme + 21, t * 0.95) * rx * 0.1 + Math.cos(a) * rx * kx, y: cy + rumore1(seme + 27, t * 0.9) * ry * 0.085 + Math.sin(a) * ry * ky });
   }
   return fuori;
 }
@@ -183,6 +183,18 @@ export function arco(da: Punto, a: Punto, piega: number, passi = 28): Punto[] {
     fuori.push({ x: u * u * da.x + 2 * u * t * mx + t * t * a.x, y: u * u * da.y + 2 * u * t * my + t * t * a.y });
   }
   return fuori;
+}
+
+/** Il percorso di una freccia: arco, onda, ricciolo, gomito, uncino. La curva decide il lato e quanto si allarga. */
+export function percorsoFreccia(da: Punto, a: Punto, curva: number, forma: FormaFreccia = 'arco'): Punto[] {
+  const dx = a.x - da.x, dy = a.y - da.y, l = Math.hypot(dx, dy), s = curva < 0 ? -1 : 1, q = Math.max(0.25, Math.min(1.6, Math.abs(curva) / 0.24)); if (forma === 'arco' || l < 4) return arco(da, a, curva);
+  const tx = dx / l, ty = dy / l, nx = -ty * s, ny = tx * s, su = (t: number, n: number): Punto => ({ x: da.x + tx * l * t + nx * l * n, y: da.y + ty * l * t + ny * l * n }), p: Punto[] = [];
+  if (forma === 'onda') { for (let i = 0; i <= 54; i++) { const t = i / 54, spegni = Math.min(1, t * 5, (1 - t) * 3.2); p.push(su(t, Math.sin(t * Math.PI * 4) * 0.085 * q * spegni)); } return p; }
+  // Il giro della mano: mentre la linea avanza piano fa un anello, che si incrocia da solo come in una firma
+  if (forma === 'ricciolo') { const R = 0.13 * Math.min(1.3, q), n = 78; for (let i = 0; i <= n; i++) { const t = i / n, u = Math.max(0, Math.min(1, (t - 0.24) / 0.5)), g = u * Math.PI * 2 - Math.sin(u * Math.PI * 2) * 0.24, avanti = t < 0.24 ? (t / 0.24) * 0.42 : t < 0.74 ? 0.42 + u * 0.13 : 0.55 + ((t - 0.74) / 0.26) * 0.45; p.push(su(avanti + Math.sin(g) * R, Math.sin(avanti * Math.PI) * 0.07 * q + (1 - Math.cos(g)) * R * 0.86)); } return p; }
+  if (forma === 'gomito') { const c = s > 0 ? { x: a.x, y: da.y } : { x: da.x, y: a.y }, r = Math.min(Math.abs(dx), Math.abs(dy)) * 0.28 * Math.min(1, q), verso = (u: Punto): Punto => { const m = Math.hypot(u.x - c.x, u.y - c.y) || 1; return { x: c.x + ((u.x - c.x) / m) * r, y: c.y + ((u.y - c.y) / m) * r }; }, u = verso(da), v = verso(a); for (let i = 0; i <= 10; i++) p.push({ x: da.x + ((u.x - da.x) * i) / 10, y: da.y + ((u.y - da.y) * i) / 10 }); for (let i = 1; i <= 8; i++) { const t = i / 8, k = 1 - t; p.push({ x: k * k * u.x + 2 * k * t * c.x + t * t * v.x, y: k * k * u.y + 2 * k * t * c.y + t * t * v.y }); } for (let i = 1; i <= 10; i++) p.push({ x: v.x + ((a.x - v.x) * i) / 10, y: v.y + ((a.y - v.y) * i) / 10 }); return p; }
+  // uncino: parte di lato, gira largo e torna sul bersaglio
+  const c1 = su(-0.04, 0.62 * q), c2 = su(0.62, 0.66 * q); for (let i = 0; i <= 34; i++) { const t = i / 34, k = 1 - t; p.push({ x: k ** 3 * da.x + 3 * k * k * t * c1.x + 3 * k * t * t * c2.x + t ** 3 * a.x, y: k ** 3 * da.y + 3 * k * k * t * c1.y + 3 * k * t * t * c2.y + t ** 3 * a.y }); } return p;
 }
 
 /** Anelli pronti per il contorno a mano: smussati e campionati in modo regolare. */

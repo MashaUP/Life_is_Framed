@@ -71,7 +71,7 @@ Tutto. Nessuna pagina ha una larghezza massima: ce l'hanno solo le cose da legge
 | Misura (in `src/stile/base.css`) | A che serve |
 | --- | --- |
 | `--lato`, `--tra`, `--righe` | Margini della pagina, spazio tra le schede, spazio tra le righe |
-| `--scheda`, `--tassello`, `--costa`, `--voce`, `--blocco` | Larghezza minima di anteprime, pezzi, copertine, schede di testo, gruppi di comandi |
+| `--scheda`, `--tassello`, `--costa`, `--costa-grande`, `--voce`, `--blocco` | Larghezza minima di anteprime, pezzi, copertine, schede di testo, gruppi di comandi |
 | `--lettura` | Righe da leggere: 68 caratteri |
 
 - **Una griglia sola** per tutte le raccolte, in `guscio.css`: ogni raccolta dice soltanto quanto è larga almeno una sua scheda. Il numero di colonne viene da sé.
@@ -79,7 +79,15 @@ Tutto. Nessuna pagina ha una larghezza massima: ce l'hanno solo le cose da legge
 - **Il corpo del testo cresce** fino a un quarto in più tra 1536 e 2560 pixel, e con lui comandi, spazi e icone. Negli stili si scrivono pixel: `vite.config.ts` li converte in rem.
 - **La densità** scelta nelle Impostazioni moltiplica tutto insieme (`--denso`).
 
+- **I gruppi piccoli si affiancano**, sulle stesse colonne degli altri: modelli e copertine.
+
 Provato a dieci misure, da 360×640 a 2560×1440, più finestre basse e larghissime.
+
+## La Collezione
+
+Quattro modi di guardare le stesse cose. Le **copertine** si aprono per prime: grandi, con titolo, piattaforma e stato. La **libreria** tiene l'elenco a sinistra e il gioco scelto a destra. Lo **scaffale** è l'unico posto dove l'interfaccia imita un oggetto: legno, targhette d'ottone, scatole di tre quarti che si girano al passaggio. Il **catalogo** è una tabella, e sul telefono diventa una scheda per gioco.
+
+Lo stato ha sempre un colore, un segno e una parola. Tra i propri giochi, chi non si possiede è più spento.
 
 ## Le scene
 

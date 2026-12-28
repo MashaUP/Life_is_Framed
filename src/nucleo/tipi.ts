@@ -35,7 +35,18 @@ export interface Ombra { attiva: boolean; colore: string; sfoca: number; dx: num
 
 // ── Contorni ────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type StileContorno = 'pulito' | 'schizzo' | 'doppio' | 'gesso' | 'tratteggio' | 'alone' | 'cerchi';
+export type StileContorno = 'pulito' | 'schizzo' | 'doppio' | 'gesso' | 'tratteggio' | 'alone' | 'cerchi' | 'cerchio' | 'pelo';
+
+/** Linee a mano che riempiono la sagoma, come chi colora in fretta con il gesso. */
+export interface Tratti {
+  tipo: 'linee' | 'zigzag' | 'gesso';
+  /** Inclinazione in gradi: 0 orizzontali, 90 verticali. */
+  angolo: number;
+  /** Quanto sono vicine, 0–100. */
+  fitto: number;
+  spessore: number;
+  opacita: number;
+}
 
 export interface Contorno {
   visibile: boolean;
@@ -59,6 +70,10 @@ export interface Contorno {
   /** Velo di colore dentro la sagoma, 0–1. */
   velo: number;
   coloreVelo: string;
+  /** Linee dentro la sagoma. */
+  tratti?: Tratti | null;
+  /** Quante linee ricavate dalla foto si disegnano dentro la sagoma, 0–100: pieghe, occhi, bordi. */
+  interne?: number;
   animato: boolean;
   velocita: number;
 }
@@ -79,6 +94,14 @@ export interface Regolazioni {
   neri: number;
   /** Semplifica la foto in pennellate (filtro di Kuwahara), 0–100. */
   dipinto: number;
+  /** «Foto dipinta»: quanto la foto diventa un'illustrazione a piani di colore, 0–100. Le quattro voci sotto dicono come. */
+  quadro: number;
+  quadroDettagli: number;
+  quadroPennello: number;
+  /** Quanto le ombre si tingono di viola e di bruno. */
+  quadroTinta: number;
+  /** Quanto si semplifica ciò che sta fuori dai soggetti. */
+  quadroSfondo: number;
   /** Disegno a matita, 0–100. */
   matita: number;
   filtro: string | null;
@@ -109,6 +132,10 @@ export interface Cornice {
   nastri: number;
   coloreNastro: string;
   ombra: number;
+  /** Carta vissuta: macchie, aloni, bordi sporchi, 0–100. */
+  usura?: number;
+  /** Altre istantanee sotto, un po' storte: 0–3. */
+  pila?: number;
 }
 
 // ── Elementi ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -141,7 +168,7 @@ export interface Base {
   /** Nelle storie: dopo quanti secondi sparisce. */
   uscita?: { dopo: number };
 }
-export type Entrata = 'sfuma' | 'sale' | 'cresce' | 'scrive';
+export type Entrata = 'sfuma' | 'sale' | 'cresce' | 'scrive' | 'disegna';
 
 export interface ElFoto extends Base {
   tipo: 'foto';
@@ -154,6 +181,8 @@ export interface ElFoto extends Base {
   specchio: boolean;
   origine: { w: number; h: number };
   regolazioni: Regolazioni;
+  /** Dentro una storia la luce può cambiare: da un certo momento la foto passa piano a queste regolazioni. */
+  cambio?: { verso: Regolazioni; dopo: number; durata: number };
   cornice: Cornice;
   /** Foto principale della scena: la prima che riempie la pagina. */
   principale: boolean;
@@ -182,7 +211,7 @@ export interface ElSoggetto extends Base {
   stato: string;
 }
 
-export type GenereGlifo = 'lettera' | 'freccia' | 'icona' | 'tasto' | 'mouse';
+export type GenereGlifo = 'lettera' | 'freccia' | 'icona' | 'tasto' | 'mouse' | 'forma';
 export type AspettoGlifo = 'pieno' | 'anello' | 'pulito' | 'tasto' | 'colore';
 
 export interface Glifo { genere: GenereGlifo; valore: string }
@@ -218,9 +247,12 @@ export interface ElPrompt extends Base {
   lingua: Lingua;
   /** Azione evidenziata (indice), -1 nessuna. */
   attiva: number;
+  /** A croce: i tasti che non fanno niente non si vedono, si vedono spenti, oppure chiari come gli altri. */
+  altriTasti?: 'nessuno' | 'spenti' | 'chiari';
 }
 
-export type PuntaFreccia = 'aperta' | 'piena' | 'punto' | 'cerchio' | 'nessuna';
+export type PuntaFreccia = 'aperta' | 'piena' | 'triangolo' | 'punto' | 'cerchio' | 'nessuna';
+export type FormaFreccia = 'arco' | 'onda' | 'ricciolo' | 'gomito' | 'uncino';
 
 export interface StileFreccia {
   colore: string;
@@ -229,6 +261,10 @@ export interface StileFreccia {
   punta: PuntaFreccia;
   puntaInizio: PuntaFreccia;
   tratteggio: boolean;
+  /** Il percorso; senza, un arco. Vale per le frecce libere. */
+  forma?: FormaFreccia;
+  /** Segno di gesso, granuloso. */
+  gesso?: boolean;
   tremolio: number;
   /** Lunghezza della punta. */
   grandezza: number;
@@ -324,6 +360,8 @@ export interface ElAdesivo extends Base {
   colore: string;
   spessore: number;
   riempi: string | null;
+  /** Un'immagine importata si può fare tutta di un colore: così un disegno nero diventa bianco come gli altri. */
+  tinta?: string;
   /** Bordo bianco da adesivo fustellato. */
   bordo: number;
   ombra: number;
@@ -383,7 +421,7 @@ export interface ElFumetto extends Base {
 
 export type EffettoOverlay =
   | 'vignetta' | 'grana' | 'luce' | 'polvere' | 'graffi' | 'bande' | 'nebbia' | 'velo'
-  | 'riavvolgi' | 'scie' | 'distorsione' | 'particelle' | 'doppia' | 'pellicola' | 'dissolvenza';
+  | 'riavvolgi' | 'scie' | 'distorsione' | 'particelle' | 'doppia' | 'pellicola' | 'dissolvenza' | 'striscia' | 'bordo' | 'riflesso' | 'pioggia' | 'lampi' | 'neve';
 
 export interface ElOverlay extends Base {
   tipo: 'overlay';
@@ -395,7 +433,7 @@ export interface ElOverlay extends Base {
   dimensione: number;
 }
 
-export type ComponenteHud = 'obiettivo' | 'avviso' | 'spirale' | 'salvataggio' | 'messaggio' | 'indicatore' | 'orario' | 'inventario';
+export type ComponenteHud = 'obiettivo' | 'avviso' | 'spirale' | 'salvataggio' | 'messaggio' | 'indicatore' | 'orario' | 'inventario' | 'datario';
 
 export interface ElHud extends Base {
   tipo: 'hud';
@@ -473,7 +511,7 @@ export type ElementoDi<T extends TipoElemento> = Extract<Elemento, { tipo: T }>;
 
 // ── Pagine e progetti ───────────────────────────────────────────────────────────────────────────────────────
 
-export type TipoSfondo = 'colore' | 'sfumatura' | 'carta' | 'quaderno' | 'sughero' | 'legno' | 'muro' | 'trasparente';
+export type TipoSfondo = 'colore' | 'sfumatura' | 'foto' | 'carta' | 'quaderno' | 'sughero' | 'legno' | 'muro' | 'trasparente';
 
 export interface Sfondo { tipo: TipoSfondo; colore: string; colore2: string; seme: number }
 
@@ -482,7 +520,7 @@ export type Transizione = 'taglio' | 'dissolvenza' | 'nero' | 'bianco' | 'scorri
 export interface Guida { asse: 'x' | 'y'; pos: number }
 
 /** Come si muove l'inquadratura mentre la scena scorre. */
-export type MossaCamera = 'ferma' | 'avvicina' | 'allontana' | 'destra' | 'sinistra' | 'su' | 'giu';
+export type MossaCamera = 'mano' | 'ferma' | 'avvicina' | 'allontana' | 'destra' | 'sinistra' | 'su' | 'giu';
 export interface Camera { come: MossaCamera; /** Di quanto, in percento. */ quanto: number }
 
 export interface Pagina {
@@ -499,6 +537,8 @@ export interface Pagina {
   durata: number;
   note: string;
   data: string;
+  /** I disegni a mano restano fermi anche nei video. */
+  fermi?: boolean;
   camera?: Camera;
   /** Da questa scena comincia un capitolo della storia. */
   capitolo?: { titolo: string; descrizione: string };

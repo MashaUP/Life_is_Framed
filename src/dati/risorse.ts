@@ -5,6 +5,7 @@ import type { Pixel } from '../maschere/guidata.ts';
 import { blocchiExif, integrita, togliPosizione } from '../immagini/controllo.ts';
 import { dataDa, dataScatto } from '../immagini/exif.ts';
 import { daHeic, eHeic } from '../immagini/heic.ts';
+import { quandoDipinta } from '../immagini/quadri.ts';
 import { nuovoId } from '../nucleo/id.ts';
 import type { Id, Risorsa, TipoRisorsa } from '../nucleo/tipi.ts';
 import { creaTela, type Fornitore, type Immagine, type Tela } from '../disegno/tela.ts';
@@ -28,8 +29,8 @@ export function presta(l: readonly Risorsa[]): () => void {
 async function leggi(id: Id): Promise<Risorsa | undefined> {
   const d = /^demo:([a-z0-9-]+)$/.exec(id)?.[1];
   if (!d) return (await prendi('risorse', id)) ?? prestate.get(id);
-  const m = d.startsWith('maschera'), r = await fetch(new URL(`demo/${d}.${m ? 'lfm' : 'jpg'}`, document.baseURI));
-  if (!r.ok) return undefined;
+  const m = d.startsWith('maschera'), r = await fetch(new URL(`demo/${d}.${m ? 'lfm' : 'jpg'}`, document.baseURI)).catch(() => null);
+  if (!r?.ok) return undefined;
   const blob = await r.blob();
   return { id, tipo: m ? 'maschera' : 'foto', nome: d, mime: blob.type, w: 0, h: 0, byte: blob.size, creato: 0, scatto: '', blob };
 }
@@ -108,6 +109,7 @@ const pronti = new Set<() => void>();
 /** Avvisa quando arriva un'immagine o una maschera che il disegnatore aspettava. */
 export const quandoPronta = (f: () => void): (() => void) => { pronti.add(f); return () => { pronti.delete(f); }; };
 const annuncia = (): void => { for (const f of pronti) f(); };
+quandoDipinta(annuncia); // anche un quadro finito è qualcosa che il disegnatore aspettava
 
 async function carica(id: Id): Promise<void> {
   inArrivo.add(id);
@@ -189,13 +191,13 @@ export async function pixelFoto(id: Id, w: number, h: number): Promise<Pixel> {
 
 // ── Risorse a piena risoluzione, per esportare ──────────────────────────────────────────────────────────────
 
-export interface FornitorePieno extends Fornitore { libera(): void; mancano: Id[] }
+export interface FornitorePieno extends Fornitore { libera(): void; /** Ciò che il disegno ha chiesto e non ha avuto: si legge dopo aver disegnato. Conta anche quello che nessuno aveva messo in elenco. */ mancano: ReadonlySet<Id> }
 
 export async function perEsportare(immagini: readonly Id[], masch: readonly Id[]): Promise<FornitorePieno> {
-  const i = new Map<Id, Immagine>(), m = new Map<Id, Maschera>(), mancano: Id[] = [];
-  for (const id of new Set(immagini)) { const r = await leggi(id); if (r) { try { i.set(id, await apriImmagine(r.blob)); } catch { mancano.push(id); } } else mancano.push(id); }
-  for (const id of new Set(masch)) { const x = await prendiMaschera(id); if (x) m.set(id, x); else mancano.push(id); }
-  return { mancano, immagine: (id) => (id ? i.get(id) ?? null : null), maschera: (id) => (id ? m.get(id) ?? null : null), libera: () => { for (const x of i.values()) if ('close' in x) x.close(); i.clear(); m.clear(); } };
+  const i = new Map<Id, Immagine>(), m = new Map<Id, Maschera>(), mancano = new Set<Id>(), da = <T>(l: Map<Id, T>, id: Id | null): T | null => { if (!id) return null; const x = l.get(id); if (!x) mancano.add(id); return x ?? null; };
+  for (const id of new Set(immagini)) { const r = await leggi(id); if (r) try { i.set(id, await apriImmagine(r.blob)); } catch { /* se il disegno la chiede risulta mancante */ } }
+  for (const id of new Set(masch)) { const x = await prendiMaschera(id); if (x) m.set(id, x); }
+  return { mancano, immagine: (id) => da(i, id), maschera: (id) => da(m, id), libera: () => { for (const x of i.values()) if ('close' in x) x.close(); i.clear(); m.clear(); } };
 }
 
 // ── Indirizzi per <img> ─────────────────────────────────────────────────────────────────────────────────────

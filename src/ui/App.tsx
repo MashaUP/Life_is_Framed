@@ -62,7 +62,7 @@ export function App(): ReactElement {
     const immagini = (d: DataTransfer | null): File[] => immaginiTra(d?.files), conFile = (e: DragEvent): boolean => !e.defaultPrevented && !!e.dataTransfer?.types.includes('Files');
     const apri = (f: File[]): void => { if (!f.length || editor || document.querySelector('dialog[open]')) return; avvisa(f.length > 1 ? 'Importo le foto…' : 'Importo la foto…'); void leggiFoto(f).then((v) => (v.length ? daFoto(v) : undefined)).catch((e: unknown) => segnalaErrore(e)); };
     const sopra = (e: DragEvent): void => { if (conFile(e)) e.preventDefault(); }, giu = (e: DragEvent): void => { if (conFile(e)) { e.preventDefault(); apri(immagini(e.dataTransfer)); } };
-    const incolla = (e: ClipboardEvent): void => { const f = immagini(e.clipboardData); if (f.length && !editor && !(e.target as HTMLElement).closest?.('input, textarea')) { e.preventDefault(); apri(f); } };
+    const incolla = (e: ClipboardEvent): void => { const f = immagini(e.clipboardData); if (f.length && !e.defaultPrevented && !editor && !(e.target as HTMLElement).closest?.('input, textarea')) { e.preventDefault(); apri(f); } };
     addEventListener('dragover', sopra); addEventListener('drop', giu); addEventListener('paste', incolla);
     return () => { removeEventListener('dragover', sopra); removeEventListener('drop', giu); removeEventListener('paste', incolla); };
   }, [editor]);

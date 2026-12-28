@@ -149,7 +149,7 @@ describe('capitoli', () => {
 });
 describe('comparse', () => {
   it('un gruppo conta per uno, la foto di fondo no, e tutto arriva entro i due terzi della scena', () => {
-    const p = MODELLI.find((x) => x.chiave === 'capitolo-fine')!.crea(t, [])[0]!, l = comparse(p); assert.equal(l.length, 4); assert.ok(l.some((v) => v.ids.length === 3 && /verità/.test(v.nome)));
-    const q = unaAllaVolta(p, 6), tempi = comparse(q).map((v) => v.entrata!.dopo); assert.ok(Math.max(...tempi) <= 0.3 + 6 * 0.66); assert.equal(new Set(tempi).size, tempi.length); assert.ok(comparse(tuttoSubito(q)).every((v) => !v.entrata && !v.uscita));
+    const p = MODELLI.find((x) => x.chiave === 'capitolo-fine')!.crea(t, [])[0]!, tutte = comparse(p), l = tutte.filter((v) => v.tipo !== 'overlay'); assert.equal(l.length, 4); assert.equal(tutte.length, 6, 'anche un velo o una vignettatura può arrivare a un certo punto'); assert.ok(l.some((v) => v.ids.length === 3 && /verità/.test(v.nome)));
+    const q = unaAllaVolta(p, 6), tempi = comparse(q).flatMap((v) => (v.entrata ? [v.entrata.dopo] : [])); assert.equal(tempi.length, 4, 'ma da soli gli effetti restano dall’inizio'); assert.ok(Math.max(...tempi) <= 0.3 + 6 * 0.66); assert.equal(new Set(tempi).size, tempi.length); assert.ok(comparse(tuttoSubito(q)).every((v) => !v.entrata && !v.uscita));
   });
 });

@@ -27,6 +27,8 @@ Girano tutte sul dispositivo e si scaricano solo se si attiva il riconoscimento.
 | `public/ai/mobilenet-v3.onnx` | MobileNet V3 EdgeTPU, addestrata su ImageNet, per dire che cosa sono. 4,2 MB, SHA-256 `91ae1d84abd1b81da19dd4cf01d747e8a403212a45c0292ad0f0a34d5c2787ca` | Apache 2.0, stessa raccolta |
 | `public/ai/u2netp.onnx` | U²-Net-P, la versione piccola di U²-Net (Qin e altri, 2020), per trovare il soggetto di una foto. 4,6 MB, SHA-256 `309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8` | Apache 2.0, [xuebinqin/U-2-Net](https://github.com/xuebinqin/U-2-Net) |
 
+| `public/volti.bin` | Classificatore di [pico](https://github.com/nenadmarkus/pico) (`bench/cascades/facefinder`): dice dove sta un volto, non di chi è. Serve solo alla «Foto dipinta». 240 KB, SHA-256 `d8014993e7298c7b1865d1f8b855d6dbf4ec5c808bf879e2091ab6837abf90cd` | MIT, © 2013 Nenad Markuš. Il codice che lo legge è scritto per l'app |
+
 Le prime due sono convertite da TensorFlow Lite a ONNX con `scripts/ai/converti.py`, senza toccare i pesi. L'elenco delle cose riconosciute e i loro nomi in cinque lingue sono scritti per l'app in `src/ai/cose.ts`.
 
 ## Font
@@ -64,7 +66,7 @@ Il testo di [Wikidata](https://www.wikidata.org) è in pubblico dominio (CC0). A
 
 ## Disegni fatti per l'app
 
-Contorni, tasti di controller e tastiera, 184 disegni, carte, nastri, cornici, adesivi, fumetti, atmosfere, frontespizi dei giochi, icona e marchio: scritti come codice in `src/disegno` e `src/modelli`. Sono ricostruzioni libere di un linguaggio visivo, non copie di file del gioco, e l'app non li presenta mai come originali.
+Contorni, tasti di controller e tastiera, 196 disegni, carte, nastri, cornici, adesivi, fumetti, atmosfere, frontespizi dei giochi, icona e marchio: scritti come codice in `src/disegno` e `src/modelli`. Sono ricostruzioni libere di un linguaggio visivo, non copie di file del gioco, e l'app non li presenta mai come originali.
 
 I tasti dei controller usano lettere e forme geometriche semplici disegnate da zero, senza loghi delle console.
 
@@ -72,7 +74,9 @@ I tasti dei controller usano lettere e forme geometriche semplici disegnate da z
 
 Life is Strange è un marchio di Square Enix. I titoli della serie compaiono nella Collezione solo per indicare i giochi di cui si parla. L'app non contiene loghi, copertine, immagini, musiche, testi o font dei giochi, e non è approvata da chi li ha fatti.
 
-Le copertine nella Collezione le aggiunge chi usa l'app, per sé.
+Le copertine nella Collezione le aggiunge chi usa l'app, per sé: l'app non ne contiene, non ne scarica e non dice dove prenderle. Lo stesso per i PNG: chi ne ha di suoi li importa, e restano sul suo dispositivo.
+
+Gli effetti della 1.4.0 (contorni riempiti di linee, istantanea accanto, tasti spenti, luce di pellicola) sono ispirati a schermate del gioco e a lavori di appassionati ricevuti il 27 dicembre 2026. Sono servite solo per guardare: non sono nel repository, e niente è stato ricalcato.
 
 ## Se aggiungi qualcosa
 

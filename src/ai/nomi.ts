@@ -51,7 +51,7 @@ function indicizza(voci: readonly Voce[]): Indice {
 }
 const LINGUE: readonly Lingua[] = ['it', 'en', 'fr', 'de', 'es'];
 const vociCose = (): Voce[] => [...[...COSE.values()].flatMap((c) => LINGUE.map((l): Voce => [c.nomi[l], l, c.chiave])), ...LINGUE.flatMap((l) => ALTRI[l].split(';').flatMap((x) => { const [k, v] = x.split(':') as [string, string]; return v.split(' ').map((p): Voce => [p, l, k]); }))];
-const vociDisegni = (): Voce[] => [...DISEGNI.flatMap((d): Voce[] => [[t(d.nome), linguaApp(), d.chiave], [d.nome, 'it', d.chiave], [d.chiave.replaceAll('-', ' '), 'it', d.chiave, false], ...singolari(t(d.nome), linguaApp()).map((x): Voce => [x, linguaApp(), d.chiave, false])]), ...vociCose().flatMap(([n, l, k]): Voce[] => { const d = ANCHE_DISEGNI.get(k); return d ? [[n, l, d]] : []; })];
+const vociDisegni = (): Voce[] => [...DISEGNI.flatMap((d): Voce[] => [[t(d.nome), linguaApp(), d.chiave], [d.nome, 'it', d.chiave], [d.chiave.replaceAll('-', ' '), 'it', d.chiave, false]]), ...DISEGNI.flatMap((d) => singolari(t(d.nome), linguaApp()).map((x): Voce => [x, linguaApp(), d.chiave, false])) /* dopo tutti i nomi: «cerchio» è il disegno che si chiama così, non uno dei «Cerchi» */, ...vociCose().flatMap(([n, l, k]): Voce[] => { const d = ANCHE_DISEGNI.get(k); return d ? [[n, l, d]] : []; })];
 let fatti: { lingua: string; cose: Indice; disegni: Indice } | null = null;
 const indici = (): NonNullable<typeof fatti> => (fatti?.lingua === linguaApp() ? fatti : (fatti = { lingua: linguaApp(), cose: indicizza(vociCose()), disegni: indicizza(vociDisegni()) }));
 
