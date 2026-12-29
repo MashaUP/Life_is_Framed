@@ -6,14 +6,19 @@ import { ingombro } from '../../disegno/elementi.ts';
 import { angoliPagina, casellaSotto, esitoSotto, insieme, sullaPagina, toccato } from '../../disegno/misure.ts';
 import { disegnaPagina } from '../../disegno/pagina.ts';
 import { eGiro } from '../../modelli/disegni.ts';
-import { cambia, conSeguito, muovi, siMuove, trova } from '../../modelli/operazioni.ts';
+import { aggiungi, cambia, conSeguito, muovi, siMuove, trova } from '../../modelli/operazioni.ts';
 import { soloOriginale } from '../../modelli/pagine.ts';
 import { angolo, limita, siToccano } from '../../nucleo/geometria.ts';
 import { applica, inversa, per, ruota, scala, sposta, type Matrice } from '../../nucleo/matrice.ts';
 import { arco } from '../../nucleo/tratto.ts';
 import type { ElFoto, Elemento, ElNota, ElScelta, Guida, Id, Pagina, Punto, Rett } from '../../nucleo/tipi.ts';
 import { puntata } from '../../nucleo/valori.ts';
-import { preferenze } from '../usa.ts';
+import { rinnovaElementi } from '../../dati/progetti.ts';
+import { casuale } from '../../nucleo/rumore.ts';
+import { ANCORA, attesaLunga, COLPETTO, ditaMie, DOPPIO, FERMO } from '../gesti.ts';
+import { vibra } from '../tatto.ts';
+import { conMovimento, preferenze } from '../usa.ts';
+import { REGOLAZIONI, regolazione, valoreDi } from './regola.ts';
 import { DI_MASCHERA, type Editore } from './stato.ts';
 import { Selettore } from './selettore.ts';
 import { t } from '../../nucleo/lingue.ts';
@@ -52,7 +57,16 @@ export class Tavolo {
   w = 1; h = 1; dpr = 1;
   private readonly puntatori = new Map<number, Punto>();
   private gesto: Gesto | null = null;
-  private pizzico: { d: number; a: number; c: Punto; vista: { zoom: number; x: number; y: number }; el: { base: Map<Id, Elemento>; centro: Punto; g: string } | null } | null = null;
+  private pizzico: { d: number; a: number; c: Punto; vista: { zoom: number; x: number; y: number }; el: { base: Map<Id, Elemento>; centro: Punto; g: string } | null; partito: boolean } | null = null;
+  /** Le dita di questo tocco: quante, da dove, da quando. Un colpetto è breve e fermo. */
+  private colpo = { t: 0, dita: 0, da: new Map<number, Punto>(), mosso: false };
+  private attesaPressione: ReturnType<typeof setTimeout> | undefined;
+  /** Che cosa sta facendo una pressione lunga finché il dito non si alza. */
+  private tenuto: 'originale' | 'menu' | null = null;
+  /** Gradi o percentuale da mostrare accanto al dito mentre si gira o si ingrandisce. */
+  private misura1: string | null = null;
+  private conManiglia = false;
+  private volo = 0;
   private vuole = { pagina: true, sopra: true };
   private rAF = 0;
   private attesaZoom: ReturnType<typeof setTimeout> | undefined;
@@ -78,14 +92,14 @@ export class Tavolo {
     this.lente.className = 'lente'; this.lente.hidden = true; this.lente.setAttribute('aria-hidden', 'true'); sotto.after(this.lente);
     this.selettore = new Selettore(this); this.matita = new Matita(this); this.ritaglio = new Ritaglio(this);
     const su = <K extends keyof HTMLElementEventMap>(n: K, f: (e: HTMLElementEventMap[K]) => void, o?: AddEventListenerOptions): void => { palco.addEventListener(n, f as EventListener, o); this.vie.push(() => palco.removeEventListener(n, f as EventListener, o)); };
-    su('pointerdown', this.giu); su('pointermove', this.muove); su('pointerup', this.su); su('pointercancel', this.via); su('pointerleave', () => { this.puntatore.dentro = false; this.sfiorato = null; this.aggiorna(false); });
-    su('wheel', this.rotella, { passive: false }); su('dblclick', this.doppio); su('contextmenu', (e) => e.preventDefault());
+    su('pointerdown', this.giu); su('pointermove', this.muove); su('pointerup', this.su); su('pointercancel', this.via); su('touchend', this.alzato, { passive: false }); const lascia = ditaMie(palco); if (lascia) this.vie.push(lascia); su('pointerleave', () => { this.puntatore.dentro = false; this.sfiorato = null; this.aggiorna(false); });
+    su('wheel', this.rotella, { passive: false }); su('dblclick', this.doppio); su('contextmenu', this.tastoDestro);
     const oss = new ResizeObserver(() => this.misura()); oss.observe(palco); this.vie.push(() => oss.disconnect());
     this.vie.push(ed.iscrivi(() => this.cambiato()), quandoPronta(() => { this.selettore.arrivata(); this.lenteDi = null; this.aggiorna(); }));
     const font = (): void => this.aggiorna(); document.fonts.addEventListener('loadingdone', font); this.vie.push(() => document.fonts.removeEventListener('loadingdone', font));
     this.misura();
   }
-  distruggi(): void { cancelAnimationFrame(this.rAF); clearTimeout(this.attesaZoom); clearTimeout(this.attesaLente); for (const f of this.vie) f(); this.sotto.width = 0; this.lente.width = 0; this.lente.remove(); lasciaVicine(); }
+  distruggi(): void { cancelAnimationFrame(this.rAF); cancelAnimationFrame(this.volo); clearTimeout(this.attesaPressione); clearTimeout(this.attesaZoom); clearTimeout(this.attesaLente); for (const f of this.vie) f(); this.sotto.width = 0; this.lente.width = 0; this.lente.remove(); lasciaVicine(); }
 
   // ── Vista ──────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -105,13 +119,29 @@ export class Tavolo {
   /** Inquadra un riquadro della pagina. */
   inquadra(r: Rett): void { const z = limita(Math.min((this.w * 0.72) / Math.max(40, r.w), (this.h * 0.72) / Math.max(40, r.h)), 0.1, 6); this.vista({ zoom: z, x: this.w / 2 - (r.x + r.w / 2) * z, y: this.h / 2 - (r.y + r.h / 2) * z }); }
 
+  /** Cambia inquadratura in un batter d'occhio, senza saltare. */
+  private vola(z: { zoom: number; x: number; y: number } | null): void {
+    const a = this.ed.stato.vista; let b = z; if (!b) { this.adatta(); b = this.ed.stato.vista; if (!conMovimento()) return; } else if (!conMovimento()) { this.vista(b); return; }
+    const fine = b, t0 = performance.now(); cancelAnimationFrame(this.volo);
+    const passo = (): void => { const t = Math.min(1, (performance.now() - t0) / 170), k = 1 - (1 - t) ** 3; if (t < 1) { this.ed.imposta({ vista: { zoom: a.zoom + (fine.zoom - a.zoom) * k, x: a.x + (fine.x - a.x) * k, y: a.y + (fine.y - a.y) * k } }); this.volo = requestAnimationFrame(passo); } else if (z) this.vista(fine); else this.adatta(); };
+    passo();
+  }
+  /** Due tocchi sulla foto: si avvicina quel punto; altri due e torna la scena intera. */
+  avvicina(s: Punto): void { if (!this.ed.stato.adatta) { this.vola(null); return; } const v = this.ed.stato.vista, k = 2.4; this.vola({ zoom: v.zoom * k, x: this.w / 2 - (s.x - v.x) * k, y: this.h / 2 - (s.y - v.y) * k }); }
+  /** Porta un riquadro nel mezzo, ingrandendo solo quanto basta per leggerlo: serve mentre si scrive con la tastiera aperta. */
+  porta(r: Rett): void { const z = limita(Math.min((this.w * 0.86) / Math.max(60, r.w), (this.h * 0.6) / Math.max(40, r.h)), this.ed.stato.vista.zoom, 3); this.vista({ zoom: z, x: this.w / 2 - (r.x + r.w / 2) * z, y: this.h / 2 - (r.y + r.h / 2) * z }); }
+
   aPagina(s: Punto): Punto { const v = this.ed.stato.vista; return { x: (s.x - v.x) / v.zoom, y: (s.y - v.y) / v.zoom }; }
   aSchermo(q: Punto): Punto { const v = this.ed.stato.vista; return { x: q.x * v.zoom + v.x, y: q.y * v.zoom + v.y }; }
   suPalco(e: { clientX: number; clientY: number }): Punto { const r = this.palco.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 
   // ── Disegno ────────────────────────────────────────────────────────────────────────────────────────────
 
-  private cambiato(): void { const s = this.ed.stato; this.selettore.cambiato(); this.ritaglio.cambiato(); const p = this.ed.pagina, u = this.ultima; if (p.w !== u.p?.w || p.h !== u.p?.h) { if (s.adatta && u.p) { this.ultima.p = p; this.adatta(); } } this.aggiorna(p !== u.p || s.anima !== u.anima || s.confronto !== u.confronto || s.gesto !== u.gesto); }
+  private cambiato(): void { const s = this.ed.stato; this.selettore.cambiato(); this.ritaglio.cambiato(); const p = this.ed.pagina, u = this.ultima; if (p.w !== u.p?.w || p.h !== u.p?.h) { if (s.adatta && u.p) { this.ultima.p = p; this.adatta(); } } const f = `${s.scrive ?? ''}`; this.aggiorna(p !== u.p || s.prova !== this.provata || f !== this.scritta || s.anima !== u.anima || s.confronto !== u.confronto || s.gesto !== u.gesto); this.provata = s.prova; this.scritta = f; }
+  private provata: Pagina | null = null;
+  private scritta = '';
+  /** La pagina da disegnare: la prova se ce n'è una, e senza il testo che si sta scrivendo sopra la scena. */
+  private daVedere(p: Pagina): Pagina { const s = this.ed.stato, q = s.prova ?? p; return !s.scrive ? q : { ...q, elementi: q.elementi.map((e) => (e.id !== s.scrive ? e : e.tipo === 'nota' || e.tipo === 'fumetto' ? { ...e, testo: '' } : { ...e, visibile: false })) }; }
   aggiorna(pagina = true): void { if (pagina) this.vuole.pagina = true; this.vuole.sopra = true; if (!this.rAF) this.rAF = requestAnimationFrame(this.quadro); }
   /** Pixel veri per unità: la nitidezza segue lo zoom fino al limite di memoria. */
   private kPer(p: Pagina, zoom: number): number { const max = this.dpr >= 2 && this.w < 700 ? 4.2e6 : 8.5e6; return Math.min(zoom * this.dpr, Math.sqrt(max / (p.w * p.h))); }
@@ -126,7 +156,7 @@ export class Tavolo {
       const t = performance.now(), W = Math.max(1, Math.round(p.w * k)), H = Math.max(1, Math.round(p.h * k)), g = this.sotto.getContext('2d')!;
       if (this.sotto.width !== W || this.sotto.height !== H) { this.sotto.width = W; this.sotto.height = H; }
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
-      const q = s.confronto ? soloOriginale(p) : p;
+      const q = s.confronto ? soloOriginale(p) : this.daVedere(p);
       disegnaPagina(g, q, { k, risorse: perEditor, animato: s.anima, tempo: (performance.now() - this.t0) / 1000, bozza: s.gesto });
       this.ultima = { p, k, gesto: s.gesto, anima: s.anima, confronto: s.confronto }; this.vuole.pagina = false; this.tempo = performance.now() - t;
       if (s.anima && siMuove(p)) setTimeout(() => this.aggiorna(), Math.max(16, 66 - this.tempo));
@@ -136,7 +166,7 @@ export class Tavolo {
 
   /** Oltre un certo ingrandimento la pagina intera non può essere nitida: non ci starebbe in memoria. Quando ci si ferma si ridisegna nitida la sola parte che si vede. */
   private guardaLente(): void {
-    const s = this.ed.stato, p = this.ed.pagina, v = s.vista, d = this.lenteDi, serve = v.zoom * this.dpr > this.ultima.k * 1.15 && !s.anima && !s.gesto && !this.gesto && !this.pizzico && s.strumento !== 'ritaglia' && p.sfondo.tipo !== 'trasparente' && !p.elementi.some((e) => e.visibile && e.tipo === 'overlay' && DI_TUTTA.has(e.effetto));
+    const s = this.ed.stato, p = this.ed.pagina, v = s.vista, d = this.lenteDi, serve = v.zoom * this.dpr > this.ultima.k * 1.15 && !s.anima && !s.gesto && !this.gesto && !this.pizzico && !s.prova && !s.scrive && s.strumento !== 'ritaglia' && p.sfondo.tipo !== 'trasparente' && !p.elementi.some((e) => e.visibile && e.tipo === 'overlay' && DI_TUTTA.has(e.effetto));
     if (serve && d && d.p === p && d.confronto === s.confronto && d.zoom === v.zoom && d.x === v.x && d.y === v.y && d.w === this.w && d.h === this.h) { this.lente.hidden = false; return; }
     this.lente.hidden = true; clearTimeout(this.attesaLente); if (serve) this.attesaLente = setTimeout(() => this.disegnaLente(), Math.max(200, Math.min(1500, this.costoLente * 3)));
   }
@@ -151,7 +181,7 @@ export class Tavolo {
 
   /** Accanto all'angolo in alto a destra della selezione; se non c'è posto passa a sinistra, se no dentro. Mentre si trascina sparisce. */
   private posaVolante(): void {
-    const b = this.volante; if (!b) return; const { ed } = this, s = ed.stato, l = ed.sceltiEl, si = s.strumento === 'seleziona' && !s.confronto && !s.occupato && !this.gesto && l.length > 0; b.hidden = !si; if (!si) return;
+    const b = this.volante; if (!b) return; const { ed } = this, s = ed.stato, l = ed.sceltiEl, si = s.strumento === 'seleziona' && !s.confronto && !s.occupato && !s.scrive && !this.gesto && l.length > 0; b.hidden = !si; if (!si) return;
     const p = ed.pagina, veri = l.filter((e) => e.tipo !== 'overlay'), q = (veri.length ? veri.flatMap((e) => angoliPagina(e, p)) : [{ x: 0, y: 0 }, { x: p.w, y: p.h }]).map((x) => this.aSchermo(x)), sx = Math.min(...q.map((x) => x.x)), dx = Math.max(...q.map((x) => x.x)), su = Math.min(...q.map((x) => x.y)), w = b.offsetWidth, h = b.offsetHeight, fuori = 16;
     const x = dx + fuori + w <= this.w - 8 ? dx + fuori : sx - fuori - w >= 8 ? sx - fuori - w : Math.min(dx, this.w) - w - 12, y = limita(x > dx || x < sx ? su : su + 12, 8, this.h - h - 60);
     b.style.transform = `translate(${Math.round(limita(x, 8, this.w - w - 8))}px, ${Math.round(y)}px)`;
@@ -161,7 +191,7 @@ export class Tavolo {
   private aiuti(): void {
     const { g, ed } = this, s = ed.stato, p = ed.pagina;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, this.w, this.h);
-    if (s.strumento === 'ritaglia') { this.ritaglio.disegna(g); return; }
+    if (s.strumento === 'ritaglia') { this.ritaglio.disegna(g); this.lenteDito(); return; }
     if (s.confronto) return;
     if (DI_MASCHERA.has(s.strumento)) this.selettore.disegna(g);
     if (s.strumento === 'disegna') this.matita.disegna(g);
@@ -171,6 +201,27 @@ export class Tavolo {
     if (this.scelta) { const a = this.aSchermo(this.scelta), z = s.vista.zoom; g.fillStyle = 'rgba(169,172,255,.14)'; g.strokeStyle = COLORE.linea; g.lineWidth = 1; g.fillRect(a.x, a.y, this.scelta.w * z, this.scelta.h * z); g.strokeRect(a.x, a.y, this.scelta.w * z, this.scelta.h * z); }
     if (s.strumento === 'fuoco') this.fuoco();
     if (preferenze().righelli) this.righelli();
+    this.lenteDito(); this.etichettaMisura();
+  }
+  /** Il punto coperto dal dito, ingrandito due volte nell'angolo opposto. Solo mentre serve precisione: ritaglio, selezione, maniglie, contagocce. */
+  private lenteDito(): void {
+    const { g, ed } = this, s = ed.stato, str = s.strumento, p = this.puntatore; if (!preferenze().lente || p.tipo === 'mouse' || !this.gesto || this.puntatori.size !== 1 || !(str === 'ritaglia' || str === 'contagocce' || str === 'fuoco' || DI_MASCHERA.has(str) || this.conManiglia)) return;
+    const R = Math.min(58, this.w * 0.18), z = str === 'contagocce' ? 5 : 2, x = p.s.x < this.w / 2 ? this.w - R - 12 : R + 12, y = R + 12, l = R / z, d = this.dpr;
+    // La tela di sopra si copia prima di disegnarci la lente: così dentro si vedono anche pennello e contorni
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 14; g.fillStyle = '#05070f'; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; g.clip();
+    if (str !== 'ritaglia') { const v = s.vista, k = this.sotto.width / (ed.pagina.w * v.zoom); g.drawImage(this.sotto, (p.s.x - l - v.x) * k, (p.s.y - l - v.y) * k, 2 * l * k, 2 * l * k, x - R, y - R, 2 * R, 2 * R); }
+    if (str !== 'contagocce') g.drawImage(this.sopra, (p.s.x - l) * d, (p.s.y - l) * d, 2 * l * d, 2 * l * d, x - R, y - R, 2 * R, 2 * R);
+    g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.stroke(); g.lineWidth = 1.25; g.beginPath(); g.moveTo(x - 9, y); g.lineTo(x + 9, y); g.moveTo(x, y - 9); g.lineTo(x, y + 9); g.stroke();
+    if (str === 'contagocce') { const c = this.coloreA(p.s); if (c) { g.strokeStyle = c; g.lineWidth = 9; g.beginPath(); g.arc(x, y, R - 7, 0, Math.PI * 2); g.stroke(); } }
+  }
+  /** Il colore del punto, preso dal disegno: vale su ogni telefono, anche dove il browser non ha un contagocce. */
+  private coloreA(s: Punto): string | null {
+    const v = this.ed.stato.vista, k = this.sotto.width / (this.ed.pagina.w * v.zoom), x = Math.floor((s.x - v.x) * k), y = Math.floor((s.y - v.y) * k); if (x < 0 || y < 0 || x >= this.sotto.width || y >= this.sotto.height) return null;
+    try { const [r, g, b, a] = this.sotto.getContext('2d')!.getImageData(x, y, 1, 1).data; return a ? `#${[r!, g!, b!].map((n) => n.toString(16).padStart(2, '0')).join('')}` : null; } catch { return null; }
+  }
+  private etichettaMisura(): void {
+    const t = this.misura1, { g } = this; if (!t || !preferenze().misure || !(this.gesto || this.pizzico)) return; const s = this.puntatore.s, dita = this.puntatore.tipo !== 'mouse'; g.font = '600 14px Cabin, sans-serif';
+    const w = g.measureText(t).width + 20, x = limita(s.x - w / 2, 6, this.w - w - 6), y = limita(s.y - (dita ? 86 : 44), 6, this.h - 34); g.fillStyle = 'rgba(9,13,28,.9)'; g.beginPath(); g.roundRect(x, y, w, 28, 14); g.fill(); g.fillStyle = '#f1f3fc'; g.textBaseline = 'middle'; g.fillText(t, x + 10, y + 14.5);
   }
   private linea(x: { asse: 'x' | 'y'; pos: number }, colore: string, spessore: number): void { const { g } = this, q = this.aSchermo({ x: x.pos, y: x.pos }); g.strokeStyle = colore; g.lineWidth = spessore; g.beginPath(); if (x.asse === 'x') { g.moveTo(Math.round(q.x) + 0.5, 0); g.lineTo(Math.round(q.x) + 0.5, this.h); } else { g.moveTo(0, Math.round(q.y) + 0.5); g.lineTo(this.w, Math.round(q.y) + 0.5); } g.stroke(); }
 
@@ -243,34 +294,70 @@ export class Tavolo {
     const s = this.suPalco(e); this.puntatori.set(e.pointerId, s); this.puntatore = { q: this.aPagina(s), s, dentro: true, tipo: e.pointerType };
     try { this.palco.setPointerCapture(e.pointerId); } catch { /* puntatore già rilasciato */ }
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
-    if (this.puntatori.size === 2) { this.gesto?.annulla?.(); this.gesto = null; this.iniziaPizzico(); return; }
-    if (this.puntatori.size > 2) return;
+    clearTimeout(this.attesaPressione); cancelAnimationFrame(this.volo); const quante = this.puntatori.size, ora = performance.now(); // chi tocca mentre l'inquadratura si sposta ha la precedenza
+    if (quante === 1) { this.conManiglia = false; this.tenuto = null; this.zitto = false; } if (quante === 1) this.colpo = { t: ora, dita: 1, da: new Map([[e.pointerId, s]]), mosso: false }; else { this.colpo.dita = Math.max(this.colpo.dita, quante); this.colpo.da.set(e.pointerId, s); if (quante === 2) this.colpo.t = ora; }
+    if (quante === 2) { this.gesto?.annulla?.(); this.gesto = null; this.lascia(); this.iniziaPizzico(); return; }
+    if (quante > 2) return;
     const q = this.aPagina(s), str = this.ed.stato.strumento;
     if (e.button === 1 || str === 'mano' || this.spazio) { this.gesto = this.trascinaVista(s); this.cursore(); return; }
     if (e.button === 2) return;
     const righello = str === 'ritaglia' ? null : this.righelloSotto(s); // le guide si tirano fuori con qualsiasi strumento in mano
     if (righello) { this.gesto = this.trascinaGuida(null, righello); this.cursore(); return; }
-    this.gesto = str === 'ritaglia' ? this.ritaglio.inizia(s) : DI_MASCHERA.has(str) ? this.selettore.inizia(q, e) : str === 'disegna' ? this.matita.inizia(q, e) : str === 'fuoco' ? this.spostaFuoco(q) : this.iniziaSelezione(q, s, e);
+    if (this.ed.stato.scrive) { this.ed.imposta({ scrive: null }); return; } // si stava scrivendo sulla scena: toccare fuori finisce lì
+    this.gesto = str === 'ritaglia' ? this.ritaglio.inizia(s) : DI_MASCHERA.has(str) ? this.selettore.inizia(q, e) : str === 'disegna' ? this.matita.inizia(q, e) : str === 'fuoco' ? this.spostaFuoco(q) : str === 'regola' ? this.regola(s) : str === 'timbro' ? this.timbra(q) : str === 'contagocce' ? this.contagocce(s) : this.iniziaSelezione(q, s, e);
+    if (str === 'seleziona' && e.pointerType !== 'mouse' && preferenze().gesti.lungo && !this.conManiglia) this.attesaPressione = setTimeout(() => this.tieni(q, s), attesaLunga());
     this.aggiorna(false); this.cursore();
   };
   private muove = (e: PointerEvent): void => {
     const s = this.suPalco(e); if (this.puntatori.has(e.pointerId)) this.puntatori.set(e.pointerId, s);
     this.puntatore = { q: this.aPagina(s), s, dentro: true, tipo: e.pointerType };
+    const da = this.colpo.da.get(e.pointerId); if (da && !this.colpo.mosso && this.puntatori.has(e.pointerId) && Math.hypot(s.x - da.x, s.y - da.y) > FERMO) { this.colpo.mosso = true; clearTimeout(this.attesaPressione); }
+    if (this.tenuto) return;
     if (this.pizzico) { if (this.puntatori.size >= 2) this.muoviPizzico(); return; }
     if (this.gesto) { this.gesto.muovi(this.aPagina(s), e); this.aggiorna(false); return; }
     if (e.pointerType !== 'touch') { const str = this.ed.stato.strumento; if (DI_MASCHERA.has(str)) this.selettore.sorvola(this.aPagina(s)); else if (str === 'seleziona') { const h = this.sotto1(this.aPagina(s), 5)?.id ?? null; this.sfiorato = h; } this.cursore(); this.aggiorna(false); }
   };
   private su = (e: PointerEvent): void => {
     if (!this.puntatori.delete(e.pointerId)) return;
-    if (this.pizzico) { if (this.puntatori.size < 2) { this.pizzico = null; this.ed.imposta({ gesto: false }); this.aggiorna(); } return; }
-    const g = this.gesto; this.gesto = null; this.agganci = [];
-    g?.fine?.(this.aPagina(this.suPalco(e)), e);
-    if (this.ed.stato.gesto) this.ed.imposta({ gesto: false });
+    clearTimeout(this.attesaPressione); const c = this.colpo, breve = performance.now() - c.t < COLPETTO;
+    // Un colpetto di due dita annulla, di tre ripete: breve, e senza muoversi. Se no è un ingrandimento
+    if (!this.puntatori.size && c.dita > 1) { this.pizzico = null; this.misura1 = null; if (this.ed.stato.gesto) this.ed.imposta({ gesto: false }); if (breve && !c.mosso && preferenze().gesti.dita) { if (c.dita === 2) this.ed.annulla(); else if (c.dita === 3) this.ed.ripeti(); } this.aggiorna(); return; }
+    if (this.tenuto) { this.lascia(); this.gesto = null; return; }
+    if (this.pizzico) { if (this.puntatori.size < 2) { this.pizzico = null; this.misura1 = null; this.ed.imposta({ gesto: false }); this.aggiorna(); } return; }
+    const g = this.gesto, s = this.suPalco(e); this.gesto = null; this.agganci = []; this.agganciati = ''; this.misura1 = null; this.conManiglia = false;
+    g?.fine?.(this.aPagina(s), e);
+    if (this.ed.stato.gesto || this.ed.stato.cestino !== 'no') this.ed.imposta({ gesto: false, cestino: 'no' });
+    if (e.pointerType !== 'mouse' && c.dita === 1 && !c.mosso && this.ed.stato.strumento === 'seleziona') this.tocco(s);
     this.cursore(); this.aggiorna(false);
   };
-  private via = (e: PointerEvent): void => { this.puntatori.delete(e.pointerId); this.gesto?.annulla?.(); this.gesto = null; this.agganci = []; this.scelta = null; if (this.puntatori.size < 2) this.pizzico = null; if (this.ed.stato.gesto) this.ed.imposta({ gesto: false }); this.aggiorna(); };
+  /** Dopo un tocco il browser manda anche i finti eventi del mouse. Se il dito ha già fatto qualcosa farebbero danni: toglierebbero la scrittura al testo appena aperto, o premerebbero la voce di menu comparsa sotto il dito. */
+  private alzato = (e: TouchEvent): void => { if (this.zitto && e.cancelable) e.preventDefault(); if (!e.touches.length) this.zitto = false; };
+  private zitto = false;
+  /** Il dito si alza dopo una pressione lunga. */
+  private lascia(): void { if (this.tenuto === 'originale') this.ed.imposta({ confronto: false }); this.tenuto = null; }
+  /** Tenere premuto: sulla foto principale si vede l'originale finché non si lascia, su un elemento si apre il suo menu. */
+  private tieni(q: Punto, s: Punto): void {
+    const { ed } = this; if (this.puntatori.size !== 1 || this.colpo.mosso || ed.stato.strumento !== 'seleziona') return;
+    const x = this.sotto1(q, 14), foto = !x || (x.tipo === 'foto' && !!x.principale); if (foto && !ed.fotoAttiva && !this.quandoLungo) return;
+    this.gesto = null; this.scelta = null; this.zitto = true; vibra('lungo');
+    if (foto && ed.pagina.elementi.some((e) => e.tipo === 'foto' && e.risorsa) && !ed.stato.sceglie) { this.tenuto = 'originale'; ed.imposta({ confronto: true }); return; }
+    this.tenuto = 'menu'; this.apriMenu(foto ? null : x!, s);
+  }
+  private apriMenu(x: Elemento | null, s: Punto): void { const r = this.palco.getBoundingClientRect(); if (x && !this.ed.stato.scelti.includes(x.id)) this.ed.tocca(x.id, false); this.quandoLungo?.({ el: x, x: s.x + r.left, y: s.y + r.top }); }
+  /** Il tasto destro del mouse, o il tasto Menu della tastiera: stesso menu. */
+  private tastoDestro = (e: MouseEvent): void => {
+    e.preventDefault(); if ((e as PointerEvent).pointerType === 'touch' || this.puntatore.tipo === 'touch' || (e.target as HTMLElement).closest('button, input, textarea, .sopra-palco') || this.ed.stato.strumento !== 'seleziona' || this.ed.stato.scrive) return;
+    const daTastiera = !e.clientX && !e.clientY, uno = this.ed.scelto; if (daTastiera && uno) { const r = sullaPagina(uno, this.ed.pagina); this.apriMenu(uno, this.aSchermo({ x: r.x + r.w / 2, y: r.y + r.h / 2 })); return; }
+    const s = daTastiera ? { x: this.w / 2, y: this.h / 2 } : this.suPalco(e), x = this.sotto1(this.aPagina(s), 5); this.apriMenu(x && !(x.tipo === 'foto' && x.principale) ? x : null, s);
+  };
+  /** Un tocco solo, breve e fermo. Due di fila, vicini, valgono come un doppio clic. */
+  private tocco(s: Punto): void {
+    const t = performance.now(), u = this.ultimoTocco, due = t - u.quando < DOPPIO && Math.hypot(s.x - u.x, s.y - u.y) < 40; this.ultimoTocco = due ? { quando: 0, x: 0, y: 0 } : { quando: t, x: s.x, y: s.y }; if (!due || this.ed.stato.sceglie) return; this.zitto = true;
+    const q = this.aPagina(s), x = this.sotto1(q, 14); if ((!x || (x.tipo === 'foto' && x.principale)) && preferenze().gesti.ingrandisci) { this.avvicina(s); return; } if (x) this.apriSotto(x, q);
+  }
+  private via = (e: PointerEvent): void => { this.puntatori.delete(e.pointerId); clearTimeout(this.attesaPressione); this.lascia(); this.colpo.mosso = true; this.misura1 = null; this.conManiglia = false; if (this.ed.stato.cestino !== 'no') this.ed.imposta({ cestino: 'no' }); this.gesto?.annulla?.(); this.gesto = null; this.agganci = []; this.scelta = null; if (this.puntatori.size < 2) this.pizzico = null; if (this.ed.stato.gesto) this.ed.imposta({ gesto: false }); this.aggiorna(); };
   /** Interrompe il gesto in corso (Esc). Restituisce falso se non c'era niente da interrompere. */
-  interrompi(): boolean { if (this.gesto) { this.gesto.annulla?.(); this.gesto = null; this.agganci = []; this.scelta = null; this.ed.imposta({ gesto: false }); this.aggiorna(); return true; } return DI_MASCHERA.has(this.ed.stato.strumento) ? this.selettore.interrompi() : false; }
+  interrompi(): boolean { if (this.gesto) { this.gesto.annulla?.(); this.gesto = null; this.misura1 = null; this.conManiglia = false; this.agganci = []; this.scelta = null; this.ed.imposta({ gesto: false }); this.aggiorna(); return true; } return DI_MASCHERA.has(this.ed.stato.strumento) ? this.selettore.interrompi() : false; }
   tieniSpazio(v: boolean): void { if (this.spazio !== v) { this.spazio = v; this.cursore(); } }
 
   private cursore(): void {
@@ -285,20 +372,27 @@ export class Tavolo {
   private rotella = (e: WheelEvent): void => {
     e.preventDefault();
     const s = this.suPalco(e), v = this.ed.stato.vista, k = e.deltaMode === 1 ? 16 : 1;
-    if (this.ed.stato.strumento === 'ritaglia') return;
+    if (this.ed.stato.strumento === 'ritaglia') return; cancelAnimationFrame(this.volo);
     if (e.ctrlKey || e.metaKey) this.zooma(v.zoom * Math.exp(-e.deltaY * k * (Math.abs(e.deltaY) < 50 ? 0.012 : 0.0022)), s); else this.vista({ zoom: v.zoom, x: v.x - (e.shiftKey ? e.deltaY : e.deltaX) * k, y: v.y - (e.shiftKey ? 0 : e.deltaY) * k });
   };
   private doppio = (e: MouseEvent): void => {
     if ((e.target as HTMLElement).closest('button, input, .sopra-palco')) return;
     const q = this.aPagina(this.suPalco(e)), str = this.ed.stato.strumento;
     if (DI_MASCHERA.has(str)) { this.selettore.doppio(q); return; }
-    if (str !== 'seleziona') return;
-    const x = this.sotto1(q, 5); if (!x || (this.ed.stato.scelti.includes(x.id) && this.segnoSotto(q) >= 0)) return;
+    if (str !== 'seleziona' || this.puntatore.tipo === 'touch' || this.ed.stato.scrive) return; // con le dita ci pensa «tocco»
+    const x = this.sotto1(q, 5); if (x) this.apriSotto(x, q);
+  };
+  private apriSotto(x: Elemento, q: Punto): void {
+    if (this.ed.stato.scelti.includes(x.id) && this.segnoSotto(q) >= 0) return;
     if (x.gruppo && this.ed.stato.scelti.length > 1) { this.ed.tocca(x.id, false, true); return; }
     this.ed.tocca(x.id, false, true); this.quandoDoppio?.(x);
-  };
+  }
   /** Chi sta fuori può reagire al doppio tocco (di solito: scrivere nel testo). */
   quandoDoppio: ((e: Elemento, tastiera?: boolean) => void) | null = null;
+  /** E alla pressione lunga, o al tasto destro: apre il menu di ciò che c'è sotto. Senza elemento, il punto è vuoto. */
+  quandoLungo: ((x: { el: Elemento | null; x: number; y: number }) => void) | null = null;
+  /** Il contagocce consegna qui il colore del punto toccato. */
+  quandoColore: ((c: string) => void) | null = null;
 
   // ── Due dita ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -308,12 +402,13 @@ export class Tavolo {
     // Con le dita sull'elemento scelto si trasforma lui, altrimenti si muove la vista.
     const sopra = scelti.some((e) => { const r = sullaPagina(e, ed.pagina), m = 40 / ed.stato.vista.zoom; return q.x > r.x - m && q.y > r.y - m && q.x < r.x + r.w + m && q.y < r.y + r.h + m; }) && !(scelti.length === 1 && scelti[0]!.tipo === 'foto' && scelti[0]!.principale);
     const ids = sopra ? conSeguito(ed.pagina, ed.stato.scelti) : [];
-    this.pizzico = { ...u, vista: ed.stato.vista, el: sopra ? { base: new Map(ids.map((id) => [id, trova(ed.pagina, id)!])), centro: q, g: gestoNuovo('pizzico') } : null };
+    this.pizzico = { ...u, vista: ed.stato.vista, el: sopra ? { base: new Map(ids.map((id) => [id, trova(ed.pagina, id)!])), centro: q, g: gestoNuovo('pizzico') } : null, partito: false };
   }
   private muoviPizzico(): void {
-    const z = this.pizzico!, u = this.due(), k = u.d / z.d;
+    const z = this.pizzico!, u = this.due(); if (!z.partito) { if (!this.colpo.mosso) return; Object.assign(z, u, { partito: true, vista: this.ed.stato.vista }); if (z.el) z.el.centro = this.aPagina(u.c); } // finché le dita stanno ferme può essere un colpetto
+    const k = u.d / z.d;
     if (!z.el) { if (this.ed.stato.strumento === 'ritaglia') return; const zoom = limita(z.vista.zoom * k, 0.05, 12), f = zoom / z.vista.zoom; this.vista({ zoom, x: u.c.x - (z.c.x - z.vista.x) * f, y: u.c.y - (z.c.y - z.vista.y) * f }); return; }
-    const q = this.aPagina(u.c), giro = angolo(u.a - z.a), rot = Math.abs(giro) < 4 ? 0 : giro;
+    const q = this.aPagina(u.c), giro = angolo(u.a - z.a), rot = Math.abs(giro) < 4 ? 0 : giro; this.misura1 = `${Math.round(k * 100)}%${rot ? ` · ${Math.round(rot)}°` : ''}`; this.puntatore.s = u.c;
     this.trasforma(z.el.base, per(sposta(q.x, q.y), per(ruota(rot), per(scala(k), sposta(-z.el.centro.x, -z.el.centro.y)))), k, rot, 'Trasforma', z.el.g);
   }
 
@@ -342,27 +437,29 @@ export class Tavolo {
   private trascinaVista(s0: Punto): Gesto { const v = this.ed.stato.vista; return { cursore: 'grabbing', muovi: () => { const s = this.puntatore.s; this.vista({ zoom: v.zoom, x: v.x + s.x - s0.x, y: v.y + s.y - s0.y }); } }; }
 
   private iniziaSelezione(q: Punto, s: Punto, e: PointerEvent): Gesto {
-    const dita = e.pointerType === 'touch', { ed } = this, m = this.presaA(s, dita);
+    const dita = e.pointerType === 'touch', { ed } = this, sceglie = ed.stato.sceglie, m = sceglie ? null : this.presaA(s, dita);
     if (m) {
+      this.conManiglia = true;
       // Le maniglie, larghe come un dito, coprono le spunte e le caselle vicine al bordo: chi tocca senza trascinare vuole il segno che c'è sotto
       const g = this.afferra(m, q), io = ed.stato.scelti[0]; if (!io || this.segnoSotto(q) < 0) return g; let mosso = false;
       return { ...g, muovi: (a, ev) => { if (!mosso && Math.hypot(a.x - q.x, a.y - q.y) * ed.stato.vista.zoom < 6) return; mosso = true; g.muovi(a, ev); }, fine: (a, ev) => { if (mosso) g.fine?.(a, ev); else this.spunta(io, q); } };
     }
     const gu = dita ? undefined : this.guidaA(s);
     if (gu) return this.trascinaGuida(gu, gu.asse);
-    const giaScelto = (x: Elemento | undefined): boolean => !!x && ed.stato.scelti.includes(x.id), piu = e.shiftKey || e.ctrlKey || e.metaKey;
-    let x = this.sotto1(q, dita ? 14 : 5);
+    const giaScelto = (x: Elemento | undefined): boolean => !!x && ed.stato.scelti.includes(x.id), piu = e.shiftKey || e.ctrlKey || e.metaKey || sceglie;
+    let x = this.sotto1(q, dita ? 14 : 5); if (sceglie && x?.bloccato) x = undefined;
     // Con Alt si pesca quello sotto: utile quando un elemento ne copre un altro.
     if (e.altKey && x) { const p = ed.pagina, sotto = [...p.elementi].reverse().filter((y) => y.visibile && toccato(y, p, q, 4 / ed.stato.vista.zoom, perEditor.maschera)), i = sotto.findIndex((y) => giaScelto(y)); x = sotto[(i + 1) % sotto.length] ?? x; }
     if (x && !x.bloccato && x.tipo !== 'soggetto') {
       const gia = giaScelto(x), id = x.id;
-      if (!gia) ed.tocca(id, piu); else if (piu) { ed.tocca(id, true); return { muovi: () => {} }; }
-      return this.sposta(q, () => { if (gia && ed.stato.scelti.length > 1 && !piu) ed.tocca(id, false); else if (gia) this.spunta(id, q); });
+      if (!gia) ed.tocca(id, piu); else if (piu && !sceglie) { ed.tocca(id, true); return { muovi: () => {} }; }
+      // «Scegline altre»: chi è già scelto si toglie con un tocco, ma si può ancora trascinare insieme agli altri
+      return this.sposta(q, () => { if (sceglie) { if (gia) ed.tocca(id, true); } else if (gia && ed.stato.scelti.length > 1 && !piu) ed.tocca(id, false); else if (gia && this.segnoSotto(q) >= 0) this.spunta(id, q); else if (gia && dita) this.pescaSotto(id, q); });
     }
     // Su un soggetto, su un elemento bloccato o sul vuoto: trascinando si apre un riquadro di selezione, toccando si sceglie.
     const prima = piu ? ed.stato.scelti : [];
     return { muovi: () => { const a = this.puntatore.q, r = { x: Math.min(q.x, a.x), y: Math.min(q.y, a.y), w: Math.abs(a.x - q.x), h: Math.abs(a.y - q.y) }; if (r.w + r.h < 8 / ed.stato.vista.zoom) return; this.scelta = r; const p = ed.pagina, dentro = p.elementi.filter((y) => y.visibile && !y.bloccato && y.tipo !== 'soggetto' && y.tipo !== 'overlay' && siToccano(r, sullaPagina(y, p))).map((y) => y.id); ed.scegli([...new Set([...prima, ...dentro])]); },
-      fine: () => { if (!this.scelta) { if (x) ed.tocca(x.id, piu); else if (!piu) ed.scegli([]); this.toccoLungo(q, x); } this.scelta = null; }, annulla: () => { this.scelta = null; ed.scegli(prima); } };
+      fine: () => { if (!this.scelta) { if (x) { if (dita && !piu && giaScelto(x)) this.pescaSotto(x.id, q); else ed.tocca(x.id, piu); } else if (!piu) ed.scegli([]); } this.scelta = null; }, annulla: () => { this.scelta = null; ed.scegli(prima); } };
   }
   /** Dove sta, in ciò che è già scelto, un segno che si cambia con un tocco: la spunta o la x di una scelta, la casella di un biglietto. */
   private segnoSotto(q: Punto): number { const e = this.ed.scelto, aria = (this.puntatore.tipo === 'touch' ? 14 : 5) / this.ed.stato.vista.zoom; return e?.bloccato ? -1 : e?.tipo === 'scelta' ? esitoSotto(e, q, aria) : e?.tipo === 'nota' && e.caselle ? casellaSotto(e, q, aria) : -1; }
@@ -373,8 +470,11 @@ export class Tavolo {
     if (e.tipo === 'scelta') ed.cambia<ElScelta>(e.opzioni[i]!.esito === 'si' ? 'Dalla spunta alla x' : 'Dalla x alla spunta', (s) => ({ ...s, opzioni: s.opzioni.map((o, j) => (j === i ? { ...o, esito: o.esito === 'si' ? 'no' : 'si' } : o)) }), null, [id]);
     else ed.cambia<ElNota>('Spunta la casella', (n) => ({ ...n, testo: n.testo.split('\n').map((r, j) => (j === i ? r.replace(/^(\s*\[)( |x|X)(\])/, (_, a: string, b: string, c: string) => `${a}${b === ' ' ? 'x' : ' '}${c}`) : r)).join('\n') }), null, [id]);
   }
-  /** Sul telefono due tocchi veloci valgono come un doppio clic. */
-  private toccoLungo(q: Punto, x: Elemento | undefined): void { const t = performance.now(), u = this.ultimoTocco; this.ultimoTocco = { quando: t, x: q.x, y: q.y }; if (x && this.puntatore.tipo === 'touch' && t - u.quando < 320 && Math.hypot(q.x - u.x, q.y - u.y) < 40) this.quandoDoppio?.(x); }
+  /** Un secondo tocco, non ravvicinato, su ciò che è già scelto prende quello che c'è sotto; arrivati in fondo si ricomincia da sopra. Con il mouse lo fa Alt. */
+  private pescaSotto(id: Id, q: Punto): void {
+    if (performance.now() - this.ultimoTocco.quando < ANCORA) return; const p = this.ed.pagina, aria = 14 / this.ed.stato.vista.zoom, tutti = [...p.elementi].reverse().filter((y) => y.visibile && toccato(y, p, q, aria, perEditor.maschera)), l = tutti.filter((y) => !y.bloccato && y.tipo !== 'overlay'), i = l.findIndex((y) => y.id === id), n = l[(i + 1) % Math.max(1, l.length)];
+    if (n && n.id !== id) { this.ed.tocca(n.id, false, true); this.ed.di(`Scelto: ${n.nome}`); }
+  }
 
   /** Linee a cui ci si può agganciare: pagina, guide e altri elementi. */
   private riferimenti(esclusi: ReadonlySet<Id>): { x: number[]; y: number[] } {
@@ -388,22 +488,26 @@ export class Tavolo {
     const d = 7 / this.ed.stato.vista.zoom, cerca = (mie: number[], sue: number[]): { d: number; pos: number } | null => { let best: { d: number; pos: number } | null = null; for (const m of mie) for (const s of sue) if (Math.abs(s - m) < (best ? Math.abs(best.d) : d)) best = { d: s - m, pos: s }; return best; };
     const x = cerca([r.x, r.x + r.w / 2, r.x + r.w], rif.x), y = cerca([r.y, r.y + r.h / 2, r.y + r.h], rif.y);
     this.agganci = [...(x ? [{ asse: 'x' as const, pos: x.pos }] : []), ...(y ? [{ asse: 'y' as const, pos: y.pos }] : [])];
+    const dove = this.agganci.map((g) => `${g.asse}${Math.round(g.pos)}`).join(); if (dove && dove !== this.agganciati) vibra('aggancio'); this.agganciati = dove;
     return { x: x?.d ?? 0, y: y?.d ?? 0 };
   }
+  /** Le linee a cui si è agganciati adesso: il colpetto si dà una volta sola, quando cambiano. */
+  private agganciati = '';
 
   private sposta(q0: Punto, seFermo: () => void): Gesto {
     const { ed } = this, p = ed.pagina, ids = conSeguito(p, ed.stato.scelti).filter((id) => { const e = trova(p, id); return e && !e.bloccato && e.tipo !== 'soggetto' && e.tipo !== 'overlay'; });
     const base = new Map(ids.map((id) => [id, trova(p, id)!])), r = insieme([...base.values()], p), g = gestoNuovo('sposta'), rif = this.riferimenti(new Set(ids)), soglia = (this.puntatore.tipo === 'touch' ? 9 : 3) / ed.stato.vista.zoom;
     const conFoto = new Set([...base.values()].filter((e) => e.tipo === 'foto').map((e) => e.id)), punta = (e: Elemento): boolean => { const s = e.soggetto ? trova(p, e.soggetto) : undefined; return s?.tipo === 'soggetto' && conFoto.has(s.foto); };
-    let partito = false;
+    let partito = false; const dita = this.puntatore.tipo === 'touch' && ids.length > 0 && ![...base.values()].some((e) => e.tipo === 'foto' && e.principale), zona = (): boolean => Math.abs(this.puntatore.s.x - this.w / 2) < 76 && this.puntatore.s.y > this.h - 78;
     return { cursore: 'move', muovi: (q, e) => {
       let dx = q.x - q0.x, dy = q.y - q0.y;
       if (!partito && Math.hypot(dx, dy) < soglia) return;
       if (!partito) { partito = true; this.inGesto(); }
+      if (dita) { const c = zona() ? 'sopra' : 'pronto'; if (ed.stato.cestino !== c) { if (c === 'sopra') vibra('aggancio'); ed.imposta({ cestino: c }); } }
       if (e.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
       if (preferenze().aggancia && !e.ctrlKey && !e.metaKey) { const a = this.aggancia({ x: r.x + dx, y: r.y + dy, w: r.w, h: r.h }, rif); if (!(e.shiftKey && dx === 0)) dx += a.x; if (!(e.shiftKey && dy === 0)) dy += a.y; } else this.agganci = [];
       ed.modifica(ids.length > 1 ? `Sposta ${ids.length} elementi` : `Sposta «${base.get(ids[0]!)?.nome ?? ''}»`, (n) => cambia(n, ids, (x) => muovi(base.get(x.id)!, dx, dy, e.altKey || punta(x))), g);
-    }, fine: () => { if (!partito) seFermo(); }, annulla: () => { if (partito) ed.modifica('Sposta', (n) => cambia(n, ids, (x) => base.get(x.id)!), g); } };
+    }, fine: () => { if (!partito) seFermo(); else if (dita && zona()) { ed.disfa(); ed.elimina(); } }, annulla: () => { if (partito) ed.modifica('Sposta', (n) => cambia(n, ids, (x) => base.get(x.id)!), g); } };
   }
 
   private afferra(m: Maniglia, q0: Punto): Gesto {
@@ -427,31 +531,54 @@ export class Tavolo {
       return { cursore: 'grabbing', annulla: torna, muovi: (q, e) => {
         let d = ((Math.atan2(q.y - c.y, q.x - c.x) - a0) * 180) / Math.PI; const fin = (solo ? e0.rot : 0) + d;
         if (e.shiftKey) d += Math.round(fin / 15) * 15 - fin; else { const v = Math.round(fin / 45) * 45; if (Math.abs(v - fin) < 2.5) d += v - fin; }
-        this.trasforma(base, per(sposta(c.x, c.y), per(ruota(d), sposta(-c.x, -c.y))), 1, d, scelti.length > 1 ? 'Ruota la selezione' : `Ruota «${nome}»`, g);
+        this.misura1 = `${Math.round(angolo((solo ? e0.rot : 0) + d))}°`; this.trasforma(base, per(sposta(c.x, c.y), per(ruota(d), sposta(-c.x, -c.y))), 1, d, scelti.length > 1 ? 'Ruota la selezione' : `Ruota «${nome}»`, g);
       } };
     }
     const [ax, ay] = ANGOLI[OPPOSTO[m.presa]!]!, [bx, by] = ANGOLI[m.presa]!;
     if (scelti.length > 1) {
       const r = insieme(scelti, p), fermo = { x: r.x + r.w * ax, y: r.y + r.h * ay }, mio = { x: r.x + r.w * bx, y: r.y + r.h * by }, c0 = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-      return { annulla: torna, muovi: (q, e) => { const o = e.altKey ? c0 : fermo, k = Math.max(0.05, ((q.x - o.x) * (mio.x - o.x) + (q.y - o.y) * (mio.y - o.y)) / ((mio.x - o.x) ** 2 + (mio.y - o.y) ** 2)); this.trasforma(base, per(sposta(o.x, o.y), per(scala(k), sposta(-o.x, -o.y))), k, 0, 'Ridimensiona la selezione', g); } };
+      return { annulla: torna, muovi: (q, e) => { const o = e.altKey ? c0 : fermo, k = Math.max(0.05, ((q.x - o.x) * (mio.x - o.x) + (q.y - o.y) * (mio.y - o.y)) / ((mio.x - o.x) ** 2 + (mio.y - o.y) ** 2)); this.misura1 = `${Math.round(k * 100)}%`; this.trasforma(base, per(sposta(o.x, o.y), per(scala(k), sposta(-o.x, -o.y))), k, 0, 'Ridimensiona la selezione', g); } };
     }
     const M = matriceDi(e0), inv = inversa(M), r = ingombro(e0, p);
     if (m.presa.length === 2) {
       const la = { x: r.x + r.w * ax, y: r.y + r.h * ay }, lb = { x: r.x + r.w * bx, y: r.y + r.h * by };
-      return { annulla: torna, muovi: (q, e) => { const o = e.altKey ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : la, l = applica(inv, q), k = Math.max(0.05, ((l.x - o.x) * (lb.x - o.x) + (l.y - o.y) * (lb.y - o.y)) / ((lb.x - o.x) ** 2 + (lb.y - o.y) ** 2)), op = applica(M, o); this.trasforma(base, per(sposta(op.x, op.y), per(scala(k), sposta(-op.x, -op.y))), k, 0, `Ridimensiona «${nome}»`, g); } };
+      return { annulla: torna, muovi: (q, e) => { const o = e.altKey ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : la, l = applica(inv, q), k = Math.max(0.05, ((l.x - o.x) * (lb.x - o.x) + (l.y - o.y) * (lb.y - o.y)) / ((lb.x - o.x) ** 2 + (lb.y - o.y) ** 2)), op = applica(M, o); this.misura1 = `${Math.round(k * 100)}%`; this.trasforma(base, per(sposta(op.x, op.y), per(scala(k), sposta(-op.x, -op.y))), k, 0, `Ridimensiona «${nome}»`, g); } };
     }
     // Lati: cambiano la larghezza o l'altezza; per le foto scoprono o coprono i bordi, senza deformare.
     const oriz = m.presa === 'e' || m.presa === 'w', segno = m.presa === 'e' || m.presa === 's' ? 1 : -1, l0 = applica(inv, q0);
     return { annulla: torna, muovi: (q, ev) => {
       const l = applica(inv, q), d = (oriz ? l.x - l0.x : l.y - l0.y) * segno * (ev.altKey ? 2 : 1);
       uno<Elemento>(`Ridimensiona «${nome}»`, (e) => {
-        const n = allargaLato(e, oriz, d, segno, r); if (n === e) return e;
+        const n = allargaLato(e, oriz, d, segno, r); if (n === e) return e; const dopo = ingombro(n, p); this.misura1 = `${Math.round((oriz ? dopo.w / r.w : dopo.h / r.h) * 100)}%`;
         if (ev.altKey) return n;
         const r1 = ingombro(n, p), fermo = applica(M, oriz ? { x: segno > 0 ? r.x : r.x + r.w, y: r.y + r.h / 2 } : { x: r.x + r.w / 2, y: segno > 0 ? r.y : r.y + r.h }), ora = applica(matriceDi(n), oriz ? { x: segno > 0 ? r1.x : r1.x + r1.w, y: r1.y + r1.h / 2 } : { x: r1.x + r1.w / 2, y: segno > 0 ? r1.y : r1.y + r1.h });
         return { ...n, x: n.x + fermo.x - ora.x, y: n.y + fermo.y - ora.y } as Elemento;
       });
     } };
   }
+
+  // ── Regolare, timbrare, prendere un colore ─────────────────────────────────────────────────────────────
+
+  /** Di lato cambia il valore, in su e in giù quale regolazione: la prima direzione decide, e resta quella finché non si alza il dito. */
+  private regola(s0: Punto): Gesto | null {
+    const { ed } = this, f = ed.fotoAttiva; if (!f?.risorsa) return null; const g = gestoNuovo('regola'), k0 = ed.stato.regola, r0 = regolazione(k0), v0 = valoreDi(f.regolazioni, k0); let verso: 'x' | 'y' | null = null;
+    return { cursore: 'ew-resize', muovi: () => {
+      const s = this.puntatore.s, dx = s.x - s0.x, dy = s.y - s0.y; if (!verso) { if (Math.hypot(dx, dy) < FERMO) return; verso = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'; }
+      if (verso === 'y') { const i = REGOLAZIONI.indexOf(r0), n = REGOLAZIONI[limita(i + Math.round(dy / 34), 0, REGOLAZIONI.length - 1)]!; if (n.k !== ed.stato.regola) { vibra('passo'); ed.imposta({ regola: n.k }); } return; }
+      const v = Math.round(limita(v0 + (dx / Math.max(200, this.w * 0.8)) * (100 - r0.min), r0.min, 100)); this.inGesto(); this.misura1 = `${v > 0 && r0.min < 0 ? '+' : ''}${v}`; ed.cambia<ElFoto>(r0.nome, (e) => ({ ...e, regolazioni: { ...e.regolazioni, [r0.k]: v } }), g, [f.id]);
+    } };
+  }
+  /** Ogni tocco lascia una copia, un po' diversa per grandezza e inclinazione. Trascinando ne lascia una fila. Tutta la serie è un passo solo di «Annulla». */
+  private timbra(q0: Punto): Gesto | null {
+    const { ed } = this, t0 = ed.stato.timbro; if (!t0?.base.length) return null; const p = ed.pagina, r = insieme(t0.base, p), c = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, lato = Math.max(24, Math.max(r.w, r.h)); let u = q0;
+    const lascia = (q: Punto): void => {
+      const t = ed.stato.timbro!, caso = casuale(7919 + t.n * 131), k = 0.8 + caso() * 0.45, giro = (caso() - 0.5) * 40, m = per(sposta(q.x, q.y), per(ruota(giro), per(scala(k), sposta(-c.x, -c.y))));
+      const el = rinnovaElementi(t.base).map((e) => { const o = applica(m, e), n = { ...e, x: o.x, y: o.y, scala: limita(e.scala * k, 0.04, 60), rot: angolo(e.rot + giro), bloccato: false } as Elemento; delete n.disposto; if ('seme' in n && typeof n.seme === 'number') n.seme += t.n + 1; if (puntata(n) && puntata(e)) { const a = applica(m, { x: e.x + e.punta.x, y: e.y + e.punta.y }); n.punta = { x: a.x - o.x, y: a.y - o.y }; } return n; });
+      vibra('passo'); ed.modifica(`Timbra «${t.base[0]!.nome}»`, (x) => aggiungi(x, el), t.giro, []); ed.imposta({ timbro: { ...t, n: t.n + 1 } });
+    };
+    lascia(q0); return { cursore: 'copy', muovi: (q) => { if (Math.hypot(q.x - u.x, q.y - u.y) > lato * 1.05) { u = q; lascia(q); } } };
+  }
+  private contagocce(s0: Punto): Gesto { const prendi = (): void => { const c = this.coloreA(this.puntatore.s) ?? this.coloreA(s0); if (c) this.quandoColore?.(c); }; return { cursore: 'crosshair', muovi: () => {}, fine: () => { prendi(); this.ed.usa('seleziona'); } }; }
 
   // ── Guide ──────────────────────────────────────────────────────────────────────────────────────────────
 

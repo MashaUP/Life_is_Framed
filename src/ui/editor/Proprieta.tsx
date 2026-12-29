@@ -1,5 +1,5 @@
 // Pannello delle proprietà: mostra solo ciò che ha senso per l'elemento scelto.
-import { useState, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { ArrowDown, ArrowUp, Crop, Eraser, FlipHorizontal2, ImagePlus, Plus, RotateCw, SlidersHorizontal, Trash2, UserPlus, UserRound } from 'lucide-react';
 import { comeParla, conNome, nuovoPersonaggio, salvaPersonaggio } from '../../dati/personaggi.ts';
 import { azione, AZIONI, NOMI_LINGUE, SUGGERITE, testoAzione } from '../../modelli/azioni.ts';
@@ -18,27 +18,38 @@ import { usePersonaggi } from '../personaggi.ts';
 import { COLORI_ESITO, conFamiglia, famigliaDi, type FamigliaTasti } from '../../disegno/elementi.ts';
 import { Disegno } from '../disegno.tsx';
 import { Area, Campo, Colori, Cursore, Foto, Levetta, Menu, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
-import { Allinea, FrecciaEditor, GlifoEditor, Posizione, ScegliDisegno, ScegliGlifo, Sezione, StileTestoEditor } from './controlli.tsx';
+import { RigaScorre } from '../RigaScorre.tsx';
+import { cambiaPreferenze, usePreferenze, useTelefono } from '../usa.ts';
+import { CtxFrase } from './Caratteri.tsx';
+import { Allinea, CtxSezioni, FrecciaEditor, GlifoEditor, Posizione, ScegliDisegno, ScegliGlifo, Sezione, Solo, StileTestoEditor, type Parte } from './controlli.tsx';
 import { useEditore, usePagina, useScelti, useStato, type Editore } from './stato.ts';
 import { PannelloSoggetto } from './Interazioni.tsx';
+import { MioStile } from './MioStile.tsx';
 import { AzioniStile } from './Stile.tsx';
 import { t, tn } from '../../nucleo/lingue.ts';
 
 type Su<T> = (x: Partial<T>, gruppo?: string, nome?: string) => void;
 
+const PARTI: readonly { v: Parte; nome: string }[] = [{ v: 'contenuto', nome: 'Contenuto' }, { v: 'stile', nome: 'Stile' }, { v: 'posizione', nome: 'Posizione' }];
+/** Quelle che sul telefono si dividono in tre schede: le altre stanno già tutte in uno schermo. */
+const LUNGHE: ReadonlySet<Elemento['tipo']> = new Set<Elemento['tipo']>(['soggetto', 'foto', 'prompt', 'etichetta', 'testo', 'dialogo', 'scelta', 'nota', 'fumetto', 'hud', 'capitolo']);
+const fraseDi = (e: Elemento): string => (e.tipo === 'dialogo' ? e.battute[0]?.testo ?? '' : e.tipo === 'scelta' ? e.opzioni[0]?.testo ?? '' : e.tipo === 'capitolo' ? e.titolo : 'testo' in e && typeof e.testo === 'string' ? e.testo : '');
+
 export function Proprieta(): ReactElement {
-  const ed = useEditore(), scelti = useScelti(), p = usePagina(), e = scelti[0];
+  const ed = useEditore(), scelti = useScelti(), p = usePagina(), telefono = useTelefono(), { essenziale } = usePreferenze(), parte = useStato((s) => s.parte), e = scelti[0], divisa = telefono && !essenziale && scelti.length === 1 && !!e && LUNGHE.has(e.tipo), vale = useMemo(() => ({ parte: divisa ? parte : null, essenziale }), [divisa, parte, essenziale]);
   if (!e) return <NienteScelto />;
   if (scelti.length > 1) return <div className="proprieta"><p className="tenue">{scelti.length} elementi scelti</p><AzioniStile /><Posizione /></div>;
   const su: Su<Elemento> = (x, g, nome) => ed.cambia(nome ?? `Modifica «${e.nome}»`, (q) => ({ ...q, ...x }) as Elemento, g ?? null);
   return (
-    <div className="proprieta" key={e.id}>
-      {e.tipo !== 'soggetto' && <Campo nome="Nome del livello"><Testo value={e.nome} maxLength={80} onChange={(x) => su({ nome: x.target.value }, 'nome', 'Rinomina')} /></Campo>}
+    <CtxSezioni.Provider value={vale}><CtxFrase.Provider value={fraseDi(e)}><div className="proprieta" key={e.id}>
+      {divisa && <div className="schede-proprieta"><Scelte etichetta="Parti delle proprietà" valore={parte} voci={PARTI} cambia={(v) => { ed.imposta({ parte: v }); document.querySelector('.foglio-basso .scorre')?.scrollTo({ top: 0 }); }} /></div>}
+      <Solo di="contenuto">{e.tipo !== 'soggetto' && !essenziale && <Campo nome="Nome del livello"><Testo value={e.nome} maxLength={80} onChange={(x) => su({ nome: x.target.value }, 'nome', 'Rinomina')} /></Campo>}</Solo>
       <Specifiche e={e} su={su} ed={ed} />
-      {e.tipo !== 'soggetto' && !(e.tipo === 'foto' && e.principale) && p.elementi.some((x) => x.tipo === 'soggetto') && ['etichetta', 'prompt', 'freccia', 'testo', 'adesivo'].includes(e.tipo) && <Campo nome="Appartiene a"><select className="testo" value={e.soggetto ?? ''} onChange={(x) => su({ soggetto: x.target.value || null }, undefined, 'Collega al soggetto')}><option value="">Nessun soggetto</option>{p.elementi.filter((x) => x.tipo === 'soggetto').map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></Campo>}
-      <AzioniStile />
+      <Solo di="posizione">{e.tipo !== 'soggetto' && !(e.tipo === 'foto' && e.principale) && p.elementi.some((x) => x.tipo === 'soggetto') && ['etichetta', 'prompt', 'freccia', 'testo', 'adesivo'].includes(e.tipo) && <Campo nome="Appartiene a"><select className="testo" value={e.soggetto ?? ''} onChange={(x) => su({ soggetto: x.target.value || null }, undefined, 'Collega al soggetto')}><option value="">Nessun soggetto</option>{p.elementi.filter((x) => x.tipo === 'soggetto').map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></Campo>}</Solo>
+      <Solo di="stile"><AzioniStile />{!essenziale && <MioStile e={e} />}</Solo>
       <Posizione />
-    </div>
+      {essenziale && <button type="button" className="p vuoto" onClick={() => cambiaPreferenze({ essenziale: false })}>Mostra tutto</button>}
+    </div></CtxFrase.Provider></CtxSezioni.Provider>
   );
 }
 
@@ -80,10 +91,10 @@ function PFoto({ e, su, ed }: P<ElFoto>): ReactElement {
   const co = e.cornice, metti = (c: ElFoto['cornice'], g?: string): void => ed.modifica('Cornice', (p) => ed.risistema(conCornice(p, e.id, c)), g ? `${g}:${e.id}` : null), cornice = (x: Partial<ElFoto['cornice']>, g?: string): void => metti({ ...co, ...x }, g);
   return (
     <>
-      <div className="attrezzini"><button type="button" className="p piccolo" disabled={!e.risorsa} onClick={() => ed.usa('ritaglia')}><Crop size={16} />Ritaglia</button><button type="button" className="pi mini" title="Gira di 90°" aria-label="Gira di 90°" disabled={!e.risorsa} onClick={() => giraFoto(ed, e)}><RotateCw size={18} /></button><button type="button" className="pi mini" title="Specchia" aria-label="Specchia" disabled={!e.risorsa} onClick={() => specchia(ed, e)}><FlipHorizontal2 size={18} /></button>
+      <Solo di="contenuto"><div className="attrezzini"><button type="button" className="p piccolo" disabled={!e.risorsa} onClick={() => ed.usa('ritaglia')}><Crop size={16} />Ritaglia</button><button type="button" className="pi mini" title="Gira di 90°" aria-label="Gira di 90°" disabled={!e.risorsa} onClick={() => giraFoto(ed, e)}><RotateCw size={18} /></button><button type="button" className="pi mini" title="Specchia" aria-label="Specchia" disabled={!e.risorsa} onClick={() => specchia(ed, e)}><FlipHorizontal2 size={18} /></button>
         <ScegliFoto className="pi mini" etichetta={e.risorsa ? 'Sostituisci la foto' : 'Scegli la foto'} dopo={(v) => { const f = v[0]!; ed.modifica(e.risorsa ? 'Sostituisci la foto' : 'Aggiungi la foto', (p) => ({ ...p, elementi: p.elementi.map((x) => (x.id === e.id ? conFoto(e, f) : x.tipo === 'soggetto' && x.foto === e.id ? { ...x, maschera: null, riquadro: null } : x)) })); }}><ImagePlus size={18} /></ScegliFoto></div>
-      <button type="button" className="p" disabled={!e.risorsa} onClick={() => ed.apri('atmosfera', true)}><SlidersHorizontal size={17} />Luce, colore e atmosfera</button>
-      <Sezione titolo="Cornice" chiusa={e.principale}>
+      <button type="button" className="p" disabled={!e.risorsa} onClick={() => ed.apri('atmosfera', true)}><SlidersHorizontal size={17} />Luce, colore e atmosfera</button></Solo>
+      <Sezione titolo="Cornice" parte="stile" chiusa={e.principale}>
         <Tendina etichetta="Tipo di cornice" valore={co.tipo} voci={{ nessuna: 'Nessuna', polaroid: 'Istantanea', cartolina: 'Cartolina', strappata: 'Bordo strappato', nastro: 'Fissata con nastro', angoli: 'Angolini da album', pellicola: 'Pellicola', pennello: 'Fondo a pennellate', 'bordo-mano': 'Cornice disegnata', sottile: 'Filo sottile', fumetto: 'Vignetta' }} cambia={(tipo) => metti(cambiaTipo(co, tipo))} />
         {co.tipo !== 'nessuna' && <><Colori nome="Colore" valore={co.colore} cambia={(colore) => cornice({ colore }, 'cornice')} /><Cursore nome="Spessore" valore={co.spessore} min={2} max={90} base={26} cambia={(spessore) => cornice({ spessore }, 'cornice')} /><Cursore nome="Ombra" valore={co.ombra} min={0} max={100} cambia={(ombra) => cornice({ ombra }, 'cornice')} /></>}
         {(co.tipo === 'polaroid' || co.tipo === 'cartolina') && <><Cursore nome="Carta vissuta" valore={co.usura ?? 0} min={0} max={100} base={0} cambia={(usura) => cornice({ usura }, 'usura')} /><Cursore nome="Altre foto sotto" valore={co.pila ?? 0} min={0} max={3} base={0} cambia={(pila) => cornice({ pila }, 'pila')} /></>}
@@ -92,8 +103,8 @@ function PFoto({ e, su, ed }: P<ElFoto>): ReactElement {
         <Campo nome="Didascalia"><Testo value={co.didascalia} placeholder="Scritta sotto la foto" onChange={(x) => cornice({ didascalia: x.target.value }, 'didascalia')} /></Campo>
         {co.didascalia && co.stileDidascalia && <StileTestoEditor nome="Carattere della didascalia" chiuso s={co.stileDidascalia} cambia={(f, g) => ed.cambia<ElFoto>('Didascalia', (q) => ({ ...q, cornice: { ...q.cornice, stileDidascalia: f(q.cornice.stileDidascalia!) } }), g)} />}
       </Sezione>
-      {!e.principale && <Sezione titolo="Riquadro da tavola" chiusa><Campo nome="Numero"><Testo value={e.numero} maxLength={4} placeholder="Nessuno" onChange={(x) => su({ numero: x.target.value }, 'numero')} /></Campo>{co.tipo === 'fumetto' && <Cursore nome="Inclinazione" valore={e.inclina} min={-30} max={30} base={0} unita="°" cambia={(inclina) => su({ inclina }, 'inclina')} />}</Sezione>}
-      {e.principale && <Levetta nome="Bloccata come sfondo" spiega="Sbloccala per spostarla o ridimensionarla" attiva={e.bloccato} cambia={(bloccato) => su({ bloccato })} />}
+      {!e.principale && <Sezione titolo="Riquadro da tavola" parte="stile" chiusa><Campo nome="Numero"><Testo value={e.numero} maxLength={4} placeholder="Nessuno" onChange={(x) => su({ numero: x.target.value }, 'numero')} /></Campo>{co.tipo === 'fumetto' && <Cursore nome="Inclinazione" valore={e.inclina} min={-30} max={30} base={0} unita="°" cambia={(inclina) => su({ inclina }, 'inclina')} />}</Sezione>}
+      <Solo di="posizione">{e.principale && <Levetta nome="Bloccata come sfondo" spiega="Sbloccala per spostarla o ridimensionarla" attiva={e.bloccato} cambia={(bloccato) => su({ bloccato })} />}</Solo>
     </>
   );
 }
@@ -108,8 +119,8 @@ export function ElencoAzioni({ azioni, lingua, cambia, tipo }: { azioni: readonl
   return (
     <div className="colonna">
       <ul className="azioni-lista">{azioni.map((a, i) => (
-        <li key={a.id}><ScegliGlifo valore={a.glifo} etichetta={`Tasto di «${a.testo}»`} cambia={(glifo) => una(a.id, { glifo })} /><Testo value={a.testo} aria-label={`Testo dell’azione ${i + 1}`} onChange={(x) => una(a.id, { testo: x.target.value, verbo: null }, `azione-${a.id}`)} />
-          <button type="button" className="pi mini" aria-label="Sposta su" disabled={!i} onClick={() => { const v = [...azioni]; [v[i - 1], v[i]] = [v[i]!, v[i - 1]!]; cambia(v); }}><ArrowUp size={16} /></button><button type="button" className="pi mini" aria-label={`Togli «${a.testo}»`} onClick={() => cambia(azioni.filter((x) => x.id !== a.id))}><Trash2 size={16} /></button></li>
+        <li key={a.id}><RigaScorre sinistra={[{ nome: 'Elimina', icona: <Trash2 size={19} />, pericolo: true, fai: () => cambia(azioni.filter((x) => x.id !== a.id)) }]}><div className="riga-azione"><ScegliGlifo valore={a.glifo} etichetta={`Tasto di «${a.testo}»`} cambia={(glifo) => una(a.id, { glifo })} /><Testo value={a.testo} aria-label={`Testo dell’azione ${i + 1}`} onChange={(x) => una(a.id, { testo: x.target.value, verbo: null }, `azione-${a.id}`)} />
+          <button type="button" className="pi mini" aria-label="Sposta su" disabled={!i} onClick={() => { const v = [...azioni]; [v[i - 1], v[i]] = [v[i]!, v[i - 1]!]; cambia(v); }}><ArrowUp size={16} /></button><button type="button" className="pi mini" aria-label={`Togli «${a.testo}»`} onClick={() => cambia(azioni.filter((x) => x.id !== a.id))}><Trash2 size={16} /></button></div></RigaScorre></li>
       ))}</ul>
       {azioni.length < 8 && <div className="gettoni">{mostra.slice(0, 8).map((k) => <button key={k} type="button" className="gettone" onClick={() => cambia([...azioni, { id: nuovoId(), glifo: prossimo(), testo: testoAzione(k, lingua), verbo: k, icona: azione(k)?.icona ?? null }])}><Plus size={13} />{testoAzione(k, lingua)}</button>)}
         <select className="gettone" aria-label="Altre azioni" value="" onChange={(x) => { const k = x.target.value; if (k) cambia([...azioni, { id: nuovoId(), glifo: prossimo(), testo: k === '-' ? 'Nuova azione' : testoAzione(k, lingua), verbo: k === '-' ? null : k, icona: null }]); }}><option value="">Altre…</option><option value="-">Scritta da te</option>{AZIONI.map((a) => <option key={a.chiave} value={a.chiave}>{a.testi[lingua]}</option>)}</select></div>}
@@ -134,7 +145,7 @@ function PPrompt({ e, su, ed }: P<ElPrompt>): ReactElement {
         <div className="due"><Campo nome="Fondo"><Tendina valore={e.fondo} voci={{ nessuno: 'Nessuno', striscia: 'Striscia', pennello: 'Pennellata', riquadro: 'Riquadro', nastro: 'Nastro', carta: 'Carta' }} cambia={(fondo) => su({ fondo })} /></Campo></div>
         {e.fondo !== 'nessuno' && <Colori nome="Colore del fondo" valore={e.coloreFondo} cambia={(coloreFondo) => su({ coloreFondo }, 'fondo')} />}
       </Sezione>
-      <Sezione titolo="Freccia"><Levetta nome="Mostra la freccia" attiva={puntata(e)} cambia={(v) => { const s = v && e.soggetto ? trova(ed.pagina, e.soggetto) : undefined; if (s?.tipo === 'soggetto') { ed.modifica('Freccia', (p) => conFreccia(p, s.id, 'tasti', ed.opzioniInterazione(s))); return; } ed.cambia<ElPrompt>('Freccia', (q) => { const { punta: _, ...senza } = q; return v ? { ...q, freccia: q.freccia ?? frecciaTasti(ed.tema), punta: { x: 0, y: 220 } } : senza; }); }} />{puntata(e) && <FrecciaEditor s={e.freccia} cambia={(x, g) => ed.cambia<ElPrompt>('Freccia', (q) => ({ ...q, freccia: { ...(q.freccia ?? frecciaTasti(ed.tema)), ...x } }), g)} />}</Sezione>
+      <Sezione titolo="Freccia" parte="stile"><Levetta nome="Mostra la freccia" attiva={puntata(e)} cambia={(v) => { const s = v && e.soggetto ? trova(ed.pagina, e.soggetto) : undefined; if (s?.tipo === 'soggetto') { ed.modifica('Freccia', (p) => conFreccia(p, s.id, 'tasti', ed.opzioniInterazione(s))); return; } ed.cambia<ElPrompt>('Freccia', (q) => { const { punta: _, ...senza } = q; return v ? { ...q, freccia: q.freccia ?? frecciaTasti(ed.tema), punta: { x: 0, y: 220 } } : senza; }); }} />{puntata(e) && <FrecciaEditor s={e.freccia} cambia={(x, g) => ed.cambia<ElPrompt>('Freccia', (q) => ({ ...q, freccia: { ...(q.freccia ?? frecciaTasti(ed.tema)), ...x } }), g)} />}</Sezione>
       <GlifoEditor s={e.glifo} cambia={(x, g) => ed.cambia<ElPrompt>('Aspetto dei tasti', (q) => ({ ...q, glifo: { ...q.glifo, ...x } }), g)} />
       <StileTestoEditor chiuso s={e.testo} cambia={(f, g) => ed.cambia<ElPrompt>('Carattere', (q) => ({ ...q, testo: f(q.testo) }), g)} />
     </>
@@ -153,8 +164,8 @@ function PEtichetta({ e, su, ed }: P<ElEtichetta>): ReactElement {
         <Campo nome="Fondo"><Tendina valore={e.fondo} voci={{ nessuno: 'Nessuno', nastro: 'Nastro', carta: 'Carta', riquadro: 'Riquadro', pennello: 'Pennellata' }} cambia={(fondo) => su({ fondo })} /></Campo>
         {e.fondo !== 'nessuno' && <Colori nome="Colore del fondo" valore={e.coloreFondo} cambia={(coloreFondo) => su({ coloreFondo }, 'fondo')} />}
       </Sezione>
-      <Sezione titolo="Freccia"><Levetta nome="Mostra la freccia" attiva={e.frecciaVisibile} cambia={(frecciaVisibile) => su({ frecciaVisibile })} />{e.frecciaVisibile && <FrecciaEditor s={e.freccia} cambia={(x, g) => ed.cambia<ElEtichetta>('Freccia', (q) => ({ ...q, freccia: { ...q.freccia, ...x } }), g)} />}</Sezione>
-      <Sezione titolo="Prospettiva" chiusa><Cursore nome="Inclina in orizzontale" valore={e.prospettiva.x} min={-45} max={45} base={0} unita="°" cambia={(x) => su({ prospettiva: { ...e.prospettiva, x } }, 'prospettiva')} /><Cursore nome="Inclina in verticale" valore={e.prospettiva.y} min={-45} max={45} base={0} unita="°" cambia={(y) => su({ prospettiva: { ...e.prospettiva, y } }, 'prospettiva')} /></Sezione>
+      <Sezione titolo="Freccia" parte="stile"><Levetta nome="Mostra la freccia" attiva={e.frecciaVisibile} cambia={(frecciaVisibile) => su({ frecciaVisibile })} />{e.frecciaVisibile && <FrecciaEditor s={e.freccia} cambia={(x, g) => ed.cambia<ElEtichetta>('Freccia', (q) => ({ ...q, freccia: { ...q.freccia, ...x } }), g)} />}</Sezione>
+      <Sezione titolo="Prospettiva" parte="posizione" chiusa><Cursore nome="Inclina in orizzontale" valore={e.prospettiva.x} min={-45} max={45} base={0} unita="°" cambia={(x) => su({ prospettiva: { ...e.prospettiva, x } }, 'prospettiva')} /><Cursore nome="Inclina in verticale" valore={e.prospettiva.y} min={-45} max={45} base={0} unita="°" cambia={(y) => su({ prospettiva: { ...e.prospettiva, y } }, 'prospettiva')} /></Sezione>
       <StileTestoEditor nome="Carattere del nome" s={e.stile} chiuso cambia={(f, g) => ed.cambia<ElEtichetta>('Carattere', (q) => ({ ...q, stile: f(q.stile) }), g)} />
       {(e.descrizione || e.stato) && <StileTestoEditor nome="Carattere della descrizione" chiuso s={e.stileDescrizione} cambia={(f, g) => ed.cambia<ElEtichetta>('Carattere', (q) => ({ ...q, stileDescrizione: f(q.stileDescrizione) }), g)} />}
     </>
@@ -185,7 +196,7 @@ function PDialogo({ e, su, ed }: P<ElDialogo>): ReactElement {
     <>
       <Sezione titolo="Battute">
         {e.battute.map((b, i) => (
-          <div key={b.id} className={`battuta${e.attiva === i ? ' attiva' : ''}`}>
+          <RigaScorre key={b.id} className="di-battuta" sinistra={e.battute.length > 1 ? [{ nome: 'Elimina', icona: <Trash2 size={19} />, pericolo: true, fai: () => su({ battute: e.battute.filter((x) => x.id !== b.id), attiva: Math.min(e.attiva, e.battute.length - 2) }) }] : []}><div className={`battuta${e.attiva === i ? ' attiva' : ''}`}>
             <div className="riga"><Testo value={b.chi} list="chi-parla" placeholder="Chi parla" aria-label={`Chi dice la battuta ${i + 1}`} onChange={(x) => { const p = conNome(cast, x.target.value); una(b.id, p ? comeParla(p) : { chi: x.target.value }, `chi-${b.id}`); }} />
               <Menu className="pi mini" etichetta={`Scegli chi dice la battuta ${i + 1}`} voci={[...cast.map((p) => ({ nome: p.nome, icona: <UserRound size={16} />, fai: () => una(b.id, comeParla(p)) })), ...(cast.length ? [null] : []), { nome: b.chi.trim() && !conNome(cast, b.chi) ? `Aggiungi «${b.chi.trim()}» ai personaggi` : 'I tuoi personaggi', icona: <UserPlus size={16} />, fai: () => { if (b.chi.trim() && !conNome(cast, b.chi)) void salvaPersonaggio(nuovoPersonaggio({ nome: b.chi.trim(), colore: b.colore, ritratto: b.ritratto })).then(() => avvisa(`«${b.chi.trim()}» è tra i personaggi`), (z: unknown) => segnalaErrore(z)); else vai('/studio/personaggi'); } }]}><UserRound size={16} /></Menu>
               <input type="color" className="colore-piccolo" aria-label="Colore del nome" title="Colore del nome" value={b.colore || e.stileNome.colore} onChange={(x) => una(b.id, { colore: x.target.value }, `col-${b.id}`)} />
@@ -193,14 +204,14 @@ function PDialogo({ e, su, ed }: P<ElDialogo>): ReactElement {
               <button type="button" className="pi mini" aria-label="Elimina la battuta" disabled={e.battute.length < 2} onClick={() => su({ battute: e.battute.filter((x) => x.id !== b.id), attiva: Math.min(e.attiva, e.battute.length - 2) })}><Trash2 size={16} /></button></div>
             <Area value={b.testo} aria-label={`Battuta ${i + 1}`} {...(i ? {} : { 'data-principale': true })} onChange={(x) => una(b.id, { testo: x.target.value }, `bat-${b.id}`)} onFocus={() => { if (e.attiva >= 0 && e.attiva !== i) su({ attiva: i }, 'attiva'); }} />
             {(ritratti || messaggi) && <div className="riga">{ritratti && <><Foto id={b.ritratto} alt="Ritratto" className="ritratto" /><ScegliFoto className="p piccolo" tipo="adesivo" dopo={(v) => una(b.id, { ritratto: v[0]!.id })}>{b.ritratto ? 'Cambia' : 'Ritratto'}</ScegliFoto></>}<Scelte etichetta="Lato" valore={b.lato} cambia={(lato) => una(b.id, { lato })} voci={[{ v: 'sinistra', nome: 'Sinistra' }, { v: 'destra', nome: 'Destra' }]} /></div>}
-          </div>
+          </div></RigaScorre>
         ))}
         <datalist id="chi-parla">{chi.map((c) => <option key={c} value={c} />)}</datalist>
         <button type="button" className="p" onClick={() => { const u = e.battute[e.battute.length - 1], altro = chi.find((c) => c !== u?.chi); su({ battute: [...e.battute, { id: nuovoId(), chi: altro ?? '', testo: '', colore: e.battute.find((b) => b.chi === altro)?.colore ?? '', ritratto: e.battute.find((b) => b.chi === altro)?.ritratto ?? null, lato: u?.lato === 'sinistra' ? 'destra' : 'sinistra' }], ...(e.attiva >= 0 ? { attiva: e.battute.length } : {}) }, undefined, 'Aggiungi una battuta'); }}><Plus size={16} />Aggiungi una battuta</button>
         {e.battute.length > 1 && <Campo nome="Nella scena si vede"><select className="testo" value={e.attiva} onChange={(x) => su({ attiva: Number(x.target.value) })}><option value={-1}>Tutta la conversazione</option>{e.battute.map((b, i) => <option key={b.id} value={i}>Battuta {i + 1}{b.chi ? ` · ${b.chi}` : ''}</option>)}</select></Campo>}
         {e.battute.length > 1 && e.attiva >= 0 && <p className="minuto">In anteprima e nei video le battute scorrono una dopo l’altra.</p>}
       </Sezione>
-      <Sezione titolo="Aspetto">
+      <Sezione titolo="Aspetto" parte="stile">
         <Tendina etichetta="Stile del dialogo" valore={e.aspetto} voci={{ sottotitolo: 'Sottotitolo', riquadro: 'Riquadro', cinema: 'Cinematografico', messaggi: 'Messaggi' }} cambia={(aspetto) => su({ aspetto, ...(aspetto !== 'sottotitolo' && e.opacitaFondo < 0.1 ? { opacitaFondo: 0.7 } : {}), ...(aspetto === 'messaggi' ? { attiva: -1, w: Math.min(e.w, 560) } : {}) })} />
         {!messaggi && <Allinea valore={e.allinea} cambia={(allinea) => su({ allinea })} />}
         <Cursore nome="Larghezza" valore={e.w} min={200} max={2000} passo={10} cambia={(w) => su({ w }, 'w')} />
@@ -221,19 +232,19 @@ function PScelta({ e, su, ed }: P<ElScelta>): ReactElement {
       <Sezione titolo="Scelta">
         <Campo nome="Domanda"><Area value={e.domanda} data-principale placeholder="Facoltativa" onChange={(x) => su({ domanda: x.target.value }, 'domanda')} /></Campo>
         {e.opzioni.map((o, i) => (
-          <div key={o.id} className={`battuta${e.scelta === i ? ' attiva' : ''}`}>
+          <RigaScorre key={o.id} className="di-battuta" sinistra={e.opzioni.length < (fatte ? 2 : 3) ? [] : [{ nome: 'Elimina', icona: <Trash2 size={19} />, pericolo: true, fai: () => su({ opzioni: e.opzioni.filter((x) => x.id !== o.id), scelta: e.scelta === i ? -1 : e.scelta > i ? e.scelta - 1 : e.scelta }) }]}><div className={`battuta${e.scelta === i ? ' attiva' : ''}`}>
             <div className="riga">{o.glifo && <ScegliGlifo valore={o.glifo} cambia={(glifo) => una(o.id, { glifo })} etichetta={`Tasto dell’opzione ${i + 1}`} />}<Testo value={o.testo} aria-label={`Opzione ${i + 1}`} onChange={(x) => una(o.id, { testo: x.target.value }, `op-${o.id}`)} /><button type="button" className="pi mini" aria-label="Elimina l’opzione" disabled={e.opzioni.length < (fatte ? 2 : 3)} onClick={() => su({ opzioni: e.opzioni.filter((x) => x.id !== o.id), scelta: e.scelta === i ? -1 : e.scelta > i ? e.scelta - 1 : e.scelta })}><Trash2 size={16} /></button></div>
             <Testo value={o.nota} placeholder="Nota sotto l’opzione (facoltativa)" aria-label={`Nota dell’opzione ${i + 1}`} onChange={(x) => una(o.id, { nota: x.target.value }, `no-${o.id}`)} />
             <div className="com-e-andata" role="group" aria-label={`Com’è andata con l’opzione ${i + 1}`}><span className="minuto">Com’è andata</span>{([['si', 'spunta', 'Con la spunta'], ['no', 'croce', 'Con la x']] as const).map(([v, d, nome]) => <button key={v} type="button" className="pi mini" aria-pressed={o.esito === v} aria-label={nome} title={nome} style={{ color: (v === 'si' ? e.coloreSi : e.coloreNo) || COLORI_ESITO[v] }} onClick={() => una(o.id, { esito: o.esito === v ? undefined : v })}><Disegno chiave={d} lato={20} spessore={8} /></button>)}{o.esito && <button type="button" className="p piccolo vuoto" onClick={() => una(o.id, { esito: undefined })}>Togli</button>}</div>
             <ScegliDisegno valore={o.icona} nessuno cambia={(icona) => una(o.id, { icona })} />
             {altre.length > 0 && <Campo nome="Porta a"><Tendina valore={o.vai ?? ''} voci={[{ v: '', nome: 'La prossima scena' }, ...altre.map(({ p, i: j }) => ({ v: p.id, nome: `${j + 1}. ${p.nome}` }))]} cambia={(v) => una(o.id, { vai: v || null })} /></Campo>}
-          </div>
+          </div></RigaScorre>
         ))}
         {altre.length > 0 && e.opzioni.some((o) => o.vai) && <p className="minuto">Guardando la storia a tutto schermo ci si ferma qui e si sceglie. Nel video si segue l’opzione evidenziata.</p>}
         {e.opzioni.length < (fatte ? 8 : 6) && <button type="button" className="p" onClick={() => su({ opzioni: [...e.opzioni, { id: nuovoId(), testo: 'Nuova opzione', nota: '', glifo: fatte && !e.opzioni.some((o) => o.glifo) ? null : { genere: 'lettera', valore: ['X', 'B', 'Y', 'A', 'L', 'R'].find((v) => !e.opzioni.some((o) => o.glifo?.valore === v)) ?? 'A' }, icona: null, ...(fatte ? { esito: 'si' as const } : {}) }], ...(e.opzioni.length >= 2 && e.disposizione === 'affiancate' ? { disposizione: 'lista' } : {}) }, undefined, 'Aggiungi un’opzione')}><Plus size={16} />Aggiungi un’opzione</button>}
         <Campo nome="Opzione evidenziata"><select className="testo" value={e.scelta} onChange={(x) => su({ scelta: Number(x.target.value) })}><option value={-1}>Nessuna</option>{e.opzioni.map((o, i) => <option key={o.id} value={i}>{o.testo || `Opzione ${i + 1}`}</option>)}</select></Campo>
       </Sezione>
-      <Sezione titolo="Aspetto">
+      <Sezione titolo="Aspetto" parte="stile">
         <Campo nome="Disposizione"><Tendina valore={e.disposizione} voci={[{ v: 'affiancate', nome: 'Affiancate' }, { v: 'lista', nome: 'In elenco' }, ...(e.opzioni.length > 2 || e.disposizione === 'croce' ? [{ v: 'croce' as const, nome: 'A croce' }] : [])]} cambia={(disposizione) => su({ disposizione })} /></Campo>
         <div className="due"><Cursore nome="Larghezza" valore={e.w} min={200} max={2000} passo={10} cambia={(w) => su({ w }, 'w')} /><Cursore nome="Distanza" valore={e.distanza * 100} min={40} max={260} base={100} unita="%" cambia={(v) => su({ distanza: v / 100 }, 'dist')} /></div>
         <Campo nome="Fondo"><Tendina valore={e.fondo} voci={{ nessuno: 'Nessuno', striscia: 'Striscia', riquadro: 'Riquadro', pennello: 'Pennellata' }} cambia={(fondo) => su({ fondo })} /></Campo>
@@ -370,7 +381,7 @@ function PConfronto({ e, su, ed }: P<ElConfronto>): ReactElement {
         <button type="button" className="p piccolo" onClick={() => su({ prima: e.dopo, dopo: e.prima }, undefined, 'Scambia')}><ArrowDown size={15} />Scambiale</button>
         <Campo nome="Disposizione"><Tendina valore={e.disposizione} voci={{ divisa: 'Divise da una linea', affiancata: 'Una accanto all’altra', sovrapposta: 'Una dentro l’altra' }} cambia={(disposizione) => su({ disposizione })} /></Campo>
         <Campo nome="Direzione"><Tendina valore={e.orientamento} voci={{ verticale: 'Verticale', orizzontale: 'Orizzontale', diagonale: 'Diagonale' }} cambia={(orientamento) => su({ orientamento })} /></Campo>
-        {e.disposizione === 'divisa' && <><Cursore nome="Posizione del taglio" valore={e.taglio * 100} min={5} max={95} base={50} unita="%" cambia={(v) => su({ taglio: v / 100 }, 'taglio')} /><Campo nome="Linea"><Tendina valore={e.linea} voci={{ sottile: 'Sottile', mano: 'Disegnata a mano', strappo: 'Strappo', riavvolgi: 'Riavvolgimento' }} cambia={(linea) => su({ linea })} /></Campo></>}
+        {e.disposizione === 'divisa' && <><Levetta nome="La linea scorre da sola" spiega="Nei video passa dalla prima foto alla seconda" attiva={!!e.scorre} cambia={(v) => su({ scorre: v })} /><Cursore nome="Posizione del taglio" valore={e.taglio * 100} min={5} max={95} base={50} unita="%" cambia={(v) => su({ taglio: v / 100 }, 'taglio')} /><Campo nome="Linea"><Tendina valore={e.linea} voci={{ sottile: 'Sottile', mano: 'Disegnata a mano', strappo: 'Strappo', riavvolgi: 'Riavvolgimento' }} cambia={(linea) => su({ linea })} /></Campo></>}
         <Levetta nome="Etichette" attiva={e.mostraEtichette} cambia={(mostraEtichette) => su({ mostraEtichette })} />{e.mostraEtichette && <div className="due"><Campo nome="Prima"><Testo value={e.etichettaPrima} onChange={(x) => su({ etichettaPrima: x.target.value }, 'ep')} /></Campo><Campo nome="Dopo"><Testo value={e.etichettaDopo} onChange={(x) => su({ etichettaDopo: x.target.value }, 'ed')} /></Campo></div>}
         <Levetta nome="Segni del tempo" spiega="Una linea con le tacche e il punto rosso" attiva={e.segni} cambia={(segni) => su({ segni })} />
       </Sezione>

@@ -16,7 +16,7 @@ Maniglie, guide e righelli sono lavanda e stanno su una tela separata: non posso
 
 ## Colori
 
-Definiti una volta sola in `src/stile/base.css`. Il contrasto è misurato sulla superficie più comune (indaco).
+Definiti una volta sola in `src/stile/base.css`: nei fogli di stile si usano solo i nomi, mai un valore scritto a mano, perché il tema chiaro e l'alto contrasto (`src/stile/aspetti.css`) cambiano gli stessi nomi. La scena, la stanza e lo scaffale restano scuri in ogni tema: la luce la fanno le foto. Il contrasto qui sotto è quello del tema scuro, sulla superficie più comune (indaco); in tutti e tre una [prova](../tests/e2e/28-ritrovare.test.ts) controlla che i testi stiano sopra 4,5.
 
 | Nome | Valore | Uso | Contrasto |
 | --- | --- | --- | ---: |
@@ -53,6 +53,19 @@ Definiti una volta sola in `src/stile/base.css`. Il contrasto è misurato sulla 
 - **Colore mai da solo:** ogni stato ha anche un'icona o una parola.
 - **Movimento** solo in risposta a un gesto o dentro le scene. Rispetta la richiesta di ridurre le animazioni del sistema, e c'è un interruttore.
 
+## Con le dita
+
+I gesti stanno in `src/ui/gesti.ts`, con le misure uguali per tutta l'app, e sono elencati in `src/modelli/gesti.ts`. Chi ne aggiunge uno segue quattro regole:
+
+- **Ogni gesto ha un pulsante che fa la stessa cosa.** Nell'elenco il campo `invece` è obbligatorio: chi non può trascinare o tenere premuto non perde niente.
+- **Nessun gesto fa qualcosa che non si può annullare.** Una riga che scorre scopre «Elimina», non elimina.
+- **Si può spegnere**, e la pressione lunga dura quanto si vuole.
+- **Ha la sua prova** in [26-gesti](../tests/e2e/26-gesti.test.ts), con dita vere: senza, il giro si ferma.
+
+Vicino ai bordi dello schermo comanda Android. Dove il dito scorre una lista, un gesto parte solo di lato.
+
+Sul telefono i pannelli sono uno solo (`src/ui/Foglio.tsx`): tre altezze, una maniglia, «Indietro» che prima abbassa e poi chiude. Gli avvisi hanno un posto loro nella pagina e non coprono mai un comando; sopra una finestra al centro stanno in fondo allo schermo, così arrivando e sparendo non spostano i suoi pulsanti. Sui telefoni stretti l'azione principale di una pagina viene per prima e la ricerca ha sempre posto per scrivere. Le cose che si fanno di più hanno un numero massimo di tocchi, contato da una prova: riprendere l'ultimo progetto uno, scrivere nel diario di oggi tre, eliminarne tre e ripensarci quattro.
+
 ## Parole
 
 Frasi brevi, dalla parte di chi usa l'app. I pulsanti dicono che cosa succede («Riprendi», «Salva come file»). Gli errori dicono che cosa fare. Gli spazi vuoti invitano a cominciare.
@@ -61,7 +74,8 @@ Frasi brevi, dalla parte di chi usa l'app. I pulsanti dicono che cosa succede (�
 
 | Larghezza | Navigazione | Editor |
 | --- | --- | --- |
-| Fino a 820 | Barra in basso | Foglio in alto, strumenti sotto, pannelli che salgono dal basso |
+| Fino a 820 | Barra in basso, con il «+» nel mezzo; scorrendo in giù si nasconde | Foglio in alto, strumenti sotto, pannelli che salgono dal basso |
+| Telefono di lato | Barra in basso | Foglio a sinistra, pannello a destra |
 | Oltre | Colonna a sinistra | Cassetti a sinistra, foglio al centro, proprietà a destra |
 
 Sul telefono l'interfaccia non copre mai la foto.
@@ -83,7 +97,7 @@ Tutto. Nessuna pagina ha una larghezza massima: ce l'hanno solo le cose da legge
 
 - **I gruppi piccoli si affiancano**, sulle stesse colonne degli altri: modelli e copertine.
 
-Provato a dieci misure, da 360×640 a 2560×1440, più finestre basse e larghissime.
+Provato a dieci misure, da 360×640 a 2560×1440, più finestre basse e larghissime, telefoni di lato e scritte al 150%.
 
 ## La Collezione
 

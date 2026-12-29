@@ -1,6 +1,6 @@
 # Schermate
 
-Cinquantotto schermate vere dell'app, riprese dallo script `node scripts/schermate.mjs` con contenuti inventati e le [foto d'esempio](LICENZE.md#immagini-desempio). Quelle «sul telefono» sono il sito a misura di telefono: l'APK non è ancora stato provato.
+Sessantasei schermate vere dell'app, riprese dallo script `node scripts/schermate.mjs` con contenuti inventati e le [foto d'esempio](LICENZE.md#immagini-desempio). Quelle «sul telefono» sono il sito a misura di telefono: l'APK non è ancora stato provato.
 
 ## Home ed editor
 
@@ -67,3 +67,12 @@ Cinquantotto schermate vere dell'app, riprese dallo script `node scripts/scherma
 | ![Lezioni sull'app vera](schermate/49-lezioni.jpg)<br>49. Lezioni sull'app vera | ![Esportazione per la stampa](schermate/50-stampa.jpg)<br>50. Esportazione per la stampa |
 | ![I personaggi delle storie](schermate/51-personaggi.jpg)<br>51. I personaggi delle storie | ![I suoni che compone l'app](schermate/52-suoni-dell-app.jpg)<br>52. I suoni che compone l'app |
 | ![Una scelta che porta a due finali](schermate/53-due-finali.jpg)<br>53. Una scelta che porta a due finali |  |
+
+## Con le dita, e per ritrovare le cose
+
+| | |
+| --- | --- |
+| ![Tutti i gesti, con il loro interruttore](schermate/59-con-le-dita.jpg)<br>59. Tutti i gesti, con il loro interruttore | ![Il pannello sul telefono](schermate/60-pannello-telefono.jpg)<br>60. Il pannello sul telefono |
+| ![Il telefono di lato](schermate/61-telefono-di-lato.jpg)<br>61. Il telefono di lato | ![Tema chiaro](schermate/62-tema-chiaro.jpg)<br>62. Tema chiaro |
+| ![Il calendario del diario](schermate/63-calendario.jpg)<br>63. Il calendario del diario | ![Eliminati, per trenta giorni](schermate/64-eliminati.jpg)<br>64. Eliminati, per trenta giorni |
+| ![Cerca ovunque](schermate/65-cerca-ovunque.jpg)<br>65. Cerca ovunque | ![La pagina per scaricare l'APK](schermate/66-scarica.jpg)<br>66. La pagina per scaricare l'APK |

@@ -8,7 +8,8 @@ import type { FondoPrompt, StileDialogo, Tema } from '../../nucleo/tipi.ts';
 import { avvisa, chiudiModulo, segnalaErrore } from '../avvisi.tsx';
 import { Campo, Colori, Cursore, Finestra, Tendina, Testo } from '../comuni.tsx';
 import { Anteprima, paginaContorno, paginaTema } from '../editor/anteprime.tsx';
-import { ContornoEditor, FrecciaEditor, GlifoEditor, ScegliFont, Sezione } from '../editor/controlli.tsx';
+import { ScegliFont } from '../editor/Caratteri.tsx';
+import { ContornoEditor, FrecciaEditor, GlifoEditor, Sezione } from '../editor/controlli.tsx';
 import { cambiaPreferenze, useLibreria, usePreferenze, type VoceDi } from '../usa.ts';
 import { TesseraVoce } from './voci.tsx';
 

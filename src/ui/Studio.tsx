@@ -1,6 +1,6 @@
 // Area Studio: comporre scene, storie e tavole partendo da modelli che si vedono già finiti.
 import { useMemo, type ReactElement } from 'react';
-import { ImagePlus } from 'lucide-react';
+import { ImagePlus, MonitorPlay } from 'lucide-react';
 import type { GruppoModello } from '../modelli/modelli.ts';
 import { attivi } from '../dati/progetti.ts';
 import { ScegliFoto, Schede } from './comuni.tsx';
@@ -23,7 +23,7 @@ export function Studio(): ReactElement {
   const via = usePercorso(), p = via[1] ?? '', s = SCHEDE.find((x) => x.v === p) ?? SCHEDE[0], tutti = useTabella('progetti'), miei = useMemo(() => attivi(tutti).filter((x) => (s.v === 'storie' ? x.tipo === 'storia' : s.v === 'tavole' ? x.tipo === 'tavola' : false)).sort((a, b) => b.modificato - a.modificato).slice(0, 8), [tutti, s]);
   return (
     <div className="pagina-area">
-      <header className="testata"><div><h1>{s.titolo}</h1><p>{s.testo}</p></div>{s.v === 'storie' && <div className="azioni"><ScegliFoto piu className="p primo" dopo={(v) => daModello('storia-vuota', v).then(() => {})}><ImagePlus size={18} />Storia dalle mie foto</ScegliFoto></div>}</header>
+      <header className="testata"><div><h1>{s.titolo}</h1><p>{s.testo}</p></div>{s.v === 'storie' && <div className="azioni">{(tutti?.length ?? 0) > 0 && <a className="p" href="#/studio/cornice"><MonitorPlay size={18} />Cornice digitale</a>}<ScegliFoto piu className="p primo" dopo={(v) => daModello('storia-vuota', v).then(() => {})}><ImagePlus size={18} />Storia dalle mie foto</ScegliFoto></div>}</header>
       <Schede etichetta="Tipi di composizione" base="studio" voci={SCHEDE.map((x) => [x.v, x.nome] as const)} attiva={s.v} />
       {s.v === 'personaggi' ? <Personaggi id={via[2]} /> : <>
       <PrimaVolta chiave="studio" />

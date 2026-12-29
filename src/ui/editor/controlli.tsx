@@ -1,12 +1,11 @@
 // Blocchi di proprietà riusati da più elementi: carattere, contorno, tasti, frecce, posizione.
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react';
 import { AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalSpaceAround, AlignStartHorizontal, AlignStartVertical, AlignVerticalSpaceAround, ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine, ChevronDown, Copy, Group, Lock, LockOpen, TextAlignCenter, TextAlignEnd, TextAlignStart, Trash2, Ungroup } from 'lucide-react';
 import { sullaPagina } from '../../disegno/misure.ts';
 import { GLIFI } from '../../modelli/azioni.ts';
 import { nomeTasto } from '../../modelli/componenti.ts';
 import { DISEGNI } from '../../modelli/disegni.ts';
 import { allinea, distribuisci, raggruppa, riordina, separaGruppo, type Bordo } from '../../modelli/operazioni.ts';
-import { famigliaCss, NOMI_GRUPPI, tuttiIFont, type GruppoFont } from '../../nucleo/font.ts';
 import { nuovoSeme } from '../../nucleo/id.ts';
 import { STILI_CONTORNO } from '../../modelli/contorni.ts';
 import { trattiBase } from '../../nucleo/tratti.ts';
@@ -14,28 +13,31 @@ import type { Allineamento, Animazione, Contorno, Elemento, Glifo, StileFreccia,
 import { Campo, Colori, Cursore, Levetta, Scelte, Tendina } from '../comuni.tsx';
 import { chiediTesto } from '../avvisi.tsx';
 import { Disegno } from '../disegno.tsx';
+import { cambiaPreferenze, preferenze, usePreferenze } from '../usa.ts';
+import { ScegliFont } from './Caratteri.tsx';
 import { useEditore, usePagina, useScelti } from './stato.ts';
-import { t as tt } from '../../nucleo/lingue.ts';
 
-/** «chiusa» dice come parte. Se poi smette di valere (nasce una selezione, si accendono le opzioni avanzate) la sezione si apre da sola. */
-export function Sezione({ titolo, children, chiusa = false, azione }: { titolo: string; children: ReactNode; chiusa?: boolean; azione?: ReactNode }): ReactElement {
-  const [aperta, set] = useState(!chiusa), [prima, segna] = useState(chiusa);
-  if (prima !== chiusa) { segna(chiusa); if (!chiusa) set(true); }
-  return <section className="blocco"><header><button type="button" aria-expanded={aperta} onClick={() => set(!aperta)}><ChevronDown size={16} className="freccetta" />{titolo}</button>{azione}</header>{aperta && <div className="colonna">{children}</div>}</section>;
-}
+/** Le tre parti in cui si dividono le proprietà lunghe, sul telefono. */
+export type Parte = 'contenuto' | 'stile' | 'posizione';
+/** «parte» null mostra tutto. In modalità essenziale restano solo le sezioni che servono quasi sempre. */
+export const CtxSezioni = createContext<{ parte: Parte | null; essenziale: boolean }>({ parte: null, essenziale: false });
+/** Comandi fuori dalle sezioni, che però appartengono a una delle tre parti. */
+export function Solo({ di, children }: { di: Parte; children: ReactNode }): ReactElement | null { const { parte } = useContext(CtxSezioni); return parte && parte !== di ? null : <>{children}</>; }
 
-// ── Carattere ───────────────────────────────────────────────────────────────────────────────────────────────
-
-export function ScegliFont({ valore, cambia }: { valore: string; cambia: (v: string) => void }): ReactElement {
-  const gruppi = Object.keys(NOMI_GRUPPI) as GruppoFont[], tutti = tuttiIFont();
-  return <Campo nome="Carattere"><select className="testo" style={{ fontFamily: famigliaCss(valore), fontSize: '1.05rem' }} value={valore} onChange={(e) => cambia(e.target.value)}>{gruppi.map((g) => { const l = tutti.filter((f) => f.gruppo === g); return l.length ? <optgroup key={g} label={NOMI_GRUPPI[g]}>{l.map((f) => <option key={f.chiave} value={f.chiave} style={{ fontFamily: famigliaCss(f.chiave) }}>{f.nome}{f.peso === 700 || f.peso === 600 ? ` ${tt('grassetto')}` : f.peso === 300 ? ` ${tt('sottile')}` : ''}</option>)}</optgroup> : null; })}</select></Campo>;
+/** «chiusa» dice come parte. Se poi smette di valere (nasce una selezione, si accendono le opzioni avanzate) la sezione si apre da sola. Chi la apre o la chiude la ritrova così anche sul prossimo elemento. */
+export function Sezione({ titolo, children, chiusa = false, azione, parte: mia = 'contenuto', extra = chiusa }: { titolo: string; children: ReactNode; chiusa?: boolean; azione?: ReactNode; parte?: Parte; /** Sparisce in modalità essenziale. */ extra?: boolean }): ReactElement | null {
+  const { parte, essenziale } = useContext(CtxSezioni), { sezioni } = usePreferenze(), [aperta, set] = useState(sezioni[titolo] ?? !chiusa), [prima, segna] = useState(chiusa), [visto, vedi] = useState(titolo);
+  if (visto !== titolo) { vedi(titolo); set(sezioni[titolo] ?? !chiusa); } if (prima !== chiusa) { segna(chiusa); if (!chiusa) set(true); }
+  if ((parte && parte !== mia) || (essenziale && extra)) return null;
+  const alterna = (): void => { set(!aperta); const { [titolo]: _via, ...altre } = preferenze().sezioni; cambiaPreferenze({ sezioni: Object.fromEntries([...Object.entries(altre).slice(-79), [titolo, !aperta]]) }); };
+  return <section className="blocco"><header><button type="button" aria-expanded={aperta} onClick={alterna}><ChevronDown size={16} className="freccetta" />{titolo}</button>{azione}</header>{aperta && <div className="colonna">{children}</div>}</section>;
 }
 
 /** «senza» toglie i comandi che in quel pezzo non avrebbero effetto. */
 export function StileTestoEditor({ s, cambia, nome = 'Testo', chiuso, senza }: { s: StileTesto; cambia: (f: (s: StileTesto) => StileTesto, gruppo: string) => void; nome?: string; chiuso?: boolean; senza?: 'maiuscole' | 'ombra' | undefined }): ReactElement {
   const su = (x: Partial<StileTesto>, g = 'testo'): void => cambia((v) => ({ ...v, ...x }), `${nome}-${g}`);
   return (
-    <Sezione titolo={nome} {...(chiuso ? { chiusa: true } : {})}>
+    <Sezione titolo={nome} parte="stile" extra={false} {...(chiuso ? { chiusa: true } : {})}>
       <ScegliFont valore={s.font} cambia={(font) => su({ font }, 'font')} />
       <Cursore nome="Grandezza" valore={s.corpo} min={12} max={260} base={42} cambia={(corpo) => su({ corpo }, 'corpo')} />
       <Colori nome="Colore" valore={s.colore} cambia={(colore) => su({ colore }, 'colore')} />
@@ -88,7 +90,7 @@ export function ContornoEditor({ k, cambia }: { k: Contorno; cambia: (x: Partial
 
 export function GlifoEditor({ s, cambia, titolo = 'Aspetto dei tasti' }: { s: StileGlifo; cambia: (x: Partial<StileGlifo>, gruppo: string) => void; titolo?: string }): ReactElement {
   return (
-    <Sezione titolo={titolo}>
+    <Sezione titolo={titolo} parte="stile">
       <Tendina etichetta="Aspetto" valore={s.aspetto} voci={{ pieno: 'Cerchio pieno', anello: 'Cerchio disegnato', pulito: 'Cerchio nitido', tasto: 'Tasto della tastiera', colore: 'Colori del controller' }} cambia={(aspetto) => cambia({ aspetto }, 'aspetto')} />
       <Cursore nome="Grandezza" valore={s.dimensione} min={20} max={180} base={60} cambia={(dimensione) => cambia({ dimensione }, 'dimensione')} />
       {s.aspetto !== 'colore' && <><Colori nome="Colore" valore={s.colore} cambia={(colore) => cambia({ colore }, 'colore')} /><Colori nome="Colore della lettera" valore={s.coloreSegno} cambia={(coloreSegno) => cambia({ coloreSegno }, 'segno')} /></>}
@@ -143,7 +145,7 @@ export function Posizione(): ReactElement | null {
   const uno = scelti.length === 1, soggetti = p.elementi.filter((x) => x.tipo === 'soggetto' && x.maschera), gruppo = scelti.some((x) => x.gruppo), fermo = scelti.every((x) => x.bloccato);
   const num = (nome: string, valore: number, cambia: (v: number) => void, unita = ''): ReactElement => <Campo nome={nome}><input className="testo numero" type="number" step={1} value={Math.round(valore * 10) / 10} aria-label={nome} onChange={(x) => { const v = Number(x.target.value); if (Number.isFinite(v)) cambia(v); }} />{unita && <i>{unita}</i>}</Campo>;
   return (
-    <Sezione titolo="Posizione e ordine">
+    <Sezione titolo="Posizione e ordine" parte="posizione">
       {e.tipo !== 'soggetto' && e.tipo !== 'overlay' && <>
         <div className="attrezzini" role="group" aria-label="Allinea">{BORDI.map(([b, t, i]) => <button key={b} type="button" className="pi mini" title={uno ? `${t} nella pagina` : t} aria-label={t} onClick={() => ed.modifica(t, (q) => allinea(q, ids, b, sullaPagina))}>{i}</button>)}
           {scelti.length > 2 && <><button type="button" className="pi mini" title="Distribuisci in orizzontale" aria-label="Distribuisci in orizzontale" onClick={() => ed.modifica('Distribuisci', (q) => distribuisci(q, ids, 'x', sullaPagina))}><AlignHorizontalSpaceAround size={18} /></button><button type="button" className="pi mini" title="Distribuisci in verticale" aria-label="Distribuisci in verticale" onClick={() => ed.modifica('Distribuisci', (q) => distribuisci(q, ids, 'y', sullaPagina))}><AlignVerticalSpaceAround size={18} /></button></>}

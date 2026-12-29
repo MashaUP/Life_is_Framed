@@ -8,7 +8,8 @@ import { dataLunga } from '../../dati/ricordi.ts';
 import type { Copia, Franchise, Gioco, StatoGioco, TipoVoce } from '../../dati/tipi-dati.ts';
 import { EDIZIONI, NEGOZI, PIATTAFORME, VERSIONE_CATALOGO } from '../../modelli/catalogo.ts';
 import { nuovoId } from '../../nucleo/id.ts';
-import { conferma, eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
+import { eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
+import { butta, type Ritocco } from '../../dati/cestino.ts';
 import { Area, Campo, CampoEtichette, Finestra, Foto, Menu, ScegliFoto, Scelte, Tendina, Testo } from '../comuni.tsx';
 import { Disegno } from '../disegno.tsx';
 import { frontespizio } from '../frontespizio.ts';
@@ -47,7 +48,7 @@ export function Sigle({ g, copie, quante = 3 }: { g: Gioco; copie: readonly Copi
   const l = piattaformeDi(g, copie), altre = l.length - quante; return l.length ? <span className={`sigle${copie.length ? ' mie' : ''}`}>{l.slice(0, altre === 1 ? quante + 1 : quante).map((p) => <span key={p} title={p}>{sigla(p)}</span>)}{altre > 1 && <span title={l.slice(quante).join(', ')}>+{altre}</span>}</span> : null;
 }
 
-const SEGNI_STATO: Record<StatoGioco, ReactElement> = { 'non-iniziato': <Circle size={13} />, 'in-corso': <Play size={12} fill="currentColor" />, giocato: <Check size={14} strokeWidth={3} />, completato: <CheckCheck size={14} strokeWidth={2.6} />, 'completato-100': <Trophy size={13} />, abbandonato: <X size={14} strokeWidth={3} />, 'in-pausa': <Pause size={12} fill="currentColor" /> };
+export const SEGNI_STATO: Record<StatoGioco, ReactElement> = { 'non-iniziato': <Circle size={13} />, 'in-corso': <Play size={12} fill="currentColor" />, giocato: <Check size={14} strokeWidth={3} />, completato: <CheckCheck size={14} strokeWidth={2.6} />, 'completato-100': <Trophy size={13} />, abbandonato: <X size={14} strokeWidth={3} />, 'in-pausa': <Pause size={12} fill="currentColor" /> };
 /** A che punto è la partita: segno, colore e parole insieme. */
 export const Stato = ({ s }: { s: StatoGioco }): ReactElement => <span className="stato" data-stato={s}>{SEGNI_STATO[s]}{NOMI_STATO[s]}</span>;
 /** Il menu per cambiare la partita da dove si è, senza aprire la scheda. */
@@ -62,18 +63,22 @@ export const dettagliCopia = (c: Copia): string => [c.edizione && !eNomeDato(c.e
 
 // ── Azioni ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-export async function segnaStato(g: Gioco, stato: StatoGioco): Promise<void> { const oggi = new Date().toLocaleDateString('sv'), p = { ...g.progresso, stato }; if (stato === 'in-corso' && !p.inizio) p.inizio = oggi; if ((stato === 'completato' || stato === 'completato-100') && !p.fine) p.fine = oggi; try { await metti('giochi', { ...g, progresso: p, modificato: Date.now() }); if (eCompletato(stato) && !eCompletato(g.progresso.stato)) segnala('gioco', { giocoId: g.id }); } catch (e) { segnalaErrore(e); } }
+/** La partita con lo stato nuovo. Le date di inizio e di fine si segnano da sole, se mancano. */
+export function conStato(g: Gioco, stato: StatoGioco): Gioco { const oggi = new Date().toLocaleDateString('sv'), p = { ...g.progresso, stato }; if (stato === 'in-corso' && !p.inizio) p.inizio = oggi; if (eCompletato(stato) && !p.fine) p.fine = oggi; return { ...g, progresso: p }; }
+export async function segnaStato(g: Gioco, stato: StatoGioco): Promise<void> { try { await metti('giochi', { ...conStato(g, stato), modificato: Date.now() }); if (eCompletato(stato) && !eCompletato(g.progresso.stato)) segnala('gioco', { giocoId: g.id }); } catch (e) { segnalaErrore(e); } }
 export async function duplicaGioco(g: Gioco): Promise<Gioco> { const ora = Date.now(), n: Gioco = { ...g, id: nuovoId('gioco'), titolo: `${g.titolo} (copia)`, predefinito: null, creato: ora, modificato: ora }; await metti('giochi', n); return n; }
-/** Elimina la scheda e le sue copie. I ricordi restano nel Diario, senza collegamento. */
-export async function eliminaGioco(g: Gioco): Promise<boolean> {
-  const copie = (await tutti('copie')).filter((c) => c.giocoId === g.id), ricordi = (await tutti('ricordiGioco')).filter((r) => r.giocoId === g.id), figli = (await tutti('giochi')).filter((x) => x.madreId === g.id);
-  if (!(await conferma({ titolo: `Eliminare «${g.titolo}»?`, testo: `${copie.length ? tn(copie.length, 'Spariscono la scheda e la sua copia.', 'Spariscono la scheda e le sue {1} copie.') : 'Sparisce la scheda.'} ${ricordi.length ? 'I ricordi che hai scritto restano nel Diario.' : ''}`, si: 'Elimina', pericolo: true }))) return false;
-  const ora = Date.now();
-  return eliminaPerOra(`«${g.titolo}» eliminato`, async () => {
-    await scrivi([{ t: 'giochi', togli: g.id }, ...copie.map((c): Modifica => ({ t: 'copie', togli: c.id })), ...ricordi.map((r): Modifica => ({ t: 'ricordiGioco', metti: { ...r, giocoId: null, modificato: ora } })), ...figli.map((f): Modifica => ({ t: 'giochi', metti: { ...f, madreId: null, modificato: ora } }))]);
-    return () => scrivi([{ t: 'giochi', metti: g }, ...copie.map((c): Modifica => ({ t: 'copie', metti: c })), ...ricordi.map((r): Modifica => ({ t: 'ricordiGioco', metti: r })), ...figli.map((f): Modifica => ({ t: 'giochi', metti: f }))]);
-  });
+/** Elimina le schede e le loro copie. I ricordi restano nel Diario, senza collegamento. */
+export async function eliminaGiochi(l: readonly Gioco[]): Promise<boolean> {
+  if (!l.length) return false; const [copie, ricordi, giochi] = await Promise.all([tutti('copie'), tutti('ricordiGioco'), tutti('giochi')]), via = new Set(l.map((g) => g.id)), ora = Date.now(), sue = copie.filter((c) => via.has(c.giocoId)), uno = l.length === 1 ? l[0]! : null;
+  return eliminaPerOra(uno ? (sue.length ? tn(sue.length, '«{2}» eliminato con la sua copia', '«{2}» eliminato con le sue {1} copie', uno.titolo) : `«${uno.titolo}» eliminato`) : `${l.length} giochi eliminati, con le loro copie`, () => butta(l.map((g) => {
+    const c = sue.filter((x) => x.giocoId === g.id), r = ricordi.filter((x) => x.giocoId === g.id), figli = giochi.filter((x) => x.madreId === g.id), restano = figli.filter((f) => !via.has(f.id));
+    return {
+      genere: 'gioco', titolo: g.titolo, foto: g.copertina, via: [{ t: 'giochi', togli: g.id }, ...c.map((x): Modifica => ({ t: 'copie', togli: x.id })), ...r.map((x): Modifica => ({ t: 'ricordiGioco', metti: { ...x, giocoId: null, modificato: ora } })), ...restano.map((f): Modifica => ({ t: 'giochi', metti: { ...f, madreId: null, modificato: ora } }))],
+      righe: [{ t: 'giochi', metti: g }, ...c.map((x): Modifica => ({ t: 'copie', metti: x }))], ritocchi: [...r.map((x): Ritocco => ({ t: 'ricordiGioco', id: x.id, campi: { giocoId: g.id }, se: { giocoId: null } })), ...restano.map((f): Ritocco => ({ t: 'giochi', id: f.id, campi: { madreId: g.id }, se: { madreId: null } }))],
+    };
+  })), 'gioco', l.length);
 }
+export const eliminaGioco = (g: Gioco): Promise<boolean> => eliminaGiochi([g]);
 
 // ── Moduli ──────────────────────────────────────────────────────────────────────────────────────────────────
 

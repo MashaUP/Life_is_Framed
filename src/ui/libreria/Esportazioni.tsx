@@ -10,7 +10,7 @@ import { lasciaRifai, type Cosa } from '../editor/rifai.ts';
 import { vai } from '../percorso.ts';
 import { useTabella } from '../usa.ts';
 
-const CHE: Record<Cosa, string> = { pagina: 'Immagine', tutte: 'Tutte le pagine', pdf: 'PDF', foglio: 'Storyboard', pannelli: 'Vignette', video: 'Video', gif: 'GIF', fotogrammi: 'Fotogrammi' };
+const CHE: Record<Cosa, string> = { pagina: 'Immagine', tutte: 'Tutte le pagine', pdf: 'PDF', foglio: 'Storyboard', pannelli: 'Vignette', video: 'Video', gif: 'GIF', fotogrammi: 'Fotogrammi', formati: 'Più formati', nascita: 'Com’è nata', interattiva: 'Storia da aprire' };
 
 export function Esportazioni(): ReactElement {
   const [l, set] = useState<Esportata[]>(), progetti = useTabella('progetti');

@@ -1,7 +1,8 @@
 // Diario personale: pagine scritte a mano, indipendenti dai progetti. Si salvano da sole mentre si scrive.
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { ChevronLeft, ChevronRight, FilePlus2, Heart, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
-import { metti, togli } from '../../dati/db.ts';
+import { aggiorna } from '../../dati/db.ts';
+import { butta } from '../../dati/cestino.ts';
 import { dataLunga, nuovaVoce } from '../../dati/ricordi.ts';
 import type { VoceDiario } from '../../dati/tipi-dati.ts';
 import { disegnaPagina } from '../../disegno/pagina.ts';
@@ -9,14 +10,14 @@ import { creaTela } from '../../disegno/tela.ts';
 import { DISEGNI } from '../../modelli/disegni.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import { creaPagina, sfondoBase } from '../../nucleo/valori.ts';
-import { conferma, eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
+import { eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
 import { Attesa, CampoEtichette, Cerca, FilaFoto, Finestra, Foto, Invito } from '../comuni.tsx';
 import { Disegno } from '../disegno.tsx';
-import { vai } from '../percorso.ts';
+import { useRicordato, vai } from '../percorso.ts';
 import { useBozza, useTabella, useTelefono } from '../usa.ts';
 import { Collegati } from '../collegati.tsx';
 import { CampoGioco, CampoLuogo, CampoProgetto, CampoUmore } from './moduli.tsx';
-import { mesi } from '../../nucleo/lingue.ts';
+import { mesi, t } from '../../nucleo/lingue.ts';
 
 const DECORI = ['rondine', 'spirale', 'stella', 'cuore', 'luna', 'sole', 'fiore', 'foglia', 'tazza', 'gatto', 'farfalla', 'nuvola', 'nota', 'faro', 'onda', 'cuffie'];
 
@@ -25,7 +26,7 @@ let carta: string | null = null;
 function useCarta(): string | null { const [u, set] = useState(carta); useEffect(() => { if (carta) return; const { tela, g } = creaTela(1000, 1400); disegnaPagina(g, { ...creaPagina({ w: 1080, h: 1512, sfondo: sfondoBase('carta', '#e9e0cc', '#6d86b8') }), sfondo: { tipo: 'carta', colore: '#e9e0cc', colore2: '#6d86b8', seme: 41 } }, { k: 1000 / 1080, finale: true, risorse: { immagine: () => null, maschera: () => null } }); carta = tela.toDataURL('image/jpeg', 0.86); tela.width = 0; set(carta); }, []); return u; }
 
 export function Pagine({ id }: { id: string | undefined }): ReactElement {
-  const tutte = useTabella('diario'), telefono = useTelefono(), [t, setT] = useState(''), l = useMemo(() => (tutte ?? []).filter((v) => !t.trim() || `${v.titolo} ${v.luogo} ${v.tag.join(' ')} ${v.umore} ${v.fogli.map((f) => f.testo).join(' ')}`.toLocaleLowerCase().includes(t.trim().toLocaleLowerCase())).sort((a, b) => b.data.localeCompare(a.data) || b.creato - a.creato), [tutte, t]);
+  const tutte = useTabella('diario'), telefono = useTelefono(), [t, setT] = useRicordato('pagine-cerca', '', true), l = useMemo(() => (tutte ?? []).filter((v) => !t.trim() || `${v.titolo} ${v.luogo} ${v.tag.join(' ')} ${v.umore} ${v.fogli.map((f) => f.testo).join(' ')}`.toLocaleLowerCase().includes(t.trim().toLocaleLowerCase())).sort((a, b) => b.data.localeCompare(a.data) || b.creato - a.creato), [tutte, t]);
   const [nuova, setNuova] = useState<VoceDiario | null>(null);
   useEffect(() => { if (id === 'nuova') { const v = nuovaVoce(); setNuova(v); vai(`/diario/pagine/${v.id}`, true); } }, [id]);
   if (!tutte) return <Attesa />;
@@ -49,7 +50,13 @@ function Quaderno({ v: iniziale }: { v: VoceDiario }): ReactElement {
   useEffect(() => { const t = area.current; if (t) { t.style.height = 'auto'; t.style.height = `${Math.max(300, t.scrollHeight)}px`; } }, [foglio.testo, foglio.id]);
   // Il titolo va a capo invece di tagliarsi; si rimisura quando il carattere scritto a mano è arrivato
   useEffect(() => { const misura = (): void => { const t = titolo.current; if (t) { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; } }; misura(); void document.fonts.ready.then(misura); }, [v.titolo]);
-  const elimina = async (): Promise<void> => { if (!(await conferma({ titolo: 'Eliminare questa pagina di diario?', si: 'Elimina', pericolo: true }))) return; const c = ferma(); if (await eliminaPerOra('Pagina eliminata', async () => { await togli('diario', v.id); return () => metti('diario', c); })) vai('/diario/pagine', true); else su({}); };
+  const elimina = async (): Promise<void> => { const c = ferma(); if (await eliminaPerOra('Pagina eliminata', () => butta([{ genere: 'diario', titolo: c.titolo || t('Senza titolo'), foto: c.fogli.flatMap((q) => q.foto)[0] ?? null, via: [{ t: 'diario', togli: v.id }], righe: [{ t: 'diario', metti: c }] }]), 'diario')) vai('/diario/pagine', true); else su({}); };
+  // Il foglio si può rimettere anche se intanto si è andati altrove: allora si riscrive nell'archivio
+  const viva = useRef(true); useEffect(() => { viva.current = true; return () => { viva.current = false; }; }, []);
+  const viaFoglio = (): void => {
+    const tolto = foglio, dove = ultima.current.fogli.findIndex((q) => q.id === tolto.id), conLui = (l: typeof v.fogli): typeof v.fogli => (l.some((q) => q.id === tolto.id) ? l : [...l.slice(0, dove), tolto, ...l.slice(dove)]); su({ fogli: ultima.current.fogli.filter((q) => q.id !== tolto.id) }); setF(Math.max(0, f - 1));
+    void eliminaPerOra('Foglio eliminato', () => Promise.resolve(async () => { if (viva.current) su({ fogli: conLui(ultima.current.fogli) }); else await aggiorna('diario', v.id, (x) => (x ? { ...x, fogli: conLui(x.fogli), modificato: Date.now() } : undefined)); }));
+  };
   return (
     <article className="quaderno" style={sfondo ? { backgroundImage: `url(${sfondo})` } : undefined}>
       <header>
@@ -65,7 +72,7 @@ function Quaderno({ v: iniziale }: { v: VoceDiario }): ReactElement {
       <textarea ref={area} className="testo-diario" value={foglio.testo} placeholder="Oggi…" aria-label="Testo della pagina" autoFocus={!v.titolo && !foglio.testo && !telefono} onChange={(e) => cambiaFoglio({ testo: e.target.value })} />
       <FilaFoto nome="Foto di questa pagina" foto={foglio.foto} cambia={(foto) => cambiaFoglio({ foto })} />
       <footer>{v.umore && <span className="umore">{v.umore}</span>}{v.tag.map((x) => <span key={x} className="umore">#{x}</span>)}
-        <span className="spinge riga">{v.fogli.length > 1 && <><button type="button" className="pi mini" aria-label="Foglio precedente" disabled={!f} onClick={() => setF(f - 1)}><ChevronLeft size={18} /></button><span>{f + 1} di {v.fogli.length}</span><button type="button" className="pi mini" aria-label="Foglio successivo" disabled={f >= v.fogli.length - 1} onClick={() => setF(f + 1)}><ChevronRight size={18} /></button><button type="button" className="pi mini" aria-label="Elimina questo foglio" onClick={() => void conferma({ titolo: 'Eliminare questo foglio?', si: 'Elimina', pericolo: true }).then((s) => { if (s) { su({ fogli: ultima.current.fogli.filter((q) => q.id !== foglio.id) }); setF(Math.max(0, f - 1)); } })}><Trash2 size={16} /></button></>}<button type="button" className="pi mini" aria-label="Aggiungi un foglio" title="Aggiungi un foglio" onClick={() => { su({ fogli: [...ultima.current.fogli, { id: nuovoId(), testo: '', foto: [] }] }); setF(v.fogli.length); }}><FilePlus2 size={18} /></button></span></footer>
+        <span className="spinge riga">{v.fogli.length > 1 && <><button type="button" className="pi mini" aria-label="Foglio precedente" disabled={!f} onClick={() => setF(f - 1)}><ChevronLeft size={18} /></button><span>{f + 1} di {v.fogli.length}</span><button type="button" className="pi mini" aria-label="Foglio successivo" disabled={f >= v.fogli.length - 1} onClick={() => setF(f + 1)}><ChevronRight size={18} /></button><button type="button" className="pi mini" aria-label="Elimina questo foglio" onClick={viaFoglio}><Trash2 size={16} /></button></>}<button type="button" className="pi mini" aria-label="Aggiungi un foglio" title="Aggiungi un foglio" onClick={() => { su({ fogli: [...ultima.current.fogli, { id: nuovoId(), testo: '', foto: [] }] }); setF(v.fogli.length); }}><FilePlus2 size={18} /></button></span></footer>
       <Collegati genere="diario" id={v.id} />
       {dettagli && <Finestra titolo="Dettagli della pagina" chiudi={() => setDettagli(false)} piede={<button type="button" className="p primo" onClick={() => setDettagli(false)}>Fatto</button>}><div className="colonna">
         <CampoUmore nome="Umore o categoria" valore={v.umore} cambia={(umore) => su({ umore })} />

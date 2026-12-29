@@ -1,18 +1,19 @@
 // Le cose salvate da chi usa l'app: anteprima, rinomina, copia, esportazione ed eliminazione valgono per ogni tipo.
-import { useState, type ReactElement, type ReactNode } from 'react';
-import { Copy, Download, Heart, MoreHorizontal, Pencil, Tags, Trash2 } from 'lucide-react';
+import { useContext, useState, type ReactElement, type ReactNode } from 'react';
+import { Check, Copy, Download, Heart, MoreHorizontal, Pencil, Tags, Trash2 } from 'lucide-react';
 import { metti, tutti } from '../../dati/db.ts';
 import { backupLibreria, nomeFile } from '../../dati/backup.ts';
 import type { TipoVoceLibreria, VoceLibreria } from '../../dati/tipi-dati.ts';
-import { togli } from '../../dati/db.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import type { Tema } from '../../nucleo/tipi.ts';
 import { creaEtichetta, creaFoto, creaFreccia, creaGlifo, creaPrompt, creaTesto, stileGioco } from '../../nucleo/valori.ts';
 import { famigliaCss } from '../../nucleo/font.ts';
 import { VERSIONE } from '../../servizi/aggiornamenti.ts';
 import { salvaFile } from '../../servizi/salva.ts';
-import { avvisa, chiediTesto, conferma, eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
+import { avvisa, chiediTesto, segnalaErrore } from '../avvisi.tsx';
+import { eliminaVoce } from '../elimina.ts';
 import { CampoEtichette, Finestra, Foto, Menu, type VoceMenu } from '../comuni.tsx';
+import { CtxScelta } from '../scelta.tsx';
 import { useTabella } from '../usa.ts';
 import { Anteprima, paginaContorno, paginaPer, paginaPreset, paginaTema } from '../editor/anteprime.tsx';
 
@@ -43,8 +44,6 @@ export async function esportaVoci(voci: readonly VoceLibreria[], nome: string): 
 }
 export async function duplicaVoce(v: VoceLibreria): Promise<VoceLibreria> { const ora = Date.now(), id = nuovoId(v.tipo), n = { ...v, id, nome: `${v.nome} (copia)`, creato: ora, modificato: ora, ...(v.tipo === 'tema' ? { dati: { ...v.dati, id, nome: `${v.nome} (copia)` } } : v.tipo === 'profilo' ? { dati: { ...v.dati, id, nome: `${v.nome} (copia)` } } : {}) } as VoceLibreria; await metti('libreria', n); return n; }
 export async function rinominaVoce(v: VoceLibreria): Promise<void> { const nome = await chiediTesto(`Rinomina ${NOMI_VOCI[v.tipo][1]}`, v.nome); if (nome) await metti('libreria', { ...v, nome, modificato: Date.now(), ...(v.tipo === 'tema' || v.tipo === 'profilo' ? { dati: { ...v.dati, nome } } : {}) } as VoceLibreria); }
-const RESTA: Partial<Record<TipoVoceLibreria, string>> = { font: 'I testi che lo usano passeranno a un altro carattere.', tema: 'Le scene già fatte non cambiano.', modello: 'I progetti già creati non cambiano.', adesivo: 'Nelle scene in cui l’hai già messo resta.', raccolta: 'I pezzi che contiene restano nella Libreria.' };
-export async function eliminaVoce(v: VoceLibreria): Promise<void> { if (!(await conferma({ titolo: `Eliminare «${v.nome}»?`, ...(RESTA[v.tipo] ? { testo: RESTA[v.tipo]! } : {}), si: 'Elimina', pericolo: true }))) return; await eliminaPerOra(`«${v.nome}» eliminato`, async () => { await togli('libreria', v.id); return () => metti('libreria', v); }); }
 
 export function MenuVoce({ v, prima = [], children }: { v: VoceLibreria; prima?: readonly (VoceMenu | null)[]; children?: ReactNode }): ReactElement {
   const prova = (f: () => Promise<unknown>) => (): void => { void f().catch((e: unknown) => segnalaErrore(e)); }, [etichette, apri] = useState(false);
@@ -55,5 +54,7 @@ function EtichetteVoce({ v, chiudi }: { v: VoceLibreria; chiudi: () => void }): 
   return <Finestra titolo={`Etichette di «${v.nome}»`} nome="etichette" chiudi={chiudi} piede={<><button type="button" className="p vuoto spinge" onClick={chiudi}>Annulla</button><button type="button" className="p primo" onClick={() => void metti('libreria', { ...v, tag }).then(chiudi, (e: unknown) => segnalaErrore(e))}>Salva</button></>}><CampoEtichette nome="Etichette" valori={tag} suggerite={[...new Set(tutte.flatMap((x) => x.tag ?? []))].sort()} cambia={set} /></Finestra>;
 }
 export function TesseraVoce({ v, t, prima, apri, larga }: { v: VoceLibreria; t: Tema; prima?: readonly (VoceMenu | null)[]; apri?: () => void; larga?: boolean }): ReactElement {
-  return <li className={`tessera-voce${larga ? ' larga' : ''}`}>{apri ? <button type="button" className="quadro" aria-label={`Apri «${v.nome}»`} onClick={apri}><AnteprimaVoce v={v} t={t} /></button> : <span className="quadro"><AnteprimaVoce v={v} t={t} /></span>}<div className="sotto"><strong className="taglia">{v.preferita && <Heart size={13} fill="currentColor" className="segno-preferita" aria-label="Preferita" />}{v.nome}</strong><MenuVoce v={v} {...(prima ? { prima } : {})} /></div></li>;
+  const s = useContext(CtxScelta), preso = !!s?.ids.has(v.id);
+  if (s?.attiva) return <li className={`tessera-voce${larga ? ' larga' : ''}`} data-scelta={v.id}><button type="button" className="quadro" aria-pressed={preso} aria-label={`Scegli «${v.nome}»`} onClick={() => s.tocca(v.id)}><AnteprimaVoce v={v} t={t} /><span className="spunta" aria-hidden="true">{preso && <Check size={16} />}</span></button><div className="sotto"><strong className="taglia">{v.nome}</strong></div></li>;
+  return <li className={`tessera-voce${larga ? ' larga' : ''}`} data-scelta={s ? v.id : undefined}>{apri ? <button type="button" className="quadro" aria-label={`Apri «${v.nome}»`} onClick={apri}><AnteprimaVoce v={v} t={t} /></button> : <span className="quadro"><AnteprimaVoce v={v} t={t} /></span>}<div className="sotto"><strong className="taglia">{v.preferita && <Heart size={13} fill="currentColor" className="segno-preferita" aria-label="Preferita" />}{v.nome}</strong><MenuVoce v={v} {...(prima ? { prima } : {})} /></div></li>;
 }

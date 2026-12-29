@@ -1,6 +1,6 @@
 // Libreria: tutti i pezzi da mettere nelle scene, di serie e propri, con ricerca, preferiti, raccolte ed esportazione.
-import { useMemo, useRef, useState, type ReactElement } from 'react';
-import { Check, Download, FileUp, FolderPlus, Heart, ImagePlus, Music, Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { Check, Download, FileUp, FolderPlus, Heart, ImagePlus, Music, Plus, Scissors, Trash2, X } from 'lucide-react';
 import { metti } from '../../dati/db.ts';
 import { inBlob } from '../../dati/risorse.ts';
 import type { VoceLibreria } from '../../dati/tipi-dati.ts';
@@ -24,7 +24,11 @@ import { Assaggio, Attesa, Cerca, Finestra, Invito, Menu, ScegliFoto, Schede, Te
 import { Anteprima, AnteprimaComponente, paginaComponente, paginaContorno, paginaPer, paginaPreset } from '../editor/anteprime.tsx';
 import { conPronto, CONTORNI_PRONTI } from '../../modelli/contorni.ts';
 import { ContornoEditor } from '../editor/controlli.tsx';
-import { usePercorso, vai } from '../percorso.ts';
+import { chiudiParametri, parametro, useParametro, usePercorso, useRicordato, vai } from '../percorso.ts';
+import { BarraScelta, CtxScelta, Seleziona, useScelta } from '../scelta.tsx';
+import { eliminaVoci } from '../elimina.ts';
+import { daVoci, FoglioAdesivi, type PezzoAdesivo } from '../FoglioAdesivi.tsx';
+import { Attrezzi } from '../vista.tsx';
 import { crea } from '../nuovi.ts';
 import { GrigliaModelli } from '../ScegliModello.tsx';
 import { alternaPreferito, useLibreria, usePreferenze, useTabella, useTemi } from '../usa.ts';
@@ -53,7 +57,7 @@ export function Libreria(): ReactElement {
       <input ref={r} type="file" accept=".lifeframed,application/zip" hidden aria-label="File della Libreria" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void apriPacchetto(f).then((a) => { if (a) esamina(a); }); }} />
       <span ref={adesivi} hidden><ScegliFoto piu tipo="adesivo" dopo={async (v) => { await importaAdesivi(v); vai('/libreria/tuoi'); }}>Importa</ScegliFoto></span>
       <Schede etichetta="Sezioni della libreria" base="libreria" voci={SCHEDE} attiva={s} />
-      {s === 'moodboard' ? <><PrimaVolta chiave="moodboard" /><Moodboard id={p[2]} /></> : s === 'foto' ? <><PrimaVolta chiave="galleria" /><Galleria /></> : s === 'suoni' ? <Suoni /> : s === 'esportazioni' ? <Esportazioni /> : s === 'pacchetti' ? <Pacchetti tema={tema} apri={() => r.current?.click()} /> : s === 'contorni' ? <Contorni /> : s === 'atmosfere' ? <Atmosfere /> : s === 'modelli' ? <Modelli /> : s === 'temi' ? <Temi /> : s === 'font' ? <CaratteriLibreria /> : s === 'raccolte' ? <Raccolte /> : s === 'tuoi' ? <Tuoi /> : <Pezzi />}
+      {s === 'moodboard' ? <><PrimaVolta chiave="moodboard" /><Moodboard id={p[2]} /></> : s === 'foto' ? <><PrimaVolta chiave="galleria" /><Galleria id={p[2]} /></> : s === 'suoni' ? <Suoni /> : s === 'esportazioni' ? <Esportazioni /> : s === 'pacchetti' ? <Pacchetti tema={tema} apri={() => r.current?.click()} /> : s === 'contorni' ? <Contorni /> : s === 'atmosfere' ? <Atmosfere /> : s === 'modelli' ? <Modelli /> : s === 'temi' ? <Temi /> : s === 'font' ? <CaratteriLibreria /> : s === 'raccolte' ? <Raccolte /> : s === 'tuoi' ? <Tuoi /> : <Pezzi />}
       {esame && <Esamina a={esame} tema={tema} chiudi={() => esamina(null)} />}
     </div>
   );
@@ -63,7 +67,8 @@ export function Libreria(): ReactElement {
 
 const GRUPPI = Object.keys(NOMI_COMPONENTI) as GruppoComponente[], LARGHI = new Set<GruppoComponente>(['dialoghi', 'scelte', 'hud', 'capitoli', 'effetti', 'cornici']);
 function Pezzi(): ReactElement {
-  const t = useTema(), { preferiti, recenti, lingua } = usePreferenze(), [q, setQ] = useState(''), [g, setG] = useState<GruppoComponente | 'preferiti' | 'recenti' | ''>(''), [apri, set] = useState<Componente | null>(null), trovati = useMemo(() => cercaComponenti(q, GRUPPI), [q]), noti = (l: readonly string[]): Componente[] => l.map((k) => componente(k)).filter((x): x is Componente => !!x);
+  const t = useTema(), { preferiti, recenti, lingua } = usePreferenze(), [q, setQ] = useRicordato('pezzi-cerca', ''), [g, setG] = useRicordato<GruppoComponente | 'preferiti' | 'recenti' | ''>('pezzi-gruppo', ''), [apri, set] = useState<Componente | null>(null), trovati = useMemo(() => cercaComponenti(q, GRUPPI), [q]), noti = (l: readonly string[]): Componente[] => l.map((k) => componente(k)).filter((x): x is Componente => !!x);
+  const cerca = useParametro('pezzo'); useEffect(() => { if (!cerca) return; const x = componente(parametro('pezzo') ?? ''); chiudiParametri(); if (x) set(x); }, [cerca]);
   const mostra = g === 'preferiti' ? noti(preferiti).filter((x) => trovati.includes(x)) : g === 'recenti' ? noti(recenti).filter((x) => trovati.includes(x)) : g ? trovati.filter((x) => x.gruppo === g) : trovati, sezioni = g === 'preferiti' || g === 'recenti' ? [null] : GRUPPI.filter((x) => mostra.some((y) => y.gruppo === x));
   return (
     <>
@@ -81,16 +86,18 @@ function UsaIn({ chiave }: { chiave: string }): ReactElement {
   const progetti = attivi(useTabella('progetti')).sort((a, b) => b.modificato - a.modificato).slice(0, 6), nuova = (): void => void crea('scena', [creaPagina()], {}, undefined, chiave).catch((e: unknown) => segnalaErrore(e));
   return progetti.length ? <Menu etichetta="Usa in una scena" className="p primo" voci={[...progetti.map((p) => ({ nome: p.titolo, fai: () => vai(`/progetto/${p.id}?metti=${encodeURIComponent(chiave)}`) })), null, { nome: 'In una scena nuova', icona: <Plus size={16} />, fai: nuova }]}>Usa in una scena</Menu> : <button type="button" className="p primo" onClick={nuova}>Usa in una scena nuova</button>;
 }
-function MenuRaccolte({ chiave }: { chiave: string }): ReactElement {
-  const l = useLibreria('raccolta'), alterna = (v: (typeof l)[number]): void => void metti('libreria', { ...v, modificato: Date.now(), dati: { voci: v.dati.voci.includes(chiave) ? v.dati.voci.filter((k) => k !== chiave) : [...v.dati.voci, chiave] } }).then(() => avvisa(v.dati.voci.includes(chiave) ? `Tolto da «${v.nome}»` : `Aggiunto a «${v.nome}»`)).catch((e: unknown) => segnalaErrore(e));
-  return <Menu etichetta="Aggiungi a una raccolta" className="p" voci={[...l.map((v) => ({ nome: v.nome, icona: <Check size={16} style={{ opacity: v.dati.voci.includes(chiave) ? 1 : 0.2 }} />, fai: () => alterna(v) })), ...(l.length ? [null] : []), { nome: 'Nuova raccolta…', icona: <FolderPlus size={16} />, fai: () => void nuovaRaccolta([chiave]) }]}><FolderPlus size={17} />Raccolta</Menu>;
+/** Mette una o più cose in una raccolta. Se ci sono già tutte, le toglie. */
+function MenuRaccolte({ chiavi, piccolo, fatto }: { chiavi: readonly string[]; piccolo?: boolean; fatto?: () => void }): ReactElement | null {
+  const l = useLibreria('raccolta'), tutte = (v: (typeof l)[number]): boolean => chiavi.every((k) => v.dati.voci.includes(k)); if (!chiavi.length) return null;
+  const alterna = (v: (typeof l)[number]): void => { const via = tutte(v); void metti('libreria', { ...v, modificato: Date.now(), dati: { voci: via ? v.dati.voci.filter((k) => !chiavi.includes(k)) : [...v.dati.voci, ...chiavi.filter((k) => !v.dati.voci.includes(k))] } }).then(() => { avvisa(via ? `Tolto da «${v.nome}»` : `Aggiunto a «${v.nome}»`); fatto?.(); }).catch((e: unknown) => segnalaErrore(e)); };
+  return <Menu etichetta="Aggiungi a una raccolta" className={piccolo ? 'p piccolo' : 'p'} voci={[...l.map((v) => ({ nome: v.nome, icona: <Check size={16} style={{ opacity: tutte(v) ? 1 : 0.2 }} />, fai: () => alterna(v) })), ...(l.length ? [null] : []), { nome: 'Nuova raccolta…', icona: <FolderPlus size={16} />, fai: () => void nuovaRaccolta([...chiavi]).then(() => fatto?.()) }]}><FolderPlus size={piccolo ? 15 : 17} />Raccolta</Menu>;
 }
 async function nuovaRaccolta(voci: string[] = []): Promise<void> { const nome = await chiediTesto('Una raccolta nuova', '', { segnaposto: 'Per esempio: Mare', testo: 'Le raccolte tengono insieme i pezzi che usi per un certo tipo di scene.' }); if (!nome) return; const ora = Date.now(); try { await metti('libreria', { id: nuovoId('voce'), tipo: 'raccolta', nome, creato: ora, modificato: ora, dati: { voci } }); avvisa(`Raccolta «${nome}» creata`); } catch (e) { segnalaErrore(e); } }
 
 function Dettaglio({ x, t, chiudi }: { x: Componente; t: Tema; chiudi: () => void }): ReactElement {
   const { preferiti, lingua } = usePreferenze(), on = preferiti.includes(x.chiave), staccabile = !x.cornice && x.gruppo !== 'effetti';
   const png = async (): Promise<void> => { try { const p = paginaPer(x.crea(t, lingua), '#000000', 0.05, 60); await assicuraFont([p]); const k = 1400 / Math.max(p.w, p.h), q = creaTela(p.w * k, p.h * k); disegnaPagina(q.g, p, { k, risorse: perEditor, finale: true, senzaSfondo: true }); const r = await salvaFile(await inBlob(q.tela, 'image/png'), `${nomeFile(x.nome)}.png`); avvisa(`Salvato in ${r.dove}`); } catch (e) { segnalaErrore(e); } };
-  return <Finestra titolo={x.nome} nome="pezzo" chiudi={chiudi} piede={<><button type="button" className="pi" aria-pressed={on} aria-label={on ? 'Togli dai preferiti' : 'Metti nei preferiti'} style={{ marginRight: 'auto' }} onClick={() => alternaPreferito(x.chiave)}><Heart size={20} fill={on ? 'currentColor' : 'none'} /></button>{staccabile && <button type="button" className="p vuoto" onClick={() => void png()}><Download size={17} />PNG</button>}<MenuRaccolte chiave={x.chiave} /><UsaIn chiave={x.chiave} /></>}><div className="dettaglio-pezzo"><Anteprima chiave={`gr|${x.chiave}|${t.id}|${lingua}`} pagina={() => paginaComponente(x, t, lingua)} lato={560} alt={x.nome} /><p className="tenue">{NOMI_COMPONENTI[x.gruppo]}{x.sezione ? `, ${x.sezione.toLowerCase()}` : ''}. {x.cornice ? 'Nell’editor si applica alla foto scelta.' : 'Nell’editor cambi testo, colori, carattere e dimensioni.'}</p></div></Finestra>;
+  return <Finestra titolo={x.nome} nome="pezzo" chiudi={chiudi} piede={<><button type="button" className="pi" aria-pressed={on} aria-label={on ? 'Togli dai preferiti' : 'Metti nei preferiti'} style={{ marginRight: 'auto' }} onClick={() => alternaPreferito(x.chiave)}><Heart size={20} fill={on ? 'currentColor' : 'none'} /></button>{staccabile && <button type="button" className="p vuoto" onClick={() => void png()}><Download size={17} />PNG</button>}<MenuRaccolte chiavi={[x.chiave]} /><UsaIn chiave={x.chiave} /></>}><div className="dettaglio-pezzo"><Anteprima chiave={`gr|${x.chiave}|${t.id}|${lingua}`} pagina={() => paginaComponente(x, t, lingua)} lato={560} alt={x.nome} /><p className="tenue">{NOMI_COMPONENTI[x.gruppo]}{x.sezione ? `, ${x.sezione.toLowerCase()}` : ''}. {x.cornice ? 'Nell’editor si applica alla foto scelta.' : 'Nell’editor cambi testo, colori, carattere e dimensioni.'}</p></div></Finestra>;
 }
 
 // ── Contorni, atmosfere, modelli ────────────────────────────────────────────────────────────────────────────
@@ -128,16 +135,26 @@ function Raccolte(): ReactElement {
 
 type OrdineTuoi = 'recenti' | 'nome';
 function Tuoi(): ReactElement {
-  const t = useTema(), tutte = useTabella('libreria'), l = useMemo(() => (tutte ?? []).filter((v) => v.tipo !== 'raccolta'), [tutte]), [q, setQ] = useState(''), [tipo, setTipo] = useState<VoceLibreria['tipo'] | 'preferite' | ''>(''), [tag, setTag] = useState(''), [ordine, setOrdine] = useState<OrdineTuoi>('recenti'), [scelta, set] = useState<{ v: VoceLibreria } | null>(null);
+  const t = useTema(), tutte = useTabella('libreria'), l = useMemo(() => (tutte ?? []).filter((v) => v.tipo !== 'raccolta'), [tutte]), [q, setQ] = useRicordato('tuoi-cerca', ''), [tipo, setTipo] = useRicordato<VoceLibreria['tipo'] | 'preferite' | ''>('tuoi-tipo', ''), [tag, setTag] = useRicordato('tuoi-tag', ''), [ordine, setOrdine] = useRicordato<OrdineTuoi>('tuoi-ordine', 'recenti', true), insieme = useScelta(), [scelta, set] = useState<{ v: VoceLibreria } | null>(null), [foglio, setFoglio] = useState<readonly PezzoAdesivo[] | null>(null);
   const tipi = (Object.keys(NOMI_VOCI) as VoceLibreria['tipo'][]).filter((x) => l.some((v) => v.tipo === x)), etichette = [...new Set(l.flatMap((v) => v.tag ?? []))].sort(), parole = q.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   if (!tutte) return <Attesa />;
   if (!tipi.length) return <Invito disegno="forbici" titolo="Qui finisce quello che crei tu" azioni={<><button type="button" className="p primo" onClick={() => vai('/libreria/temi')}>Personalizza un tema</button><button type="button" className="p" onClick={() => vai('/libreria/pacchetti')}>Apri un pacchetto</button></>}>Importa le tue immagini come adesivi, ritaglia un soggetto da una foto, salva uno stile o una scena intera come modello.</Invito>;
   const mostra = l.filter((v) => (!tipo || (tipo === 'preferite' ? v.preferita : v.tipo === tipo)) && (!tag || v.tag?.includes(tag)) && parole.every((p) => `${v.nome} ${NOMI_VOCI[v.tipo].join(' ')} ${(v.tag ?? []).join(' ')}`.toLocaleLowerCase().includes(p))).sort((a, b) => (ordine === 'nome' ? a.nome.localeCompare(b.nome, linguaApp()) : b.creato - a.creato)), gruppi = tipi.filter((x) => mostra.some((v) => v.tipo === x));
-  return <>
-    <div className="attrezzi"><Cerca valore={q} cambia={setQ} segnaposto="Cerca tra i tuoi pezzi" />{etichette.length > 0 && <Tendina etichetta="Etichetta" valore={tag} voci={[{ v: '', nome: 'Ogni etichetta' }, ...etichette.map((x) => ({ v: x, nome: `#${x}` }))]} cambia={setTag} />}<Tendina etichetta="Ordine" valore={ordine} voci={{ recenti: 'Dal più recente', nome: 'Per nome' }} cambia={setOrdine} /><button type="button" className="p spinge" onClick={() => void esportaVoci(tutte, 'La mia Libreria')}><Download size={17} />Salva tutto in un file</button></div>
-    {(tipi.length > 1 || l.some((v) => v.preferita)) && <div className="gettoni gruppi"><button type="button" className="gettone" aria-pressed={!tipo} onClick={() => setTipo('')}>Tutto</button>{l.some((v) => v.preferita) && <button type="button" className="gettone" aria-pressed={tipo === 'preferite'} onClick={() => setTipo(tipo === 'preferite' ? '' : 'preferite')}><Heart size={13} />Preferiti</button>}{tipi.map((x) => <button key={x} type="button" className="gettone" aria-pressed={tipo === x} onClick={() => setTipo(tipo === x ? '' : x)}>{NOMI_VOCI[x][0]}</button>)}</div>}
-    {gruppi.map((x) => <section key={x} className="sezione"><header><h2>{NOMI_VOCI[x][0]}</h2></header><ul className={`griglia-voci${['modello', 'tema', 'preset'].includes(x) ? ' larghe' : ''}`}>{mostra.filter((v) => v.tipo === x).map((v) => <TesseraVoce key={v.id} v={v} t={t} {...(v.tipo === 'adesivo' || v.tipo === 'componente' || v.tipo === 'preset' ? { apri: () => set({ v }) } : {})} />)}</ul></section>)}
+  const presi = mostra.filter((v) => insieme.ids.has(v.id)), fine = (p: Promise<unknown>): void => void p.then((x) => { if (x !== false) insieme.spegni(); }).catch((e: unknown) => segnalaErrore(e));
+  return <CtxScelta value={insieme}>
+    <Attrezzi cerca={<Cerca valore={q} cambia={setQ} segnaposto="Cerca tra i tuoi pezzi" />} accesi={(tipo ? 1 : 0) + (tag ? 1 : 0)} azzera={() => { setTipo(''); setTag(''); }} fine={<><Seleziona s={insieme} /><button type="button" className="p" onClick={() => void esportaVoci(tutte, 'La mia Libreria')}><Download size={17} />Salva tutto in un file</button></>}>
+      {(tipi.length > 1 || l.some((v) => v.preferita)) && <div className="gettoni"><button type="button" className="gettone" aria-pressed={!tipo} onClick={() => setTipo('')}>Tutto</button>{l.some((v) => v.preferita) && <button type="button" className="gettone" aria-pressed={tipo === 'preferite'} onClick={() => setTipo(tipo === 'preferite' ? '' : 'preferite')}><Heart size={13} />Preferiti</button>}{tipi.map((x) => <button key={x} type="button" className="gettone" aria-pressed={tipo === x} onClick={() => setTipo(tipo === x ? '' : x)}>{NOMI_VOCI[x][0]}</button>)}</div>}
+      {etichette.length > 0 && <Tendina etichetta="Etichetta" valore={tag} voci={[{ v: '', nome: 'Ogni etichetta' }, ...etichette.map((x) => ({ v: x, nome: `#${x}` }))]} cambia={setTag} />}<Tendina etichetta="Ordine" valore={ordine} voci={{ recenti: 'Dal più recente', nome: 'Per nome' }} cambia={setOrdine} />
+    </Attrezzi>
+    <div {...insieme.premi}>{gruppi.map((x) => <section key={x} className="sezione"><header><h2>{NOMI_VOCI[x][0]}</h2>{x === 'adesivo' && !insieme.attiva && <button type="button" className="p piccolo spinge" onClick={() => setFoglio(daVoci(mostra.filter((v) => v.tipo === 'adesivo')))}><Scissors size={15} />Foglio da ritagliare</button>}</header><ul className={`griglia-voci${['modello', 'tema', 'preset'].includes(x) ? ' larghe' : ''}`}>{mostra.filter((v) => v.tipo === x).map((v) => <TesseraVoce key={v.id} v={v} t={t} {...(v.tipo === 'adesivo' || v.tipo === 'componente' || v.tipo === 'preset' ? { apri: () => set({ v }) } : {})} />)}</ul></section>)}</div>
     {!mostra.length && <Invito disegno="lente" titolo="Niente così">Prova con un’altra parola, o togli un filtro.</Invito>}
-    {scelta && <Finestra titolo={scelta.v.nome} chiudi={() => set(null)} piede={<>{scelta.v.tipo !== 'preset' && <MenuRaccolte chiave={`mio:${scelta.v.id}`} />}<UsaIn chiave={`mio:${scelta.v.id}`} /></>}><div className="dettaglio-pezzo"><AnteprimaVoce v={scelta.v} t={t} lato={560} /></div></Finestra>}
-  </>;
+    <BarraScelta s={insieme} tutti={mostra.map((v) => v.id)}>
+      {presi.length > 0 && <MenuRaccolte chiavi={presi.filter((v) => v.tipo !== 'preset').map((v) => `mio:${v.id}`)} piccolo fatto={insieme.spegni} />}
+      {presi.some((v) => v.tipo === 'adesivo' || v.tipo === 'componente') && <button type="button" className="p piccolo" onClick={() => setFoglio(daVoci(presi))}><Scissors size={15} />Foglio da ritagliare</button>}
+      <button type="button" className="p piccolo" disabled={!presi.length} onClick={() => fine(esportaVoci(presi, presi.length === 1 ? presi[0]!.nome : 'Dalla mia Libreria'))}><Download size={15} />Salva in un file</button>
+      <button type="button" className="p piccolo pericolo" disabled={!presi.length} onClick={() => fine(eliminaVoci(presi))}><Trash2 size={15} />Elimina</button>
+    </BarraScelta>
+    {foglio && <FoglioAdesivi pezzi={foglio} titolo="Adesivi" chiudi={() => setFoglio(null)} />}
+    {scelta && <Finestra titolo={scelta.v.nome} chiudi={() => set(null)} piede={<>{scelta.v.tipo !== 'preset' && <MenuRaccolte chiavi={[`mio:${scelta.v.id}`]} />}<UsaIn chiave={`mio:${scelta.v.id}`} /></>}><div className="dettaglio-pezzo"><AnteprimaVoce v={scelta.v} t={t} lato={560} /></div></Finestra>}
+  </CtxScelta>;
 }

@@ -4,6 +4,8 @@ import { SCHEMA_PROGETTO, type Elemento, type Id, type Pagina, type Progetto, ty
 import { apri, metti, prendi, scorri, scrivi, traduciErrore, tutti, type Modifica, type VersioneProgetto } from './db.ts';
 import { chiaveCronologia } from './cronologia.ts';
 import { attendiScritture, dimentica } from './risorse.ts';
+import { butta, CESTINO, eliminati, sfoltisciCestino, type DaButtare } from './cestino.ts';
+import { t as testo } from '../nucleo/lingue.ts';
 
 export class ConflittoProgetto extends Error { constructor() { super('Questo progetto è stato modificato in un’altra scheda.'); } }
 
@@ -69,16 +71,26 @@ export async function duplicaProgetto(id: Id): Promise<Progetto | null> {
 
 /** Elimina un progetto con le sue versioni precedenti. Restituisce come rimettere tutto al suo posto. */
 export const eliminaProgetto = (id: Id): Promise<() => Promise<void>> => eliminaInsieme([{ t: 'progetti', id }]);
-/** Elimina più cose in un passo solo: progetti (con le loro versioni), pagine di diario, ricordi. Restituisce come rimetterle. */
-export async function eliminaInsieme(l: readonly { t: 'progetti' | 'diario' | 'ricordi' | 'ricordiGioco'; id: Id }[]): Promise<() => Promise<void>> {
-  const via: Modifica[] = [], rimetti: Modifica[] = [];
+const GENERI = { progetti: 'progetto', diario: 'diario', ricordi: 'ricordo', ricordiGioco: 'ricordo' } as const;
+/** Elimina più cose in un passo solo: progetti (con le loro versioni), pagine di diario, ricordi. Finiscono tra gli eliminati di recente, una voce ciascuna. Restituisce come rimetterle.
+ *  Con «cestino» falso spariscono e basta: serve a chi disfa una cosa appena nata, come una bozza dell'assistente. */
+export async function eliminaInsieme(l: readonly { t: 'progetti' | 'diario' | 'ricordi' | 'ricordiGioco'; id: Id }[], cestino = true): Promise<() => Promise<void>> {
+  const via: DaButtare[] = [];
   for (const { t, id } of l) {
-    const x = await prendi(t, id); if (!x) continue; via.push({ t, togli: id } as Modifica); rimetti.push({ t, metti: x } as Modifica);
-    if (t === 'progetti') via.push({ t: 'valori', togli: chiaveCronologia(id) });
-    if (t === 'progetti') for (const v of await versioniDi(id)) { via.push({ t: 'versioni', togli: v.id }); rimetti.push({ t: 'versioni', metti: v }); }
+    const x = await prendi(t, id); if (!x) continue; const togli: Modifica[] = [{ t, togli: id } as Modifica], righe: Modifica[] = [{ t, metti: x } as Modifica], foto = 'miniatura' in x ? x.miniatura : 'fogli' in x ? x.fogli.flatMap((f) => f.foto)[0] : 'foto' in x ? x.foto[0] : null;
+    if (t === 'progetti') togli.push({ t: 'valori', togli: chiaveCronologia(id) });
+    if (t === 'progetti') for (const v of await versioniDi(id)) { togli.push({ t: 'versioni', togli: v.id }); righe.push({ t: 'versioni', metti: v }); }
+    via.push({ genere: GENERI[t], titolo: x.titolo || testo('Senza titolo'), via: togli, righe, foto: foto ?? null });
   }
-  await scrivi(via); notificaProgetti();
-  return async () => { await scrivi(rimetti); notificaProgetti(); };
+  const annulla = cestino ? await butta(via) : await scrivi(via.flatMap((x) => x.via)).then(() => () => scrivi(via.flatMap((x) => x.righe)));
+  notificaProgetti();
+  return async () => { await annulla(); notificaProgetti(); };
+}
+/** Quanto occupano le foto e i suoni tenuti solo per gli eliminati di recente. */
+export async function pesoCestino(): Promise<number> {
+  const dentro = new Set<string>(), altrove = new Set<string>(); for (const x of await eliminati()) citate(x.righe, dentro); if (!dentro.size) return 0;
+  for (const t of USANO) await scorri(t, (v) => { if (!(t === 'valori' && String((v as { id: string }).id).startsWith(CESTINO))) citate(v, altrove); });
+  let byte = 0; await scorri('risorse', (r) => { if (dentro.has(r.id) && !altrove.has(r.id) && !r.tieni) byte += r.byte; }); return byte;
 }
 /** I progetti sul tavolo: quelli archiviati si vedono solo chiedendoli. */
 export const attivi = (l: readonly Progetto[] | undefined): Progetto[] => (l ?? []).filter((p) => !p.archiviato);
@@ -119,13 +131,15 @@ export async function pulisciRisorse(eta = GIORNO): Promise<{ tolte: number; byt
   return navigator.locks.request(SERRATURA, { ifAvailable: true }, (l) => (l ? pulisci(eta) : null));
 }
 let attesa: ReturnType<typeof setTimeout> | undefined;
-/** Pulizia in sottofondo: se le foto servono ancora a qualcuno, riprova più tardi. */
-export function programmaPulizia(fra: number, errore: (e: unknown) => void): void { clearTimeout(attesa); attesa = setTimeout(() => { pulisciRisorse().then((r) => { if (!r) programmaPulizia(60_000, errore); }).catch(errore); }, fra); }
+/** Pulizia in sottofondo: prima se ne vanno gli eliminati da più di trenta giorni, poi le foto rimaste sole. Se le foto servono ancora a qualcuno, riprova più tardi. */
+export function programmaPulizia(fra: number, errore: (e: unknown) => void): void { clearTimeout(attesa); attesa = setTimeout(() => { sfoltisciCestino().then(() => pulisciRisorse()).then((r) => { if (!r) programmaPulizia(60_000, errore); }).catch(errore); }, fra); }
 
+/** Le tabelle che possono citare una foto. */
+const USANO = ['progetti', 'versioni', 'diario', 'ricordi', 'luoghi', 'giochi', 'ricordiGioco', 'libreria', 'valori'] as const;
 async function pulisci(eta: number): Promise<{ tolte: number; byte: number }> {
   const usate = new Set<string>();
   for (const f of inMano) citate(f(), usate);
-  for (const t of ['progetti', 'versioni', 'diario', 'ricordi', 'luoghi', 'giochi', 'ricordiGioco', 'libreria', 'valori'] as const) await scorri(t, (v) => citate(v, usate));
+  for (const t of USANO) await scorri(t, (v) => citate(v, usate));
   const via: string[] = [], ora = Date.now();
   let byte = 0;
   await scorri('risorse', (r) => { if (!usate.has(r.id) && !r.tieni && ora - r.creato > eta) { via.push(r.id); byte += r.byte; } });

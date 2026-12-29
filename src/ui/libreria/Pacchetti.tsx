@@ -1,7 +1,7 @@
 // Pacchetti creativi: i propri pezzi in un file da dare ad altri, e quelli degli altri guardati prima di prenderli.
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Check, Download, FileUp, MoreHorizontal, PackagePlus, Pencil, Share2, Trash2 } from 'lucide-react';
-import { ascolta, metti, scrivi } from '../../dati/db.ts';
+import { ascolta } from '../../dati/db.ts';
 import { backupLibreria, leggiBackup, nomeFile, type Anteprima as Aperto } from '../../dati/backup.ts';
 import { elencoFoto } from '../../dati/foto.ts';
 import { infoValida, leggiPacchetti, LICENZE, LIMITI, piuNuova, scordaPacchetto, segnaMio, segnaPreso, versioneDopo, type InfoPacchetto, type Licenza, type PacchettoMio, type PacchettoPreso, type Pacchetti as Elenco } from '../../dati/pacchetti.ts';
@@ -15,7 +15,8 @@ import type { Id, Tema } from '../../nucleo/tipi.ts';
 import { VERSIONE } from '../../servizi/aggiornamenti.ts';
 import { condividiFile, puoCondividere, salvaFile } from '../../servizi/salva.ts';
 import { lasciaArrivo } from '../arrivi.ts';
-import { avvisa, conferma, eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
+import { butta } from '../../dati/cestino.ts';
+import { avvisa, eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
 import { Area, Attesa, Campo, Finestra, Invito, Menu, peso, Tendina, Testo } from '../comuni.tsx';
 import { vai } from '../percorso.ts';
 import { useTabella } from '../usa.ts';
@@ -44,8 +45,7 @@ export function Pacchetti({ tema, apri }: { tema: Tema; apri: () => void }): Rea
   const vuoto = !p.presi.length && !p.miei.length, primo = <><button type="button" className="p" onClick={apri}><FileUp size={17} />Apri un pacchetto</button><button type="button" className="p primo" onClick={() => setCrea('nuovo')}><PackagePlus size={17} />Crea un pacchetto</button></>;
   const togliPreso = async (x: PacchettoPreso): Promise<void> => {
     const suoi = libreria.filter((v) => x.voci.includes(v.id));
-    if (!(await conferma({ titolo: `Togliere «${x.nome}»?`, testo: suoi.length ? tn(suoi.length, 'Un suo pezzo sparisce dalla Libreria. Nelle scene in cui l’hai già messo resta.', '{1} suoi pezzi spariscono dalla Libreria. Nelle scene in cui li hai già messi restano.') : 'I suoi pezzi non ci sono già più: si toglie solo dall’elenco.', si: 'Togli', pericolo: true }))) return;
-    await eliminaPerOra(`«${x.nome}» tolto`, async () => { await scordaPacchetto('presi', x.id); await scrivi(suoi.map((v) => ({ t: 'libreria', togli: v.id }))); return async () => { for (const v of suoi) await metti('libreria', v); await segnaPreso(x, x.voci); }; });
+    await eliminaPerOra(suoi.length ? tn(suoi.length, '«{2}» tolto con il suo pezzo', '«{2}» tolto con i suoi {1} pezzi', x.nome) : `«${x.nome}» tolto`, async () => { await scordaPacchetto('presi', x.id); const rimetti = await butta(suoi.map((v) => ({ genere: 'libreria', titolo: v.nome, foto: v.tipo === 'adesivo' ? v.dati.risorsa : null, via: [{ t: 'libreria', togli: v.id }], righe: [{ t: 'libreria', metti: v }] }))); return async () => { await rimetti(); await segnaPreso(x, x.voci); }; }, 'libreria', Math.max(1, suoi.length));
   };
   return (
     <>

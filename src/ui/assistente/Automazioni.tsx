@@ -1,6 +1,6 @@
 // La pagina delle automazioni: «quando succede questo, fai questo». Si parte da quelle pronte o da zero, si cambia tutto, si provano subito.
 import { useState, type ReactElement } from 'react';
-import { ArrowDown, ArrowUp, CircleAlert, Copy, MoreHorizontal, Pencil, Play, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, CircleAlert, CircleDot, Copy, MoreHorizontal, Pencil, Play, Plus, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import { CONDIZIONI, daPronta, EVENTI, infoCondizione, NOMI_OGNI, nuovaAutomazione, PRONTE, strumentiPer, usaVista, type Automazione, type Condizione, type Evento, type NomeCondizione, type Ogni } from '../../ai/automazioni.ts';
 import { capisci, type Passo } from '../../ai/capisci.ts';
 import { controlla, dice, strumento, STRUMENTI, type Dove } from '../../ai/strumenti.ts';
@@ -10,6 +10,7 @@ import { avvisa, segnalaErrore } from '../avvisi.tsx';
 import { Area, Attesa, Campo, fa, Finestra, Invito, Levetta, Menu, ScegliFoto, Tendina, Testo, type FotoLetta } from '../comuni.tsx';
 import { Disegno } from '../disegno.tsx';
 import { permessoAi } from '../occhi.ts';
+import { vai } from '../percorso.ts';
 import { usePreferenze } from '../usa.ts';
 import { CampiPasso, DI_PARTENZA } from './campi.tsx';
 import { avvia, salvaAutomazione, togliAutomazione, useAutomazioni } from './flussi.ts';
@@ -20,12 +21,12 @@ const minuscola = (s: string): string => s.charAt(0).toLocaleLowerCase() + s.sli
 const inParole = (a: Automazione): string => `${[t(EVENTI[a.evento].quando), ...a.condizioni.map((c) => infoCondizione(c.c)?.dice(c.v) ?? '')].filter(Boolean).join(', ')}.`;
 
 export default function Automazioni(): ReactElement {
-  const l = useAutomazioni(), { ai } = usePreferenze(), [aperta, apri] = useState<{ a: Automazione; nuova: boolean } | null>(null); if (!l) return <Attesa />;
+  const l = useAutomazioni(), { ai, ultimoProgetto } = usePreferenze(), [aperta, apri] = useState<{ a: Automazione; nuova: boolean } | null>(null); if (!l) return <Attesa />;
   const salva = async (a: Automazione): Promise<boolean> => { try { await salvaAutomazione(a); return true; } catch (e) { segnalaErrore(e); return false; } }, aggiungi = PRONTE.filter((x) => !l.some((a) => a.nome === x.nome)), giu = l.some((a) => a.accesa && a.vede && usaVista(a)) && !ai;
   const togli = async (a: Automazione): Promise<void> => { try { const torna = await togliAutomazione(a.id); avvisa(t('«{1}» tolta', a.nome), { azione: { nome: t('Annulla¦passo'), fai: () => void torna().catch((e: unknown) => segnalaErrore(e)) } }); } catch (e) { segnalaErrore(e); } };
   return (
     <>
-      <div className="attrezzi"><p className="tenue">Quando succede qualcosa, l’assistente fa i passi che hai scelto. Lavorano solo con l’app aperta: chiusa, non succede niente.</p><button type="button" className="p primo spinge" onClick={() => apri({ a: nuovaAutomazione(), nuova: true })}><Plus size={17} />Nuova automazione</button></div>
+      <div className="attrezzi" style={{ flexWrap: 'wrap' }}><p className="tenue">Quando succede qualcosa, l’assistente fa i passi che hai scelto. Lavorano solo con l’app aperta: chiusa, non succede niente.</p><div className="riga capo spinge"><button type="button" className="p" title="Lavori su una scena come sempre: alla fine i passi diventano un’automazione" onClick={() => { const u = ultimoProgetto; if (u) vai(`/progetto/${u.id}/${u.pagina}?registra=1`); else { vai('/editor'); avvisa('Apri un progetto: nel suo menu trovi «Registra i passi».', { dura: 8000 }); } }}><CircleDot size={17} />Registrala lavorando</button><button type="button" className="p primo" onClick={() => apri({ a: nuovaAutomazione(), nuova: true })}><Plus size={17} />Nuova automazione</button></div></div>
       {giu && <p className="nota-info"><CircleAlert size={16} /><span>Qualcuna deve guardare le foto, ma il riconoscimento è spento: quei passi si saltano. <button type="button" className="link" onClick={() => void permessoAi()}>Attivalo</button></span></p>}
       {l.length > 0 ? <ul className="automazioni">{l.map((a) => <Scheda key={a.id} a={a} salva={salva} modifica={() => apri({ a, nuova: false })} togli={() => void togli(a)} duplica={() => void salva({ ...a, id: nuovoId('auto'), nome: t('{1} (copia)', a.nome), accesa: false, ultima: 0, volte: 0, esito: '' })} />)}</ul> : <Invito disegno="fulmine" titolo="Ancora nessuna">Prendine una di quelle qui sotto, oppure costruiscila tu. Finché non ce ne sono, l’app non fa niente da sola.</Invito>}
       {aggiungi.length > 0 && <section className="sezione"><header><h2>Già pronte</h2></header><p className="tenue sotto-titolo">Si aggiungono con un tocco e si cambiano quando vuoi.</p>

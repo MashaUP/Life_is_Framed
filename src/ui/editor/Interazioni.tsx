@@ -3,21 +3,21 @@ import { useState, type ReactElement } from 'react';
 import { Ban, BookmarkPlus, ChevronDown, ChevronUp, Eye, EyeOff, Plus, Scissors, StickyNote, Trash2, WandSparkles } from 'lucide-react';
 import { metti } from '../../dati/db.ts';
 import { sullaPagina } from '../../disegno/misure.ts';
-import { ritagliaSoggetto } from '../../esporta/ritaglia.ts';
 import { glifiPer, NOMI_CATEGORIE, NOMI_LINGUE, SUGGERITE, testoAzione } from '../../modelli/azioni.ts';
 import { azioniDi, cambia, componiInterazione, conContorno, conFreccia, frecciaDi, inModello, nomeDi, riordinaTesti, soggetti, sovrapposti, spostaLivello, traduci, trova, type DatiInterazione } from '../../modelli/operazioni.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import type { Azione, CategoriaSoggetto, ElPrompt, ElSoggetto, Id } from '../../nucleo/tipi.ts';
-import { creaAdesivo } from '../../nucleo/valori.ts';
 import { avvisa, chiediTesto, segnalaErrore } from '../avvisi.tsx';
 import { Area, Campo, Levetta, Scelte, Tendina, Testo } from '../comuni.tsx';
 import { Disegno } from '../disegno.tsx';
+import { usePressione } from '../gesti.ts';
 import { useLibreria, useTelefono } from '../usa.ts';
 import { Anteprima, paginaContorno } from './anteprime.tsx';
 import { conPronto, CONTORNI_PRONTI } from '../../modelli/contorni.ts';
-import { ContornoEditor, Sezione } from './controlli.tsx';
+import { ContornoEditor, Sezione, Solo } from './controlli.tsx';
 import { ElencoAzioni, TastiAzioni } from './Proprieta.tsx';
 import { aggiungiIstantanea } from './istantanea.ts';
+import { adesivoDa } from './adesivo.ts';
 import { useEditore, usePagina, useStato, type Editore } from './stato.ts';
 import { eNomeDato, t, tn } from '../../nucleo/lingue.ts';
 
@@ -33,8 +33,10 @@ export function interazioneVeloce(ed: Editore, id: Id, categoria?: CategoriaSogg
 
 export function ContorniPronti({ s }: { s: ElSoggetto }): ReactElement {
   const ed = useEditore(), t = ed.tema, nudo = !s.contorno.visibile || s.contorno.opacita <= 0, metti = (nome: string, f: (k: ElSoggetto['contorno']) => ElSoggetto['contorno']): void => ed.modifica(nome, (p) => conContorno(p, s.id, f, ed.opzioniInterazione(s))), togli = (): void => metti('Togli il contorno', (k) => ({ ...k, visibile: false }));
+  // Tenerne premuto uno lo fa vedere sulla scena finché il dito resta giù
+  const prova = usePressione('[data-prova]', (x) => { const c = CONTORNI_PRONTI.find((q) => q.chiave === x.el.dataset['prova']); if (x.dita && c) ed.prova((p) => conContorno(p, s.id, (q) => conPronto(q, c.x), ed.opzioniInterazione(s))); }, () => ed.prova(null));
   // Un tocco su quello acceso lo toglie, come per gli effetti
-  return <div className="contorni-pronti"><button type="button" aria-pressed={nudo} title="Nessun contorno" onClick={togli}><span className="nessuno"><Ban size={26} strokeWidth={1.4} /></span><span>Nessuno</span></button>{CONTORNI_PRONTI.map((c) => { const k = conPronto({ ...s.contorno, soloEsterno: false }, c.x), on = !nudo && Object.entries({ tratti: null, ...c.x }).every(([a, b]) => (a === 'distanza' && c.x.stile?.startsWith('cerchi')) /* quanto sono larghi i giri lo decide il gesto */ || JSON.stringify(s.contorno[a as keyof typeof s.contorno] ?? null) === JSON.stringify(b)); return <button key={c.chiave} type="button" aria-pressed={on} title={c.nome} onClick={() => (on ? togli() : metti(`Contorno ${c.nome.toLowerCase()}`, (q) => conPronto(q, c.x)))}><Anteprima chiave={`contorno|${c.chiave}`} pagina={() => paginaContorno(t, k)} lato={92} alt="" /><span>{c.nome}</span></button>; })}</div>;
+  return <div className="contorni-pronti" {...prova}><button type="button" aria-pressed={nudo} title="Nessun contorno" onClick={togli}><span className="nessuno"><Ban size={26} strokeWidth={1.4} /></span><span>Nessuno</span></button>{CONTORNI_PRONTI.map((c) => { const k = conPronto({ ...s.contorno, soloEsterno: false }, c.x), on = !nudo && Object.entries({ tratti: null, ...c.x }).every(([a, b]) => (a === 'distanza' && c.x.stile?.startsWith('cerchi')) /* quanto sono larghi i giri lo decide il gesto */ || JSON.stringify(s.contorno[a as keyof typeof s.contorno] ?? null) === JSON.stringify(b)); return <button key={c.chiave} type="button" data-prova={c.chiave} aria-pressed={on} title={c.nome} onClick={() => (on ? togli() : metti(`Contorno ${c.nome.toLowerCase()}`, (q) => conPronto(q, c.x)))}><Anteprima chiave={`contorno|${c.chiave}`} pagina={() => paginaContorno(t, k)} lato={92} alt="" /><span>{c.nome}</span></button>; })}</div>;
 }
 
 export function PannelloSoggetto({ id }: { id: Id }): ReactElement | null {
@@ -42,11 +44,10 @@ export function PannelloSoggetto({ id }: { id: Id }): ReactElement | null {
   if (s?.tipo !== 'soggetto') return null;
   const e = nomeDi(p, s), a = azioniDi(p, s), su = (d: DatiInterazione, nome: string, g?: string): void => componi(ed, id, d, nome, g);
   const mostra = (el: { id: Id; visibile: boolean } | undefined, v: boolean): void => { if (el) ed.modifica(v ? 'Mostra' : 'Nascondi', (q) => cambia(q, [el.id], (x) => ({ ...x, visibile: v }))); };
-  const scontorna = async (): Promise<void> => { const f = trova(p, s.foto); if (f?.tipo !== 'foto') return; ed.imposta({ occupato: 'Ritaglio il soggetto…' }); try { const r = await ritagliaSoggetto(p, f, s), k = 420 / Math.max(r.w, r.h), ora = Date.now(); await metti('libreria', { id: nuovoId(), tipo: 'adesivo', nome: s.nome, creato: ora, modificato: ora, dati: { risorsa: r.id, w: r.w, h: r.h } }); ed.metti(`Adesivo da «${s.nome}»`, [creaAdesivo(ed.tema, { nome: s.nome, disegno: null, risorsa: r.id, w: r.w * k, h: r.h * k, x: p.w / 2, y: p.h / 2, bordo: 8, ombra: 30 })]); avvisa('Adesivo creato: lo trovi anche nella Libreria.'); } catch (x) { segnalaErrore(x); } finally { ed.imposta({ occupato: null }); } };
   const salvaModello = async (): Promise<void> => { const nome = await chiediTesto('Salva questa interazione', s.nome, { testo: 'Nome, azioni, tasti e contorno: la potrai applicare ad altri soggetti.' }); if (!nome) return; const ora = Date.now(); try { await metti('libreria', { id: nuovoId(), tipo: 'interazione', nome, creato: ora, modificato: ora, dati: inModello(p, s) }); avvisa('Interazione salvata nella Libreria'); } catch (x) { segnalaErrore(x); } };
   return (
     <div className="colonna soggetto">
-      {!s.maschera && <div className="nota-info avverte"><WandSparkles size={16} /><span>Questo soggetto non ha ancora una selezione. <button type="button" className="link" onClick={() => { ed.apri('soggetti', true); ed.usa('guidata'); }}>Selezionalo nella foto</button></span></div>}
+      <Solo di="contenuto">{!s.maschera && <div className="nota-info avverte"><WandSparkles size={16} /><span>Questo soggetto non ha ancora una selezione. <button type="button" className="link" onClick={() => { ed.apri('soggetti', true); ed.usa('guidata'); }}>Selezionalo nella foto</button></span></div>}
       <Campo nome="Nome"><Testo value={s.nome} data-principale maxLength={60} onChange={(x) => (e || x.target.value ? ed.modifica('Rinomina il soggetto', (q) => { let r = cambia(q, [id], (y) => ({ ...y, nome: x.target.value })); if (e) r = cambia(r, [e.id], (y) => (y.tipo === 'etichetta' ? { ...y, testo: x.target.value, nome: x.target.value } : y)); return r; }, `nome:${id}`) : undefined)} /></Campo>
       {!a && !e ? <div className="che-cose"><p>Che cos’è? Un tocco e compaiono nome e azioni.</p><div>{(Object.keys(NOMI_CATEGORIE) as CategoriaSoggetto[]).map((v) => <button key={v} type="button" disabled={!s.maschera} onClick={() => interazioneVeloce(ed, id, v)}><Disegno chiave={{ persona: 'persona', animale: 'zampa', oggetto: 'tazza', luogo: 'faro' }[v]} lato={34} spessore={5.4} />{NOMI_CATEGORIE[v]}</button>)}</div></div> : (
         <><Scelte etichetta="Che cos’è" valore={s.categoria} capo voci={(Object.keys(NOMI_CATEGORIE) as CategoriaSoggetto[]).map((v) => ({ v, nome: NOMI_CATEGORIE[v] }))} cambia={(categoria) => ed.cambia<ElSoggetto>('Categoria', (q) => ({ ...q, categoria }), null, [id])} />
@@ -58,18 +59,18 @@ export function PannelloSoggetto({ id }: { id: Id }): ReactElement | null {
           {((e?.visibile) || (a?.visibile && a.azioni.length > 0)) && <div className="campo"><span className="nome">Freccia</span><Scelte etichetta="Da dove parte la freccia" valore={frecciaDi(p, s)} cambia={(da) => ed.modifica('Freccia', (q) => conFreccia(q, id, da, ed.opzioniInterazione(s)))} voci={[...(e?.visibile ? [{ v: 'nome' as const, nome: 'Dal nome' }] : []), ...(a?.visibile && a.azioni.length ? [{ v: 'tasti' as const, nome: 'Dai tasti' }] : []), { v: 'nessuna' as const, nome: 'Nessuna' }]} /></div>}
           {avanzate && <Sezione titolo="Descrizione e stato"><Campo nome="Descrizione"><Area value={s.descrizione} placeholder="Si legge sotto il nome e nell’esplorazione" onChange={(x) => su({ descrizione: x.target.value }, 'Descrizione', 'descrizione')} /></Campo><Campo nome="Stato"><Testo value={s.stato} placeholder="Nuovo, visto, importante…" onChange={(x) => su({ stato: x.target.value }, 'Stato', 'stato')} /></Campo>{!e && <button type="button" className="p" onClick={() => su({ nome: s.nome }, 'Aggiungi il nome')}><Plus size={16} />Mostra il nome</button>}{e && <button type="button" className="p piccolo" onClick={() => ed.scegli([e.id])}>Tutte le proprietà del nome</button>}</Sezione>}
         </>
-      )}
-      <Sezione titolo="Contorno"><ContorniPronti s={s} />{avanzate && <ContornoEditor k={s.contorno} cambia={(x, g) => ed.cambia<ElSoggetto>('Contorno', (q) => ({ ...q, contorno: { ...q.contorno, ...x } }), `contorno-${g}`, [id])} />}</Sezione>
-      <Sezione titolo="Cosa si vede" chiusa={!avanzate}><Levetta nome="Contorno" attiva={s.contorno.visibile} cambia={(visibile) => ed.cambia<ElSoggetto>(visibile ? 'Mostra il contorno' : 'Nascondi il contorno', (q) => ({ ...q, contorno: { ...q.contorno, visibile } }), null, [id])} />{e && <Levetta nome="Nome" attiva={e.visibile} cambia={(v) => mostra(e, v)} />}{a && <Levetta nome="Azioni" attiva={a.visibile} cambia={(v) => mostra(a, v)} />}</Sezione>
+      )}</Solo>
+      <Sezione titolo="Contorno" parte="stile"><ContorniPronti s={s} />{avanzate && <ContornoEditor k={s.contorno} cambia={(x, g) => ed.cambia<ElSoggetto>('Contorno', (q) => ({ ...q, contorno: { ...q.contorno, ...x } }), `contorno-${g}`, [id])} />}</Sezione>
+      <Sezione titolo="Cosa si vede" parte="stile" chiusa={!avanzate}><Levetta nome="Contorno" attiva={s.contorno.visibile} cambia={(visibile) => ed.cambia<ElSoggetto>(visibile ? 'Mostra il contorno' : 'Nascondi il contorno', (q) => ({ ...q, contorno: { ...q.contorno, visibile } }), null, [id])} />{e && <Levetta nome="Nome" attiva={e.visibile} cambia={(v) => mostra(e, v)} />}{a && <Levetta nome="Azioni" attiva={a.visibile} cambia={(v) => mostra(a, v)} />}</Sezione>
       <Levetta nome="Opzioni avanzate" spiega="Descrizione, lingua, tasti e ogni dettaglio del contorno" attiva={avanzate} cambia={(v) => { set(v); sessionStorage.setItem('lif:avanzate', v ? '1' : '0'); }} />
-      <div className="gettoni">
+      <Solo di="contenuto"><div className="gettoni">
         {(e || a) && <button type="button" className="gettone" onClick={() => ed.disponi(id)}>Riposiziona</button>}
         <button type="button" className="gettone" onClick={() => { ed.scegli([id]); ed.apri('soggetti', true); ed.usa('pennello'); }}>Correggi la selezione</button>
         <button type="button" className="gettone" title="Il primo piano del soggetto, su un’istantanea appoggiata in un angolo" onClick={() => { const f = trova(p, s.foto); void aggiungiIstantanea(ed, f?.tipo === 'foto' ? f : null, s); }}><StickyNote size={14} />Istantanea accanto</button>
-        <button type="button" className="gettone" disabled={!s.maschera} onClick={() => void scontorna()}><Scissors size={14} />Fanne un adesivo</button>
+        <button type="button" className="gettone" disabled={!s.maschera} onClick={() => void adesivoDa(ed, s)}><Scissors size={14} />Fanne un adesivo</button>
         <button type="button" className="gettone" onClick={() => void salvaModello()}><BookmarkPlus size={14} />Salva l’interazione</button>
         {modelli.length > 0 && <select className="gettone" aria-label="Applica un’interazione salvata" value="" onChange={(x) => { const m = modelli.find((v) => v.id === x.target.value); if (m) su({ categoria: m.dati.categoria, contorno: m.dati.contorno, azioni: m.dati.azioni.map((z) => ({ ...z, id: nuovoId() })), disposizione: m.dati.disposizione, lingua: m.dati.lingua ?? lingua, glifo: m.dati.glifo, ...(s.descrizione ? {} : { descrizione: m.dati.descrizione }), ...(eNomeDato(s.nome, 'Soggetto {1}') ? { nome: m.dati.nome } : {}) }, `Applica «${m.nome}»`); }}><option value="">Applica una salvata…</option>{modelli.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}</select>}
-      </div>
+      </div></Solo>
     </div>
   );
 }

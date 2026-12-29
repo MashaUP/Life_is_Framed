@@ -1,5 +1,6 @@
 // Stato dell'editor: progetto, cronologia, selezione, strumenti e salvataggio automatico. Un oggetto solo, fuori da React:
 // i componenti si iscrivono alla parte che li riguarda e il resto non si ridisegna.
+import { conTratto } from '../../modelli/mio-tratto.ts';
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import { conservaCronologia, sfoltisciCronologie, type Istante } from '../../dati/cronologia.ts';
 import { ConflittoProgetto, conservaVersione, inMano, rinnovaElementi, rinnovaTutto, salvaProgetto } from '../../dati/progetti.ts';
@@ -16,13 +17,16 @@ import { Storia, type Passo } from '../../nucleo/storia.ts';
 import type { ElFoto, ElSoggetto, Elemento, Id, Pagina, Progetto, StrumentoDisegno, Tema } from '../../nucleo/tipi.ts';
 import { creaSoggetto, temaDi } from '../../nucleo/valori.ts';
 import { avvisa, segnalaErrore } from '../avvisi.tsx';
-import { cambiaPreferenze, conMovimento, temi } from '../usa.ts';
+import { cambiaPreferenze, conMovimento, preferenze, TELEFONO, temi } from '../usa.ts';
+import { fruscio } from '../suonini.ts';
+import { segnaUso } from '../usi.ts';
+import { vibra } from '../tatto.ts';
 import { t } from '../../nucleo/lingue.ts';
 import type { Tavolo } from './tavolo.ts';
 
-export type Strumento = 'seleziona' | 'mano' | 'guidata' | 'pennello' | 'gomma' | 'lazo' | 'magnetico' | 'poligono' | 'punti' | 'bacchetta' | 'cerchia' | 'disegna' | 'ritaglia' | 'fuoco';
+export type Strumento = 'seleziona' | 'mano' | 'guidata' | 'pennello' | 'gomma' | 'lazo' | 'magnetico' | 'poligono' | 'punti' | 'bacchetta' | 'cerchia' | 'disegna' | 'ritaglia' | 'fuoco' | 'regola' | 'timbro' | 'contagocce';
 export const DI_MASCHERA: ReadonlySet<Strumento> = new Set<Strumento>(['guidata', 'pennello', 'gomma', 'lazo', 'magnetico', 'poligono', 'punti', 'bacchetta', 'cerchia']);
-export type NomeCassetto = 'soggetti' | 'interazioni' | 'testo' | 'dialogo' | 'adesivi' | 'disegna' | 'interfaccia' | 'carta' | 'foto' | 'atmosfera' | 'effetti' | 'pagina' | 'libreria';
+export type NomeCassetto = 'cerca' | `raccolta-${string}` | 'soggetti' | 'interazioni' | 'testo' | 'dialogo' | 'adesivi' | 'disegna' | 'interfaccia' | 'carta' | 'foto' | 'atmosfera' | 'effetti' | 'pagina' | 'libreria';
 export type Scheda = 'proprieta' | 'livelli' | 'cronologia';
 export type Salvataggio = 'salvato' | 'attesa' | 'salvo' | 'errore' | 'conflitto';
 
@@ -33,8 +37,10 @@ export interface Stato {
   strumento: Strumento;
   cassetto: NomeCassetto | null;
   scheda: Scheda;
+  /** Sul telefono: quale delle tre parti delle proprietà si vede. */
+  parte: 'contenuto' | 'stile' | 'posizione';
   /** Sul telefono: il foglio aperto dal basso. */
-  foglio: 'cassetto' | 'proprieta' | 'livelli' | null;
+  foglio: 'cassetto' | 'proprieta' | 'livelli' | 'cronologia' | null;
   salvataggio: Salvataggio;
   errore: string;
   passo: number;
@@ -51,9 +57,31 @@ export interface Stato {
   anima: boolean;
   /** Vero mentre un cursore o un elemento viene trascinato. */
   gesto: boolean;
+  /** Ogni tocco aggiunge o toglie, come con Maiusc: lo accende «Scegline altre». */
+  sceglie: boolean;
+  /** Che cosa è appena successo, a parole: sta per qualche secondo al posto di «Salvato», e lo leggono i lettori di schermo. */
+  detto: { testo: string; quando: number } | null;
+  /** Una pagina di prova, che non entra nella cronologia: si vede finché si tiene premuto un contorno o un'atmosfera. */
+  prova: Pagina | null;
+  /** L'elemento in cui si sta scrivendo direttamente sulla scena. */
+  scrive: Id | null;
+  /** Il cestino che compare in basso mentre si trascina un elemento con il dito. */
+  cestino: 'no' | 'pronto' | 'sopra';
+  /** La regolazione della foto che si cambia scorrendoci sopra. */
+  regola: string;
+  /** Ciò che il timbro ripete, e quante copie ha già lasciato. */
+  timbro: { base: readonly Elemento[]; giro: string; n: number } | null;
+  /** Due strade aperte dalla stessa scena: qui sta quella in cui adesso non ci si trova. */
+  bivio: { altra: Istante; nomi: [string, string]; qui: 0 | 1 } | null;
+  /** Cambia quando si copia qualcosa, così i pulsanti «Incolla» se ne accorgono. */
+  copiati: number;
+  /** «Registra i passi»: il punto della cronologia da cui si è cominciato. */
+  registra: Passo<Istante> | null;
 }
 
-const TELEFONO = '(max-width: 820px)';
+const contorni = (p: Pagina): number => p.elementi.filter((e) => e.tipo === 'soggetto' && !!e.maschera && e.contorno.visibile).length;
+/** Strumenti che si posano da soli appena si fa altro: valgono per ciò che è scelto adesso. */
+export const DI_PASSAGGIO: ReadonlySet<Strumento> = new Set<Strumento>(['ritaglia', 'regola', 'timbro', 'contagocce']);
 
 export class Editore {
   stato: Stato;
@@ -79,9 +107,9 @@ export class Editore {
     if (prima) this.storia.riprendi(prima.passi, prima.indice);
     this.revisione = p.revisione; this.salvato = p; this.apertura = p;
     this.stato = {
-      progetto: p, indice: i, scelti: [], strumento: 'seleziona', cassetto: null, scheda: 'proprieta', foglio: null, salvataggio: 'salvato', errore: '', passo: this.storia.posizione, passi: this.storia.elenco.length, vista: { zoom: 1, x: 0, y: 0 }, adatta: true,
+      progetto: p, indice: i, scelti: [], strumento: 'seleziona', cassetto: null, scheda: 'proprieta', parte: 'contenuto', foglio: null, salvataggio: 'salvato', errore: '', passo: this.storia.posizione, passi: this.storia.elenco.length, vista: { zoom: 1, x: 0, y: 0 }, adatta: true,
       pennello: { dimensione: 60, durezza: 70, pressione: true }, matita: { strumento: 'penna', colore: '#ffffff', spessore: 7, opacita: 1 }, maschera: { unione: 'aggiungi', tolleranza: 24, contigua: true, guida: 'riquadro', vista: 'velo', dettaglio: 50, giri: 'tanti' },
-      occupato: null, ferma: null, confronto: false, anima: false, gesto: false,
+      occupato: null, ferma: null, confronto: false, anima: false, gesto: false, sceglie: false, detto: null, prova: null, scrive: null, cestino: 'no', regola: 'esposizione', timbro: null, bivio: null, copiati: 0, registra: null,
     };
   }
 
@@ -89,7 +117,8 @@ export class Editore {
   imposta(x: Partial<Stato>): void { this.stato = { ...this.stato, ...x }; for (const f of this.sentono) f(); }
 
   get pagina(): Pagina { return this.stato.progetto.pagine[this.stato.indice]!; }
-  get tema(): Tema { return temaDi(this.stato.progetto.tema, temi()); }
+  /** Il tema del progetto, con la mano di chi disegna se l'ha registrata (Impostazioni › Con le dita). */
+  get tema(): Tema { return conTratto(temaDi(this.stato.progetto.tema, temi()), preferenze().tratto); }
   get telefono(): boolean { return matchMedia(TELEFONO).matches; }
   get sceltiEl(): Elemento[] { const s = new Set(this.stato.scelti); return this.pagina.elementi.filter((e) => s.has(e.id)); }
   /** L'unico elemento scelto, se è uno solo. */
@@ -99,17 +128,20 @@ export class Editore {
 
   /** Toglie l'avviso con «Annulla» dell'ultima eliminazione: dopo un'altra azione annullerebbe quella sbagliata. */
   private congeda: () => void = () => {};
+  /** Le eliminazioni fatte di fila: l'avviso è uno solo e «Annulla» torna a prima di tutte. */
+  private fila: { da: Passo<Istante>; n: number } | null = null;
   private applica(progetto: Progetto, indice: number, nome: string, gruppo: string | null, scelti?: readonly Id[]): void {
     const prima = this.stato.progetto.pagine[this.stato.indice], ora = progetto.pagine[indice];
     this.storia.aggiungi({ progetto, indice }, nome, gruppo);
     this.dopo(progetto, indice, scelti);
+    if (prima && ora && prima !== ora && contorni(ora) > (prima.id === ora.id ? contorni(prima) : Infinity)) fruscio('matita');
     // Chi sceglie un'animazione la vuole vedere: il foglio si mette in moto. Si ferma con il pulsante accanto allo zoom.
     if (prima && ora && prima.id === ora.id && prima !== ora && !this.stato.anima && animati(ora).some((x) => !animati(prima).includes(x)) && conMovimento()) this.imposta({ anima: true });
   }
   private dopo(progetto: Progetto, indice: number, scelti: readonly Id[] = this.stato.scelti): void {
-    this.congeda();
+    this.congeda(); this.fila = null;
     const i = Math.max(0, Math.min(progetto.pagine.length - 1, indice)), vivi = new Set(progetto.pagine[i]!.elementi.map((e) => e.id));
-    this.imposta({ progetto, indice: i, scelti: scelti.every((x) => vivi.has(x)) ? scelti : scelti.filter((x) => vivi.has(x)), passo: this.storia.posizione, passi: this.storia.elenco.length, salvataggio: this.stato.salvataggio === 'conflitto' ? 'conflitto' : 'attesa' });
+    this.imposta({ progetto, indice: i, prova: null, scrive: this.stato.scrive && vivi.has(this.stato.scrive) ? this.stato.scrive : null, scelti: scelti.every((x) => vivi.has(x)) ? scelti : scelti.filter((x) => vivi.has(x)), passo: this.storia.posizione, passi: this.storia.elenco.length, salvataggio: this.stato.salvataggio === 'conflitto' ? 'conflitto' : 'attesa' });
     this.programma();
   }
 
@@ -127,11 +159,16 @@ export class Editore {
   /** Cambia gli elementi dati (o quelli scelti). */
   cambia<T extends Elemento = Elemento>(nome: string, f: (e: T) => T, gruppo: string | null = null, ids: readonly Id[] = this.stato.scelti): void { this.modifica(nome, (p) => cambia(p, ids, (e) => f(e as T)), gruppo ? `${gruppo}:${ids.join()}` : null); }
 
-  annulla(): void { if (!this.storia.puoAnnullare) return; const dove = this.storia.elenco[this.storia.posizione]!.stato.indice, n = this.storia.prossimoAnnulla, s = this.storia.annulla(); this.dopo(s.progetto, dove < s.progetto.pagine.length ? dove : s.indice); this.detto = `Annullato: ${n}`; }
-  ripeti(): void { if (!this.storia.puoRipetere) return; const n = this.storia.prossimoRipeti, s = this.storia.ripeti(); this.dopo(s.progetto, s.indice); this.detto = `Ripetuto: ${n}`; }
-  vaiA(i: number): void { const s = this.storia.vai(i); this.dopo(s.progetto, s.indice); }
-  /** Ultimo messaggio per i lettori di schermo. */
-  detto = '';
+  annulla(): void { if (!this.storia.puoAnnullare) return; const dove = this.storia.elenco[this.storia.posizione]!.stato.indice, n = this.storia.prossimoAnnulla, s = this.storia.annulla(); this.dopo(s.progetto, dove < s.progetto.pagine.length ? dove : s.indice); this.di(`Annullato: ${n}`); segnaUso('annulla'); vibra('passo'); }
+  /** Come «Annulla», ma senza dirlo: serve a chi rifà subito la stessa cosa in un altro modo. */
+  disfa(): void { if (this.storia.puoAnnullare) { const dove = this.passoOra.stato.indice, s = this.storia.annulla(); this.dopo(s.progetto, dove < s.progetto.pagine.length ? dove : s.indice); } }
+  ripeti(): void { if (!this.storia.puoRipetere) return; const n = this.storia.prossimoRipeti, s = this.storia.ripeti(); this.dopo(s.progetto, s.indice); this.di(`Ripetuto: ${n}`); vibra('passo'); }
+  /** Torna a un punto qualsiasi della cronologia. «zitto» mentre si riavvolge con il dito: si parla solo alla fine. */
+  vaiA(i: number, x: { zitto?: boolean; /** La pagina da mostrare: di solito quella dove è successo il passo. */ dove?: number } = {}): void { const n = this.storia.elenco[i]?.nome; if (!n || i === this.storia.posizione) return; const s = this.storia.vai(i); this.dopo(s.progetto, x.dove !== undefined && x.dove < s.progetto.pagine.length ? x.dove : s.indice); if (!x.zitto) this.di(i ? `Tornato a: ${n}` : 'Tornato all’inizio'); }
+  /** Dice che cosa è successo, per qualche secondo e senza coprire niente. */
+  di(testo: string): void { this.imposta({ detto: { testo, quando: Date.now() } }); }
+  /** Fa vedere una modifica senza farla: finché non la si conferma la cronologia non ne sa niente. */
+  prova(f: ((p: Pagina) => Pagina) | null): void { const n = f ? f(this.pagina) : null; if (n !== this.stato.prova) this.imposta({ prova: n }); }
 
   scegli(ids: readonly Id[]): void {
     const s = this.stato;
@@ -149,14 +186,25 @@ export class Editore {
     this.scegli([...s]);
   }
 
-  vaiPagina(i: number): void { if (i !== this.stato.indice && this.stato.progetto.pagine[i]) this.imposta({ indice: i, scelti: [], strumento: DI_MASCHERA.has(this.stato.strumento) || this.stato.strumento === 'ritaglia' ? 'seleziona' : this.stato.strumento }); }
-  usa(strumento: Strumento, x: Partial<Stato> = {}): void { this.imposta({ strumento, ...x }); }
+  vaiPagina(i: number): void { if (i !== this.stato.indice && this.stato.progetto.pagine[i]) this.imposta({ indice: i, scelti: [], prova: null, scrive: null, sceglie: false, timbro: null, strumento: DI_MASCHERA.has(this.stato.strumento) || DI_PASSAGGIO.has(this.stato.strumento) ? 'seleziona' : this.stato.strumento }); }
+  usa(strumento: Strumento, x: Partial<Stato> = {}): void { this.imposta({ strumento, scrive: null, ...(strumento === 'seleziona' ? { timbro: null } : { sceglie: false }), ...x }); }
   /** Apre (o chiude) un cassetto; sul telefono diventa un foglio dal basso. */
   apri(c: NomeCassetto | null, resta = false): void {
     const s = this.stato, chiudi = !resta && s.cassetto === c && (!this.telefono || s.foglio === 'cassetto');
-    const strumento: Strumento = c === 'disegna' && !chiudi ? 'disegna' : s.strumento === 'disegna' || (DI_MASCHERA.has(s.strumento) && c !== 'soggetti') || s.strumento === 'fuoco' ? 'seleziona' : s.strumento;
-    this.imposta({ cassetto: chiudi ? null : c, foglio: chiudi || !c ? null : 'cassetto', strumento });
+    if (c && !chiudi) segnaUso('cassetto', c);
+    const strumento: Strumento = c === 'disegna' && !chiudi ? 'disegna' : DI_PASSAGGIO.has(s.strumento) || s.strumento === 'disegna' || (DI_MASCHERA.has(s.strumento) && c !== 'soggetti') || s.strumento === 'fuoco' ? 'seleziona' : s.strumento;
+    this.imposta({ cassetto: chiudi ? null : c, foglio: chiudi || !c ? null : 'cassetto', strumento, prova: null, scrive: null });
   }
+
+  // ── Due strade ─────────────────────────────────────────────────────────────────────────────────────────
+
+  /** «Provo un'altra strada»: da qui in poi si lavora sulla seconda, e la prima resta com'è finché non si sceglie. */
+  apriBivio(): void { if (!this.stato.bivio) this.imposta({ bivio: { altra: { progetto: this.stato.progetto, indice: this.stato.indice }, nomi: ['Com’era', 'La prova'], qui: 1 }, foglio: null }); }
+  /** Passa all'altra strada. È un passo come gli altri: «Annulla» riporta indietro. */
+  cambiaStrada(): void { const b = this.stato.bivio; if (!b) return; const ora = { progetto: this.stato.progetto, indice: this.stato.indice }; this.imposta({ bivio: { ...b, altra: ora, qui: b.qui ? 0 : 1 } }); this.applica(b.altra.progetto, b.altra.indice, 'Cambia strada', null, []); }
+  /** Si tiene la strada dove ci si trova. L'altra non si butta: resta tra le versioni precedenti. */
+  async scegliStrada(quale: 0 | 1): Promise<void> { const b = this.stato.bivio; if (!b) return; if (quale !== b.qui) this.cambiaStrada(); await this.conservaBivio(); }
+  private async conservaBivio(): Promise<void> { const b = this.stato.bivio; if (!b) return; this.imposta({ bivio: null }); if (b.altra.progetto !== this.stato.progetto) await conservaVersione({ ...b.altra.progetto, revisione: this.revisione }); }
 
   // ── Elementi ───────────────────────────────────────────────────────────────────────────────────────────
 
@@ -164,14 +212,22 @@ export class Editore {
   elimina(ids: readonly Id[] = this.stato.scelti, zitto = false): void {
     const p = this.pagina, via = ids.filter((id) => { const e = trova(p, id); return e && !e.bloccato; }), fermi = ids.length - via.length;
     if (!via.length) { if (fermi) avvisa('È bloccato: sbloccalo dai livelli per eliminarlo.'); return; }
-    const uno = trova(p, via[0]);
+    const uno = trova(p, via[0]), prima = this.fila, da = prima?.da ?? this.passoOra, n = (prima?.n ?? 0) + via.length; if (prima) this.congeda = () => {}; // l'avviso di prima resta dov'è e conta anche questa
     this.modifica(via.length > 1 ? `Elimina ${via.length} elementi` : `Elimina «${uno?.nome ?? ''}»`, (q) => togli(q, via), null, []);
-    if (!zitto) this.congeda = avvisa(via.length > 1 ? `${via.length} elementi eliminati` : uno?.tipo === 'soggetto' ? `«${uno.nome}» eliminato con nome e azioni.` : `«${uno?.nome ?? ''}» eliminato`, { azione: { nome: t('Annulla¦passo'), fai: () => this.annulla() } });
+    if (zitto) return; vibra('via'); segnaUso('elimina'); this.annullabile(n > 1 ? `${n} elementi eliminati` : uno?.tipo === 'soggetto' ? `«${uno.nome}» eliminato con nome e azioni.` : `«${uno?.nome ?? ''}» eliminato`, da, !!prima); this.fila = { da, n };
   }
+  /** Un avviso con «Annulla» che torna al passo «da». Qualunque altra modifica lo fa sparire: annullerebbe quella sbagliata. */
+  annullabile(testo: string, da: Passo<Istante>, tutto = false): void {
+    this.congeda = avvisa(testo, { chiave: 'editor', azione: { nome: tutto ? 'Annulla tutto' : t('Annulla¦passo'), fai: () => { this.congeda = () => {}; const nome = this.storia.prossimoAnnulla, dove = this.passoOra.stato.indice; this.vaiA(Math.max(0, this.storia.elenco.indexOf(da)), { zitto: true, dove }); this.di(`Annullato: ${nome}`); segnaUso('annulla'); } } });
+  }
+  /** Com'era questa pagina, passo dopo passo, fino ad adesso. */
+  get passiPagina(): Pagina[] { const id = this.pagina.id; return this.storia.elenco.slice(0, this.storia.posizione + 1).flatMap((x) => x.stato.progetto.pagine.find((p) => p.id === id) ?? []); }
+  /** Il passo in cui ci si trova: serve a tornarci, anche se nel frattempo i più vecchi sono usciti dalla cronologia. */
+  get passoOra(): Passo<Istante> { return this.storia.elenco[this.storia.posizione]!; }
   copia(taglia = false): void {
     const el = daCopiare(this.pagina, this.stato.scelti);
     if (!el.length) return;
-    Editore.appunti = { elementi: el, volte: 0 };
+    Editore.appunti = { elementi: el, volte: 0 }; this.imposta({ copiati: this.stato.copiati + 1 });
     if (taglia) this.elimina(undefined, true); else avvisa(el.length > 1 ? `${el.length} elementi copiati` : 'Copiato');
   }
   incolla(): void {
@@ -293,7 +349,7 @@ export class Editore {
     await attendiScritture(); await metti('progetti', c); this.salvato = p; return c.id;
   }
   segnaPosizione(): void { cambiaPreferenze({ ultimoProgetto: { id: this.stato.progetto.id, pagina: this.stato.indice, chiuso: this.chiuso, quando: Date.now() } }); }
-  async chiudi(): Promise<void> { if (this.chiuso) return; this.chiuso = true; this.congeda(); this.miniatura.quando = 0; await this.salva(); await this.primaMiniatura().catch(() => {}); this.segnaPosizione(); }
+  async chiudi(): Promise<void> { if (this.chiuso) return; this.chiuso = true; this.congeda(); this.miniatura.quando = 0; await this.conservaBivio().catch(() => { /* il progetto si salva lo stesso */ }); await this.salva(); await this.primaMiniatura().catch(() => {}); this.segnaPosizione(); }
   /** Un progetto aperto da un modello e chiuso senza toccare niente non è mai stato salvato da qui: la miniatura si fa adesso, senza cambiare la data. */
   private async primaMiniatura(): Promise<void> {
     if (this.minId || this.stato.progetto.miniatura) return;

@@ -1,13 +1,13 @@
 // Scelta di un modello: si vede già finito, poi ci si mettono le proprie foto.
 import { useMemo, useState, type ReactElement } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';
-import { metti, togli } from '../dati/db.ts';
 import { MODELLI, modello, NOMI_GRUPPI_MODELLI, type GruppoModello, type ModelloPronto } from '../modelli/modelli.ts';
 import { azioniIn } from '../modelli/operazioni.ts';
 import type { FotoScelta } from '../modelli/pagine.ts';
 import type { Pagina } from '../nucleo/tipi.ts';
 import { temaDi } from '../nucleo/valori.ts';
-import { conferma, eliminaPerOra, segnalaErrore } from './avvisi.tsx';
+import { segnalaErrore } from './avvisi.tsx';
+import { eliminaVoce } from './elimina.ts';
 import { apriEsempio, ESEMPI as PRONTI } from './esempi.ts';
 import { Finestra, ScegliFoto } from './comuni.tsx';
 import { Anteprima } from './editor/anteprime.tsx';
@@ -28,7 +28,7 @@ export function TesseraModello({ m, scegli }: { m: ModelloPronto; scegli: (m: Mo
   return <div className="modello"><button type="button" onClick={() => scegli(m)} aria-label={`${m.nome}: ${m.descrizione}`}><Anteprima chiave={`modello|${m.chiave}|${tema}|${preferenze().lingua}`} pagina={() => paginaModello(m)} lato={340} alt="" /><strong>{m.nome}</strong><span>{m.descrizione}</span></button><button type="button" className="cuore" aria-pressed={on} aria-label={on ? `Togli «${m.nome}» dai preferiti` : `Metti «${m.nome}» nei preferiti`} onClick={() => alternaPreferito(k)}><Heart size={16} fill={on ? 'currentColor' : 'none'} /></button></div>;
 }
 function TesseraMia({ v, scegli }: { v: VoceDi<'modello'>; scegli: () => void }): ReactElement {
-  return <div className="modello"><button type="button" onClick={scegli} aria-label={v.nome}><Anteprima chiave={`mio-modello|${v.id}|${v.modificato}`} pagina={() => v.dati.pagine[0]!} lato={340} alt="" /><strong>{v.nome}</strong><span>{tn(v.dati.pagine.length, '{1} pagina, tuo', '{1} pagine, tuo')}</span></button><button type="button" className="cuore" aria-label={`Elimina il modello «${v.nome}»`} onClick={() => void conferma({ titolo: `Eliminare il modello «${v.nome}»?`, testo: 'I progetti già creati con questo modello non cambiano.', si: 'Elimina', pericolo: true }).then((s) => { if (s) void eliminaPerOra(`«${v.nome}» eliminato`, async () => { await togli('libreria', v.id); return () => metti('libreria', v); }); })}><Trash2 size={15} /></button></div>;
+  return <div className="modello"><button type="button" onClick={scegli} aria-label={v.nome}><Anteprima chiave={`mio-modello|${v.id}|${v.modificato}`} pagina={() => v.dati.pagine[0]!} lato={340} alt="" /><strong>{v.nome}</strong><span>{tn(v.dati.pagine.length, '{1} pagina, tuo', '{1} pagine, tuo')}</span></button><button type="button" className="cuore" aria-label={`Elimina il modello «${v.nome}»`} onClick={() => void eliminaVoce(v)}><Trash2 size={15} /></button></div>;
 }
 
 /** Griglia dei modelli di uno o più gruppi, compresi quelli salvati. */

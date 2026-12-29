@@ -2,23 +2,25 @@
 import { segnala } from '../assistente/eventi.ts';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { MapPin, Plus, Trash2, X } from 'lucide-react';
-import { metti, togli, type NomeTabella, type Tabelle } from '../../dati/db.ts';
+import { metti, type Modifica, type NomeTabella, type Tabelle } from '../../dati/db.ts';
 import type { Luogo, Ricordo, RicordoGioco } from '../../dati/tipi-dati.ts';
-import { chiudiModulo, conferma, eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
+import { butta, type GenereEliminato } from '../../dati/cestino.ts';
+import { chiudiModulo, eliminaPerOra, segnalaErrore } from '../avvisi.tsx';
 import { dataLunga, visiteDi } from '../../dati/ricordi.ts';
 import { Collegati } from '../collegati.tsx';
 import { Area, Campo, CampoEtichette, FilaFoto, Finestra, Levetta, Stelle, Tendina, Testo } from '../comuni.tsx';
 import { useTabella } from '../usa.ts';
 import { Mappa } from './Mappa.tsx';
-import { linguaApp } from '../../nucleo/lingue.ts';
+import { linguaApp, t } from '../../nucleo/lingue.ts';
 
+const GENERI: Partial<Record<NomeTabella, GenereEliminato>> = { ricordi: 'ricordo', ricordiGioco: 'ricordo', luoghi: 'luogo', copie: 'copia', giochi: 'gioco', franchise: 'serie', diario: 'diario', sfide: 'sfida' };
 /** Stato di un modulo con salvataggio ed eliminazione. */
 export function useModulo<T extends NomeTabella>(tabella: T, iniziale: Tabelle[T], chiudi: () => void): { v: Tabelle[T]; su: (x: Partial<Tabelle[T]>) => void; salva: () => Promise<void>; elimina: (nome: string) => Promise<void>; /** Chiude, chiedendo conferma se c'è qualcosa di non salvato. */ esci: () => void; /** Come sopra, e poi va da un'altra parte. */ vaiVia: (fai: () => void) => void } {
   const [prima] = useState(iniziale), [v, set] = useState(iniziale);
   return {
     v, su: (x) => set((p) => ({ ...p, ...x })), esci: () => void chiudiModulo(prima, v, chiudi), vaiVia: (fai) => void chiudiModulo(prima, v, () => { chiudi(); setTimeout(fai); }),
     salva: async () => { try { await metti(tabella, { ...v, modificato: Date.now() } as Tabelle[T]); chiudi(); } catch (e) { segnalaErrore(e); } },
-    elimina: async (nome) => { if (!(await conferma({ titolo: `Eliminare «${nome || 'Senza titolo'}»?`, si: 'Elimina', pericolo: true }))) return; if (await eliminaPerOra(`«${nome || 'Senza titolo'}» eliminato`, async () => { await togli(tabella, v.id); return () => metti(tabella, iniziale); })) chiudi(); },
+    elimina: async (nome) => { const titolo = nome || t('Senza titolo'), genere = GENERI[tabella] ?? 'ricordo'; if (await eliminaPerOra(`«${titolo}» eliminato`, () => butta([{ genere, titolo, foto: 'foto' in iniziale ? iniziale.foto[0] ?? null : null, via: [{ t: tabella, togli: v.id } as Modifica], righe: [{ t: tabella, metti: iniziale } as Modifica] }]), genere)) chiudi(); },
   };
 }
 

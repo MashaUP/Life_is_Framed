@@ -20,10 +20,15 @@
     { "src": "./icone/icona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "I tuoi progetti", "url": "./#/editor", "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192" }] },
+    { "name": "Nuova scena", "url": "./#/?nuovo", "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192" }] },
+    { "name": "Riprendi", "url": "./#/?riprendi", "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192" }] },
     { "name": "Scrivi nel diario", "url": "./#/diario/pagine/nuova", "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192" }] },
     { "name": "Collezione", "url": "./#/collezione", "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192" }] }
   ],
+  "file_handlers": [
+    { "action": "./", "accept": { "application/vnd.lifeframed+zip": [".lifeframed"] }, "icons": [{ "src": "./icone/icona-192.png", "sizes": "192x192", "type": "image/png" }], "launch_type": "single-client" }
+  ],
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
   "share_target": {
     "action": "./condividi",
     "method": "POST",

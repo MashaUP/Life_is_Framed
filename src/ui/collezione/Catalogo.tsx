@@ -7,6 +7,7 @@ import type { Copia, Gioco } from '../../dati/tipi-dati.ts';
 import { eNomeDato, tn } from '../../nucleo/lingue.ts';
 import { Stelle } from '../comuni.tsx';
 import { AzioniGioco } from './azioni.tsx';
+import { useApre } from '../scelta.tsx';
 import { useTelefono } from '../usa.ts';
 import { anno, Copertina, dettagliCopia, sigla, soldi, Stato, type Dati } from './comuni.tsx';
 
@@ -24,7 +25,8 @@ export function Catalogo({ gruppi, d, o, ordina }: { gruppi: readonly GruppoGioc
 }
 
 function Riga({ g, copie, n, d, telefono }: { g: Gioco; copie: readonly Copia[]; n: number; d: Dati; /** Su uno schermo stretto acquisto e prezzo stanno sotto la copia, non in una colonna. */ telefono: boolean }): ReactElement {
-  return <tr><td className="numero">{n}</td><td><a href={`#/collezione/gioco/${g.id}`}><Copertina g={g} className="mini" /><span><strong>{g.titolo}</strong><span className="minuto">{g.sviluppatore || anno(g)}</span></span></a></td><td className="c-uscita">{anno(g)}</td><td><Stato s={g.progresso.stato} /></td>
+  const apre = useApre(g.id);
+  return <tr data-scelta={g.id} className={apre.preso ? 'presa' : undefined}><td className="numero">{apre.segno ?? n}</td><td><a href={`#/collezione/gioco/${g.id}`} {...apre.props}><Copertina g={g} className="mini" /><span><strong>{g.titolo}</strong><span className="minuto">{g.sviluppatore || anno(g)}</span></span></a></td><td className="c-uscita">{anno(g)}</td><td><Stato s={g.progresso.stato} /></td>
     <td>{copie.length ? copie.map((c) => <span key={c.id} className="copia"><b title={c.piattaforma}>{sigla(c.piattaforma) || '?'}</b> {c.formato === 'fisico' ? 'fisica' : 'digitale'}{c.edizione && !eNomeDato(c.edizione, 'Standard') ? <span className="minuto edizione">{c.edizione}</span> : null}{telefono && dettagliCopia(c) && <span className="minuto">{dettagliCopia(c)}</span>}</span>) : <span className="tenue">{NOMI_POSSESSO[possesso(g, copie)]}</span>}</td>
     <td className="c-acquisto">{copie.map((c) => <span key={c.id} className="copia">{c.acquisto ? dataCorta(c.acquisto) : <span className="tenue">–</span>}{c.negozio && <span className="minuto">{c.negozio}</span>}</span>)}</td><td className="c-prezzo">{copie.map((c) => <span key={c.id} className="copia">{c.prezzo !== null ? soldi(c.prezzo, c.valuta) : <span className="tenue">–</span>}</span>)}</td>
     <td>{g.voto > 0 ? <Stelle valore={g.voto} lato={14} /> : <span className="tenue">–</span>}</td><td><AzioniGioco g={g} d={d} /></td></tr>;

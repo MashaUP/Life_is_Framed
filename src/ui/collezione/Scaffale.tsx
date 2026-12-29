@@ -6,6 +6,7 @@ import { eCompletato } from '../../dati/collezione.ts';
 import type { Copia, Gioco } from '../../dati/tipi-dati.ts';
 import { eNomeDato, t } from '../../nucleo/lingue.ts';
 import { frontespizio } from '../frontespizio.ts';
+import { useApre } from '../scelta.tsx';
 import { anno, Copertina, inBreve, sigla, type Dati } from './comuni.tsx';
 
 /** La fascia in cima alla scatola: un colore per famiglia di console, senza marchi. */
@@ -16,8 +17,13 @@ const speciale = (c: Copia): boolean => c.formato === 'fisico' && !!c.edizione.t
 interface Pezzo { chiave: string; g: Gioco; c?: Copia | undefined }
 interface Mensola { nome: string; l: readonly Pezzo[]; classe?: string }
 function Ripiano({ nome, l, d, classe = '', meta }: Mensola & { d: Dati; /** Due ripiani corti stanno sulla stessa riga. */ meta: boolean }): ReactElement {
-  return <section className={`ripiano${meta ? ' meta' : ''}`}><h3 className="targhetta">{nome}<span>{l.length}</span></h3><ul className="mensole">{l.map(({ chiave, g, c }) => { const copie = d.per.get(g.id) ?? [], corto = g.titolo.replace(/^Life is Strange: /, ''); return (
-    <li key={chiave} className={classe} data-gioco={g.id}><a href={`#/collezione/gioco/${g.id}`} title={g.titolo} aria-label={`${g.titolo}, ${anno(g)}. ${inBreve(g, copie)}`}><span className="costola" style={{ background: frontespizio(g).sfondo }} aria-hidden="true">{c && <i style={{ background: fascia(c.piattaforma) }} />}<b>{corto}</b></span><Copertina g={g} />{c && !g.copertina && <span className="fascia" style={{ background: fascia(c.piattaforma) }} aria-hidden="true">{sigla(c.piattaforma)}</span>}{eCompletato(g.progresso.stato) && <span className="timbro"><Check size={14} strokeWidth={3} /></span>}{g.desiderato && !copie.length && <span className="timbro cuore"><Heart size={13} fill="currentColor" /></span>}</a></li>); })}</ul></section>;
+  return <section className={`ripiano${meta ? ' meta' : ''}`}><h3 className="targhetta">{nome}<span>{l.length}</span></h3><ul className="mensole">{l.map(({ chiave, g, c }) => <Scatola key={chiave} g={g} c={c} d={d} classe={classe} />)}</ul></section>;
+}
+function Scatola({ g, c, d, classe }: { g: Gioco; c?: Copia | undefined; d: Dati; classe: string }): ReactElement {
+  const copie = d.per.get(g.id) ?? [], corto = g.titolo.replace(/^Life is Strange: /, ''), apre = useApre(g.id);
+  return (
+    <li className={`${classe}${apre.preso ? ' presa' : ''}`} data-gioco={g.id} data-scelta={g.id}><a href={`#/collezione/gioco/${g.id}`} title={g.titolo} aria-label={`${g.titolo}, ${anno(g)}. ${inBreve(g, copie)}`} {...apre.props}>{apre.segno}<span className="costola" style={{ background: frontespizio(g).sfondo }} aria-hidden="true">{c && <i style={{ background: fascia(c.piattaforma) }} />}<b>{corto}</b></span><Copertina g={g} />{c && !g.copertina && <span className="fascia" style={{ background: fascia(c.piattaforma) }} aria-hidden="true">{sigla(c.piattaforma)}</span>}{eCompletato(g.progresso.stato) && <span className="timbro"><Check size={14} strokeWidth={3} /></span>}{g.desiderato && !copie.length && <span className="timbro cuore"><Heart size={13} fill="currentColor" /></span>}</a></li>
+  );
 }
 
 /** Quante scatole stanno comode su mezzo ripiano. */

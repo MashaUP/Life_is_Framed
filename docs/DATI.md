@@ -13,7 +13,7 @@ IndexedDB, archivio `life-is-framed`, versione 1. Nel browser appartiene al sito
 | `franchise`, `giochi`, `copie`, `ricordiGioco` | Collezione |
 | `sfide`, `sfideFatte` | Sfide proprie e stato di tutte |
 | `libreria` | Adesivi, temi, modelli, stili, interazioni, dialoghi e composizioni, atmosfere, font, raccolte, formati personali |
-| `valori` | Una riga per ogni elenco piccolo: `preferenze`, `moodboard`, `personaggi`, `nomi-imparati`, `automazioni`, `pacchetti` presi e fatti. Solo su questo dispositivo, fuori dai backup: `esportazioni`, `assistente-storia`, `assistente-consumi`, `cartella` e `cartella-stato`, `cronologia-…` di ogni progetto |
+| `valori` | Una riga per ogni elenco piccolo: `preferenze`, `moodboard`, `personaggi`, `nomi-imparati`, `automazioni`, `pacchetti` presi e fatti. Solo su questo dispositivo, fuori dai backup: `cestino-…` (ciò che si è eliminato), `esportazioni`, `assistente-storia`, `assistente-consumi`, `cartella` e `cartella-stato`, `cronologia-…` di ogni progetto |
 
 I tipi sono in `src/nucleo/tipi.ts` (progetti) e `src/dati/tipi-dati.ts` (tutto il resto).
 
@@ -50,8 +50,9 @@ Elementi: foto, soggetto, azioni, nome, testo, dialogo, scelta, tasto, adesivo, 
 
 ## Eliminare, e ripensarci
 
-- Dopo un'eliminazione per sette secondi c'è «Annulla», che rimette tutto: le copie di un gioco, le versioni di un progetto, le foto.
-- Le foto e le maschere che nessuno cita più si cancellano quando «Annulla» è sparito e mezzo minuto dopo ogni avvio. Quelle importate da meno di un giorno aspettano. «Togli le foto non usate», nelle Impostazioni, lo fa subito.
+- Dopo un'eliminazione per sette secondi c'è «Annulla», che rimette tutto: le copie di un gioco, le versioni di un progetto, le foto. Se si continua a eliminare l'avviso resta uno, con «Annulla tutto».
+- Nella stessa transazione ogni eliminazione lascia una riga `cestino-…` in `valori`, con le righe tolte e quelle cambiate. Da lì, per trenta giorni, si rimette tutto da Impostazioni › Eliminati (`src/dati/cestino.ts`). Finché c'è, le sue foto non si cancellano. Non serve una versione nuova dell'archivio.
+- Le foto e le maschere che nessuno cita più, nemmeno il cestino, si cancellano quando «Annulla» è sparito e mezzo minuto dopo ogni avvio. Quelle importate da meno di un giorno aspettano. «Togli le foto non usate», nelle Impostazioni, lo fa subito.
 - La pulizia si ferma finché in una scheda qualsiasi c'è una scena o una bozza aperta, un «Annulla» ancora valido o un ripristino in corso: potrebbero richiamare una foto che i dati salvati non citano più. Il blocco è uno solo per tutte le schede (`trattieniFoto` in `src/dati/progetti.ts`, Web Locks) e cade da solo se la pagina si chiude.
 - Chiudere un modulo con qualcosa di scritto chiede conferma. Le pagine di diario e le schede dei giochi invece si salvano da sole.
 

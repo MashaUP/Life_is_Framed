@@ -6,6 +6,8 @@ import { linguaApp } from '../nucleo/lingue.ts';
 export const VERSIONE: string = __VERSIONE__;
 /** La pagina dell'ultima release: lì c'è l'APK, con il suo SHA-256 e le novità. Esiste sempre, qualunque nome abbia il file. */
 export const APK = `https://github.com/${REPO}/releases/latest`;
+/** Il file dell'ultima release e la sua impronta: i nomi li decide .github/workflows/release.yml. */
+export const FILE_APK = `${APK}/download/Life_is_Framed.apk`, IMPRONTA_APK = `${FILE_APK}.sha256`;
 
 export interface Novita { versione: string; data: string; note: string[] }
 
@@ -23,18 +25,18 @@ export function leggiVersione(x: unknown): Novita {
 }
 
 let ultimo = 0;
-export async function cercaAggiornamento(): Promise<{ novita: Novita; nuova: boolean }> {
+export async function cercaAggiornamento(/** Il controllo di ogni giorno: non conta come una richiesta fatta a mano. */ daSola = false): Promise<{ novita: Novita; nuova: boolean }> {
   if (!navigator.onLine) throw new Error('Sei senza rete: l’app funziona, ma per cercare un aggiornamento serve la connessione.');
-  if (Date.now() - ultimo < 10_000) throw new Error('Hai appena controllato: riprova tra qualche secondo.');
-  ultimo = Date.now();
+  if (!daSola && Date.now() - ultimo < 10_000) throw new Error('Hai appena controllato: riprova tra qualche secondo.');
+  if (!daSola) ultimo = Date.now();
   void aggiornaLink(true);
   const novita = leggiVersione(await prendiJson('version.json'));
   return { novita, nuova: confronta(VERSIONE, novita.versione) < 0 };
 }
 
-/** Attiva la versione nuova del sito e ricarica. Nell'app Android apre la pagina da cui si scarica l'APK. */
+/** Attiva la versione nuova del sito e ricarica. Nell'app Android porta alla sezione che scarica e installa l'APK. */
 export async function installaAggiornamento(): Promise<void> {
-  if (nativo) { window.open(APK, '_blank', 'noopener'); return; }
+  if (nativo) { location.hash = '/impostazioni/aggiornamenti'; return; }
   const r = await navigator.serviceWorker?.getRegistration();
   if (r) {
     await r.update().catch(() => {});

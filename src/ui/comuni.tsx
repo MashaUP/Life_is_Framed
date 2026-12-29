@@ -1,14 +1,14 @@
 // Controlli condivisi da tutte le aree: finestre, cursori, scelte, colori, etichette, immagini.
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ComponentPropsWithoutRef, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Camera, ImageOff, Plus, Search, Star, X } from 'lucide-react';
+import { Camera, ImageOff, Pipette, Plus, Search, Star, X } from 'lucide-react';
 import { importaImmagine } from '../dati/risorse.ts';
 import { limita } from '../nucleo/geometria.ts';
 import type { Id, TipoRisorsa } from '../nucleo/tipi.ts';
-import { nativo } from '../servizi/piattaforma.ts';
-import { avvisa, segnalaErrore } from './avvisi.tsx';
+import { avvisa, PostoAvvisi, segnalaErrore } from './avvisi.tsx';
 import { Disegno } from './disegno.tsx';
-import { segnaColore, useColonne, useIndirizzo, useModale, usePreferenze, useSchermo, useTrattieniFoto } from './usa.ts';
+import { fruscio } from './suonini.ts';
+import { segnaColore, useColonne, useIndirizzo, useModale, usePreferenze, useSchermo, useStabile, useTrattieniFoto } from './usa.ts';
 import { linguaApp, t } from '../nucleo/lingue.ts';
 
 // ── Finestre e menu ─────────────────────────────────────────────────────────────────────────────────────────
@@ -20,41 +20,50 @@ export function Schede({ etichetta, base, voci, attiva }: { etichetta: string; b
   return <nav ref={r} className="schede" aria-label={etichetta}>{voci.map(([v, nome]) => <a key={v} href={`#/${base}${v ? `/${v}` : ''}`} aria-current={v === attiva ? 'page' : undefined}>{nome}</a>)}</nav>;
 }
 
-export function Finestra({ titolo, chiudi, children, piede, ampia, nome }: { titolo: string; chiudi: () => void; children: ReactNode; piede?: ReactNode; ampia?: boolean; nome?: string }): ReactElement {
-  const r = useRef<HTMLDialogElement>(null);
+export function Finestra({ titolo, chiudi, children, piede, ampia, stretta, nome }: { titolo: string; chiudi: () => void; children: ReactNode; piede?: ReactNode; ampia?: boolean; stretta?: boolean; nome?: string }): ReactElement {
+  const r = useRef<HTMLDialogElement>(null), colori = useContext(CtxColori), qui = useMemo(() => ({ foto: colori.foto, prendi: null }), [colori.foto]); // il contagocce vuole la scena davanti: da una finestra non si può
   useModale(r);
   // Fuori dal punto in cui nasce: così gli stili di ciò che la circonda non la raggiungono
   return createPortal(
-    <dialog ref={r} className={`finestra${ampia ? ' ampia' : ''}`} aria-label={titolo} data-nome={nome} onCancel={(e) => { e.preventDefault(); chiudi(); }} onPointerDown={(e) => { if (e.target === r.current) chiudi(); }}>
-      <header><h2>{titolo}</h2><button type="button" className="pi spinge" aria-label="Chiudi" onClick={chiudi}><X size={20} /></button></header>
-      <div className="corpo">{children}</div>
+    <dialog ref={r} className={`finestra${ampia ? ' ampia' : stretta ? ' stretta' : ''}`} aria-label={titolo} data-nome={nome} onCancel={(e) => { e.preventDefault(); chiudi(); }} onPointerDown={(e) => { if (e.target === r.current) chiudi(); }}>
+      <header><h2>{titolo}</h2><button type="button" className="pi spinge" aria-label="Chiudi" onClick={chiudi}><X size={20} /></button></header><PostoAvvisi />
+      <CtxColori.Provider value={qui}><div className="corpo">{children}</div></CtxColori.Provider>
       {piede && <footer>{piede}</footer>}
     </dialog>, document.body,
   );
 }
 
 export interface VoceMenu { nome: string; icona?: ReactNode; fai?: () => void; pericolo?: boolean; spento?: boolean; tasti?: string }
-export function Menu({ voci, etichetta, children, className = 'pi mini' }: { voci: readonly (VoceMenu | null)[]; etichetta: string; children: ReactNode; className?: string }): ReactElement {
-  const [dove, set] = useState<{ x: number; y: number; su: boolean } | null>(null), b = useRef<HTMLButtonElement>(null), m = useRef<HTMLDivElement>(null);
-  const apri = (): void => { const r = b.current!.getBoundingClientRect(), alto = Math.min(innerHeight * 0.7, voci.length * 40 + 20), su = r.bottom + alto > innerHeight - 8 && r.top > alto; set({ x: limita(r.right - 220, 8, innerWidth - 236), y: su ? innerHeight - r.top + 6 : r.bottom + 6, su }); };
+/** Le voci di un menu, aperte accanto a un pulsante o nel punto dove si è tenuto premuto. */
+function Tendone({ voci, dove, dentro, chiudi, etichetta }: { voci: readonly (VoceMenu | null)[]; dove: { x: number; y: number; su: boolean }; dentro: Element; chiudi: (fuoco: boolean) => void; etichetta?: string }): ReactElement {
+  const m = useRef<HTMLDivElement>(null), via = useStabile((e: Event): void => { if (!m.current?.contains(e.target as Node)) chiudi(false); }), tasto = useStabile((e: KeyboardEvent): void => {
+    if (e.key === 'Escape') { e.stopPropagation(); chiudi(true); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...(m.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])], i = l.indexOf(document.activeElement as HTMLElement); l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length]?.focus(); }
+  });
   useEffect(() => {
-    if (!dove) return;
-    const via = (e: Event): void => { if (!m.current?.contains(e.target as Node)) set(null); }, tasto = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') { set(null); b.current?.focus(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const l = [...(m.current?.querySelectorAll<HTMLElement>('button:not(:disabled)') ?? [])], i = l.indexOf(document.activeElement as HTMLElement); l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length]?.focus(); }
-    };
     m.current?.querySelector('button')?.focus({ preventScroll: true });
     const t = setTimeout(() => document.addEventListener('pointerdown', via, true)); document.addEventListener('keydown', tasto, true); addEventListener('resize', via);
     return () => { clearTimeout(t); document.removeEventListener('pointerdown', via, true); document.removeEventListener('keydown', tasto, true); removeEventListener('resize', via); };
-  }, [dove]);
+  }, [via, tasto]);
+  return createPortal(
+    <div ref={m} className="menu" role="menu" aria-label={etichetta} style={{ left: dove.x, ...(dove.su ? { bottom: dove.y } : { top: dove.y }) }}>
+      {voci.map((v, i) => (v ? <button key={v.nome} type="button" role="menuitem" className={v.pericolo ? 'pericolo' : undefined} disabled={v.spento} onClick={() => { chiudi(true); v.fai?.(); }}>{v.icona}{v.nome}{v.tasti && <span className="tasti">{v.tasti}</span>}</button> : <hr key={`h${i}`} />))}
+    </div>, dentro);
+}
+const quantoAlto = (voci: readonly (VoceMenu | null)[]): number => Math.min(innerHeight * 0.7, voci.length * (matchMedia('(pointer: coarse)').matches ? 45 : 40) + 20);
+export function Menu({ voci, etichetta, children, className = 'pi mini' }: { voci: readonly (VoceMenu | null)[]; etichetta: string; children: ReactNode; className?: string }): ReactElement {
+  const [dove, set] = useState<{ x: number; y: number; su: boolean } | null>(null), b = useRef<HTMLButtonElement>(null);
+  const apri = (): void => { const r = b.current!.getBoundingClientRect(), alto = quantoAlto(voci), su = r.bottom + alto > innerHeight - 8 && r.top > alto; set({ x: limita(r.right - 220, 8, innerWidth - 236), y: su ? innerHeight - r.top + 6 : Math.max(8, Math.min(r.bottom + 6, innerHeight - alto - 8)), su }); };
   return (
     <>
       <button ref={b} type="button" className={className} aria-label={etichetta} title={etichetta} aria-haspopup="menu" aria-expanded={!!dove} onClick={(e) => { e.stopPropagation(); if (dove) set(null); else apri(); }}>{children}</button>
-      {dove && createPortal(
-        <div ref={m} className="menu" role="menu" style={{ left: dove.x, ...(dove.su ? { bottom: dove.y } : { top: dove.y }) }}>
-          {voci.map((v, i) => (v ? <button key={v.nome} type="button" role="menuitem" className={v.pericolo ? 'pericolo' : undefined} disabled={v.spento} onClick={() => { b.current?.focus(); set(null); v.fai?.(); }}>{v.icona}{v.nome}{v.tasti && <span className="tasti">{v.tasti}</span>}</button> : <hr key={`h${i}`} />))}
-        </div>, b.current?.closest('dialog') ?? document.body)}
+      {dove && <Tendone voci={voci} dove={dove} dentro={b.current?.closest('dialog') ?? document.body} chiudi={(fuoco) => { set(null); if (fuoco) b.current?.focus(); }} />}
     </>
   );
+}
+/** Un menu nel punto toccato: si apre tenendo premuto, con il tasto destro o con il tasto Menu. Le stesse voci devono stare anche dietro un pulsante. */
+export function MenuQui({ x, y, voci, etichetta, chiudi }: { x: number; y: number; voci: readonly (VoceMenu | null)[]; etichetta: string; chiudi: () => void }): ReactElement {
+  const alto = quantoAlto(voci), su = y + alto > innerHeight - 8 && y > innerHeight / 2, prima = useRef<Element | null>(null); useEffect(() => { prima.current = document.activeElement; }, []);
+  return <Tendone voci={voci} etichetta={etichetta} dove={{ x: limita(x - 110, 8, innerWidth - 236), y: su ? Math.max(8, Math.min(innerHeight - y + 14, innerHeight - alto - 8)) : Math.min(y + 14, innerHeight - alto - 8), su }} dentro={document.querySelector('body > dialog:last-of-type') ?? document.body} chiudi={(fuoco) => { chiudi(); if (fuoco && prima.current instanceof HTMLElement && prima.current.isConnected) prima.current.focus({ preventScroll: true }); }} />;
 }
 
 // ── Campi ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -101,15 +110,21 @@ export function Scelte<T extends string>({ valore, voci, cambia, etichetta, capo
 }
 
 export const COLORI = ['#ffffff', '#f4efe6', '#a5a8ff', '#8fb7e8', '#ffb98a', '#f4c95d', '#e0474f', '#d2607c', '#7fc58a', '#2b3353', '#10131f'] as const;
+/** Nell'editor ogni scelta di colore offre anche quelli della foto e un contagocce: li mette a disposizione chi sta sopra. */
+export interface AiutoColori { foto: readonly string[]; /** Fa toccare un punto della scena e consegna il suo colore. */ prendi: ((dopo: (c: string) => void) => void) | null }
+export const CtxColori = createContext<AiutoColori>({ foto: [], prendi: null });
+
 export function Colori({ nome, valore, cambia, fine, nessuno }: { nome: string; valore: string | null; cambia: (c: string) => void; fine?: () => void; nessuno?: () => void }): ReactElement {
-  const { coloriRecenti } = usePreferenze(), v = valore?.toLowerCase() ?? null, tutti = [...COLORI, ...coloriRecenti.filter((c) => !(COLORI as readonly string[]).includes(c))].slice(0, 17);
+  const { coloriRecenti } = usePreferenze(), { foto, prendi } = useContext(CtxColori), v = valore?.toLowerCase() ?? null, tutti = [...COLORI, ...coloriRecenti.filter((c) => !(COLORI as readonly string[]).includes(c))].slice(0, 17);
   return (
     <div className="campo"><span className="nome">{nome}</span>
       <div className="colori" role="group" aria-label={nome}>
         {nessuno && <button type="button" aria-pressed={valore === null} aria-label="Nessun colore" title="Nessun colore" onClick={() => { nessuno(); fine?.(); }} style={{ background: 'linear-gradient(135deg, transparent 46%, #ff94a4 46% 54%, transparent 54%)' }} />}
         {tutti.map((c) => <button key={c} type="button" aria-pressed={v === c} aria-label={`Colore ${c}`} title={c} style={{ background: c }} onClick={() => { cambia(c); fine?.(); }} />)}
         <label title="Altro colore"><span className="nascosto">Altro colore</span><input type="color" value={valore ?? '#ffffff'} onChange={(e) => cambia(e.target.value)} onBlur={(e) => { segnaColore(e.target.value); fine?.(); }} /></label>
+        {prendi && <button type="button" className="contagocce" aria-label="Prendi un colore dalla scena" title="Prendi un colore dalla scena" onClick={() => prendi((c) => { cambia(c); fine?.(); })}><Pipette size={17} /></button>}
       </div>
+      {foto.length > 0 && <div className="colori della-foto" role="group" aria-label={t('{1}: i colori della foto', nome)}><span className="minuto">Dalla foto</span>{foto.map((c) => <button key={c} type="button" aria-pressed={v === c} aria-label={`Colore ${c}`} title={c} style={{ background: c }} onClick={() => { cambia(c); segnaColore(c); fine?.(); }} />)}</div>}
     </div>
   );
 }
@@ -158,23 +173,21 @@ export const FORMATI_FOTO = `image/jpeg,image/png,image/webp,image/avif,image/gi
 export const immaginiTra = (f: Iterable<File> | null | undefined): File[] => [...(f ?? [])].filter((x) => x.type.startsWith('image/') || /\.(heic|heif|avif)$/i.test(x.name));
 export interface FotoLetta { id: Id; w: number; h: number; nome: string; scatto: string }
 /** Importa una o più immagini. Quelle che non si aprono si dicono una per una, le altre entrano lo stesso. */
-export async function leggiFoto(f: readonly File[], tipo: TipoRisorsa = 'foto'): Promise<FotoLetta[]> {
+/** Con «riprova» l'avviso di una foto che non si è riusciti a leggere offre di riprovare solo con quella: chi l'ha chiesta la porta dove andava. */
+export async function leggiFoto(f: readonly File[], tipo: TipoRisorsa = 'foto', riprova?: (x: File) => void): Promise<FotoLetta[]> {
   const v: FotoLetta[] = [];
-  for (const x of f) { try { const q = await importaImmagine(x, x.name || 'Foto incollata', tipo); if (q.incompleta) avvisa(`«${x.name}» sembra incompleta: controlla che non manchi un pezzo.`, { dura: 8000 }); v.push({ id: q.risorsa.id, w: q.w, h: q.h, nome: q.risorsa.nome, scatto: q.risorsa.scatto }); } catch (err) { segnalaErrore(err, f.length > 1 ? `«${x.name}»:` : ''); } }
-  return v;
+  for (const x of f) { try { const q = await importaImmagine(x, x.name || 'Foto incollata', tipo); if (q.incompleta) avvisa(`«${x.name}» sembra incompleta: controlla che non manchi un pezzo.`, { dura: 8000 }); v.push({ id: q.risorsa.id, w: q.w, h: q.h, nome: q.risorsa.nome, scatto: q.risorsa.scatto }); } catch (err) { segnalaErrore(err, f.length > 1 ? `«${x.name}»:` : '', riprova && (() => riprova(x))); } }
+  if (v.length) fruscio('clic'); return v;
 }
 
 /** Pulsante che apre la galleria o i file e importa le immagini scelte. Con «scatta», sui telefoni ce n'è un secondo che apre la fotocamera. */
 export function ScegliFoto({ children, dopo, piu, className = 'p', tipo = 'foto', etichetta, scatta }: { children: ReactNode; dopo: (r: FotoLetta[]) => void | Promise<void>; piu?: boolean; className?: string; tipo?: TipoRisorsa; etichetta?: string; scatta?: boolean | 'icona' }): ReactElement {
-  const r = useRef<HTMLInputElement>(null), [occupato, set] = useState(false), camera = useRef<HTMLInputElement>(null), dita = useSchermo('(pointer: coarse)') && !nativo; // nell'app Android la fotocamera si apre da sé: si scatta e si condivide qui
+  const r = useRef<HTMLInputElement>(null), [occupato, set] = useState(false), camera = useRef<HTMLInputElement>(null), dita = useSchermo('(pointer: coarse)');
   const scelti = async (e: ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const f = [...(e.target.files ?? [])]; e.target.value = '';
-    if (!f.length) return;
-    set(true); const v = await leggiFoto(f, tipo);
-    set(false);
-    if (v.length) await dopo(v);
+    const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) await importa(f);
   };
-  return <><button type="button" className={className} aria-label={etichetta} title={etichetta} disabled={occupato} aria-busy={occupato} onClick={() => r.current?.click()}>{occupato ? 'Importo…' : children}</button><input ref={r} type="file" accept={FORMATI_FOTO} multiple={piu} hidden onChange={(e) => void scelti(e)} />{scatta && dita && <><button type="button" className={scatta === 'icona' ? 'pi' : 'p'} aria-label="Scatta una foto" title="Scatta una foto" disabled={occupato} onClick={() => camera.current?.click()}><Camera size={18} />{scatta !== 'icona' && 'Scatta'}</button><input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void scelti(e)} /></>}</>;
+  const importa = async (f: readonly File[]): Promise<void> => { set(true); const v = await leggiFoto(f, tipo, (x) => void importa([x]).catch((err: unknown) => segnalaErrore(err))); set(false); if (v.length) await dopo(v); };
+  return <><button type="button" className={className} aria-label={etichetta} title={etichetta} disabled={occupato} aria-busy={occupato} onClick={() => r.current?.click()}>{occupato ? 'Importo…' : children}</button><input ref={r} type="file" accept={FORMATI_FOTO} multiple={piu} hidden onChange={(e) => void scelti(e)} />{scatta && dita && <><button type="button" className={scatta === 'icona' ? 'pi' : className.includes('passo-rapido') ? 'passo-rapido' : 'p'} aria-label="Scatta una foto" title="Scatta una foto" disabled={occupato} onClick={() => camera.current?.click()}><Camera size={18} />{scatta !== 'icona' && 'Scatta'}</button><input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void scelti(e)} /></>}</>;
 }
 
 /** Fila di foto con aggiunta, ordine e rimozione. */

@@ -16,7 +16,7 @@ import type { Elemento, ElFoto, ElNota, Id, Pagina, Tema } from '../../nucleo/ti
 import { creaNota, stileDiario } from '../../nucleo/valori.ts';
 import { avvisa, segnalaErrore } from '../avvisi.tsx';
 import { Attesa, Cerca, Finestra, Foto, Invito } from '../comuni.tsx';
-import { useTabella } from '../usa.ts';
+import { useDelDiario, useTabella } from '../usa.ts';
 import { colloca } from './Componenti.tsx';
 import { useEditore, type Editore } from './stato.ts';
 
@@ -61,7 +61,7 @@ async function appoggia(ed: Editore, x: VoceLinea): Promise<void> {
 }
 
 export function DaiRicordi({ chiudi }: { chiudi: () => void }): ReactElement {
-  const ed: Editore = useEditore(), progetti = useTabella('progetti'), diario = useTabella('diario'), ricordi = useTabella('ricordi'), rg = useTabella('ricordiGioco'), giochi = useTabella('giochi');
+  const ed: Editore = useEditore(), progetti = useTabella('progetti'), diario = useDelDiario('diario'), ricordi = useDelDiario('ricordi'), rg = useDelDiario('ricordiGioco'), giochi = useTabella('giochi');
   const [t, setT] = useState(''), [origini, setO] = useState<OrigineRicordo[]>([]), [messi, setMessi] = useState<ReadonlySet<Id>>(new Set()), [lavora, setLavora] = useState<Id | null>(null), io = ed.stato.progetto.id;
   const tutto = useMemo(() => (progetti && diario && ricordi && rg && giochi ? componiLinea({ progetti: progetti.filter((p) => p.id !== io), diario, ricordi, giochi: rg, titoli: titoliGiochi(giochi) }) : null), [progetti, diario, ricordi, rg, giochi, io]), l = useMemo(() => cercaLinea(tutto ?? [], { testo: t, origini, tag: '', conFoto: false }), [tutto, t, origini]);
   const porta = async (x: VoceLinea): Promise<void> => { setLavora(x.id); try { await appoggia(ed, x); setMessi(new Set([...messi, x.id])); } catch (e) { segnalaErrore(e, 'Non riesco ad aggiungerlo.'); } finally { setLavora(null); } };

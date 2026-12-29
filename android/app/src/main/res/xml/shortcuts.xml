@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tenendo premuta l’icona dell’app. Che cosa fare lo decide la pagina: src/servizi/nativo.ts -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_scorciatoia_nuova"
+        android:shortcutId="nuova"
+        android:shortcutLongLabel="@string/scorciatoia_nuova_lunga"
+        android:shortcutShortLabel="@string/scorciatoia_nuova">
+        <intent
+            android:action="io.github.mashaup.lifeisframed.NUOVO"
+            android:targetClass="io.github.mashaup.lifeisframed.MainActivity"
+            android:targetPackage="io.github.mashaup.lifeisframed" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_scorciatoia_riprendi"
+        android:shortcutId="riprendi"
+        android:shortcutLongLabel="@string/scorciatoia_riprendi_lunga"
+        android:shortcutShortLabel="@string/scorciatoia_riprendi">
+        <intent
+            android:action="io.github.mashaup.lifeisframed.RIPRENDI"
+            android:targetClass="io.github.mashaup.lifeisframed.MainActivity"
+            android:targetPackage="io.github.mashaup.lifeisframed" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_scorciatoia_diario"
+        android:shortcutId="diario"
+        android:shortcutLongLabel="@string/scorciatoia_diario_lunga"
+        android:shortcutShortLabel="@string/scorciatoia_diario">
+        <intent
+            android:action="io.github.mashaup.lifeisframed.DIARIO"
+            android:targetClass="io.github.mashaup.lifeisframed.MainActivity"
+            android:targetPackage="io.github.mashaup.lifeisframed" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_scorciatoia_collezione"
+        android:shortcutId="collezione"
+        android:shortcutLongLabel="@string/scorciatoia_collezione_lunga"
+        android:shortcutShortLabel="@string/scorciatoia_collezione">
+        <intent
+            android:action="io.github.mashaup.lifeisframed.COLLEZIONE"
+            android:targetClass="io.github.mashaup.lifeisframed.MainActivity"
+            android:targetPackage="io.github.mashaup.lifeisframed" />
+    </shortcut>
+</shortcuts>

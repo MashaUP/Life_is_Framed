@@ -171,10 +171,20 @@ const LISTA = [
   [56, 'foto-dipinta', p, async () => { await apri(p, 'p-scelta'); await cassetto(p, 'Atmosfera'); await p.getByRole('button', { name: 'Dipinto a mano' }).first().click(); await p.getByText('La foto è dipinta.').waitFor({ timeout: 60_000 }); await p.waitForTimeout(900); }],
   [57, 'effetti', p, async () => { await apri(p, 'p-incontro'); await cassetto(p, 'Foto'); await p.getByRole('button', { name: /^Istantanea accanto/ }).first().click(); await p.waitForTimeout(700); await tocca(p, 0.3, 0.3); await avanzate(p, true); await p.getByRole('button', { name: 'Linee dentro', exact: true }).click(); await p.waitForTimeout(1200); }],
   [58, 'filmato', p, async () => { await apri(p, 'p-incontro'); await p.getByRole('button', { name: 'Esporta', exact: true }).first().click(); await p.locator('dialog[open]').getByRole('button', { name: /^Video/ }).first().click(); await p.waitForTimeout(3200); }],
+  [59, 'con-le-dita', tel.p, async (q) => { await vai(q, '/impostazioni/gesti', 1500); }],
+  [60, 'pannello-telefono', tel.p, async (q) => { await apri(q, 'p-incontro'); await cassetto(q, 'Atmosfera'); await q.waitForTimeout(1500); }],
+  [61, 'telefono-di-lato', tel.p, async (q) => { await q.setViewportSize({ width: 892, height: 412 }); await apri(q, 'p-schermata'); await cassetto(q, 'Effetti'); await q.waitForTimeout(1500); }],
+  [62, 'tema-chiaro', p, async () => { await vai(p, '/impostazioni', 700); await p.getByRole('button', { name: 'Chiari', exact: true }).click(); await vai(p, '/editor', 2200); }],
+  [63, 'calendario', p, async () => { await vai(p, '/impostazioni', 700); await p.getByRole('button', { name: 'Scuri', exact: true }).click(); await vai(p, '/diario/linea', 900); await p.getByRole('button', { name: 'Calendario' }).click(); await p.getByRole('button', { name: 'Mese precedente' }).click(); await p.waitForTimeout(1200); }],
+  [64, 'eliminati', p, async () => { await vai(p, '/editor', 1200); for (const x of ['Titoli di testa', 'Mercatino']) await p.getByRole('button', { name: `Elimina «${x}»` }).click(); await vai(p, '/impostazioni/eliminati', 1400); }],
+  [65, 'cerca-ovunque', p, async () => { await vai(p, '/', 1500); await p.getByRole('button', { name: 'Cerca ovunque' }).first().click(); await p.locator('dialog[open]').getByRole('combobox').fill('trieste'); await p.waitForTimeout(1200); }],
+  [66, 'scarica', p, async () => { await vai(p, '/scarica', 1600); }],
 ];
+/** Gli avvisi di prima non c'entrano con la schermata dopo: si vedono solo dove servono. */
+const zitti = async (q) => { for (let i = 0; i < 4 && await q.locator('.avviso .chiude').count(); i++) { await q.locator('.avviso .chiude').first().click({ timeout: 1500 }).catch(() => {}); await q.waitForTimeout(250); } };
 for (const [n, nome, q, fai] of LISTA) {
   if (solo.length && !solo.includes(n)) continue;
-  try { await fai(q); await q.screenshot({ path: join(FUORI, `${String(n).padStart(2, '0')}-${nome}.jpg`), type: 'jpeg', quality: 84 }); await q.keyboard.press('Escape'); await q.waitForTimeout(150); console.log(`${n} ${nome}`); } catch (e) { console.log(`${n} ${nome}: NON RIUSCITA — ${String(e.message).split('\n')[0]}`); process.exitCode = 1; await q.keyboard.press('Escape').catch(() => {}); }
+  try { await fai(q); if (n !== 64) await zitti(q); await q.screenshot({ path: join(FUORI, `${String(n).padStart(2, '0')}-${nome}.jpg`), type: 'jpeg', quality: 84 }); await q.keyboard.press('Escape'); await q.waitForTimeout(150); if (q === tel.p && n === 61) await q.setViewportSize({ width: 412, height: 892 }); console.log(`${n} ${nome}`); } catch (e) { console.log(`${n} ${nome}: NON RIUSCITA — ${String(e.message).split('\n')[0]}`); process.exitCode = 1; await q.keyboard.press('Escape').catch(() => {}); }
 }
 if (errori.length) { console.log(`Errori nella console (${errori.length}):\n${[...new Set(errori)].slice(0, 6).join('\n')}`); process.exitCode = 1; }
 await browser.close(); await server.close();

@@ -1,26 +1,29 @@
 // Il montaggio: le scene in fila nel tempo, con durata, passaggi, camera, comparse e suoni. Si guarda e si ascolta mentre lo si cambia.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as KeyDi, type PointerEvent as PuntaDi, type ReactElement } from 'react';
-import { ArrowLeft, ArrowRight, Blend, Bookmark, Mic, Music, Music4, Pause, Play, Plus, Redo2, Scissors, SkipBack, Split, Square, Trash2, Undo2, Video, Volume2, Wind, Zap, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Blend, Bookmark, Metronome, Mic, Music, Music4, Pause, Play, Plus, Redo2, Scissors, SkipBack, Split, Square, Trash2, Undo2, Video, Volume2, Wind, Zap, ZoomIn, ZoomOut } from 'lucide-react';
+import { prendi } from '../../dati/db.ts';
 import { FORMATI_SUONO, importaSuono, onda, puoRegistrare, registraVoce, suono, type Registrazione } from '../../dati/suoni.ts';
 import { volumeA } from '../../esporta/audio.ts';
-import { bivio, scenaA } from '../../esporta/sequenza.ts';
+import { bivio, programma, scenaA } from '../../esporta/sequenza.ts';
 import { comparse, conTempi, tuttoSubito, unaAllaVolta, type VoceComparsa } from '../../modelli/comparse.ts';
 import { haMano } from '../../modelli/operazioni.ts';
 import { conPreset, PRESET } from '../../modelli/preset.ts';
+import { aTempo, colpi, stimaBattito, type Battito } from '../../modelli/ritmo.ts';
 import { nuovoId } from '../../nucleo/id.ts';
 import type { ElFoto, Entrata, Id, MossaCamera, Pagina, Risorsa, TracciaAudio } from '../../nucleo/tipi.ts';
 import { avvisa, segnalaErrore } from '../avvisi.tsx';
 import { Area, Campo, Cursore, Finestra, Levetta, Menu, Tendina, Testo } from '../comuni.tsx';
 import { DaiTuoiSuoni } from '../libreria/Suoni.tsx';
 import { SuoniApp } from '../libreria/SuoniApp.tsx';
-import { suonoPronto } from '../../dati/sintesi.ts';
+import { battitoDi, suonoPronto } from '../../dati/sintesi.ts';
+import { leggiRicetta } from '../../dati/sintetizza.ts';
 import { Livello, orologio, useSuoni } from '../suoni.tsx';
 import { useStabile, useTelefono } from '../usa.ts';
 import { AnteprimaPagina } from './anteprime.tsx';
 import { Cinema } from './cinema.ts';
 import { useTela } from './Esplora.tsx';
 import './montaggio.css';
-import { t } from '../../nucleo/lingue.ts';
+import { t, tn } from '../../nucleo/lingue.ts';
 import { spostaPagina, TRANSIZIONI } from './Pagine.tsx';
 import { useEditore, useStato } from './stato.ts';
 
@@ -28,7 +31,7 @@ const CAMERE: Record<MossaCamera, string> = { ferma: 'Ferma', mano: 'In mano, si
 const ENTRATE: Record<'subito' | Entrata, string> = { subito: 'C’è da subito', sfuma: t('Sfuma¦comparsa'), sale: 'Sale dal basso', cresce: 'Cresce', scrive: 'Si scrive', disegna: 'Si disegna' };
 const GENERI: Record<TracciaAudio['genere'], string> = { voce: 'Voce', effetto: 'Effetto', musica: 'Musica', ambiente: 'Ambiente' };
 const ICONE: Record<TracciaAudio['genere'], ReactElement> = { voce: <Mic size={14} />, effetto: <Zap size={14} />, musica: <Music size={14} />, ambiente: <Wind size={14} /> };
-const MAX_ZOOM = 160, MIN_ZOOM = 6;
+const MAX_ZOOM = 160, MIN_ZOOM = 6, /** Dove comincia il tempo dentro la striscia che scorre: lo stesso margine di «.nastro». */ INIZIO = 14;
 
 const tondo = (v: number, passo = 0.1): number => Math.round(v / passo) * passo;
 
@@ -36,9 +39,9 @@ let gesti = 0;
 /** Trascina in orizzontale. «muovi» riceve i pixel percorsi e il nome del gesto, così tutto il trascinamento si annulla in un colpo solo. */
 const presa = (muovi: (dx: number, gesto: string) => void) => (ev: PuntaDi<HTMLElement>): void => {
   if (ev.button) return; ev.stopPropagation(); const x0 = ev.clientX, b = ev.currentTarget, id = ev.pointerId, gesto = `!montaggio-${++gesti}`; let mosso = false;
-  const m = (e: PointerEvent): void => { const dx = e.clientX - x0; if (!mosso && Math.abs(dx) < 4) return; if (!mosso) { mosso = true; b.setPointerCapture(id); } muovi(dx, gesto); };
-  const f = (): void => { b.removeEventListener('pointermove', m); b.removeEventListener('pointerup', f); b.removeEventListener('pointercancel', f); };
-  b.addEventListener('pointermove', m); b.addEventListener('pointerup', f); b.addEventListener('pointercancel', f);
+  const m = (e: PointerEvent): void => { const dx = e.clientX - x0; if (e.pointerId !== id || (!mosso && Math.abs(dx) < 4)) return; if (!mosso) { mosso = true; b.setPointerCapture(id); } muovi(dx, gesto); };
+  const f = (e: PointerEvent): void => { if (e.type !== 'pointerdown' && e.pointerId !== id) return; b.removeEventListener('pointermove', m); b.removeEventListener('pointerup', f); b.removeEventListener('pointercancel', f); removeEventListener('pointerdown', f, true); };
+  b.addEventListener('pointermove', m); b.addEventListener('pointerup', f); b.addEventListener('pointercancel', f); setTimeout(() => addEventListener('pointerdown', f, true)); // un secondo dito vuol dire che si sta ingrandendo il tempo: si smette di trascinare
 };
 
 /** Mette i suoni in righe: nella stessa stanno solo quelli che non si toccano. */
@@ -52,7 +55,7 @@ export function Montaggio({ chiudi }: { chiudi: () => void }): ReactElement {
   const ed = useEditore(), pr = useStato((s) => s.progetto), indice = useStato((s) => s.indice), passo = useStato((s) => s.passo), passi = useStato((s) => s.passi), telefono = useTelefono();
   const [, gira] = useState(0), dillo = useStabile(() => gira((x) => x + 1)), [c] = useState(() => new Cinema(pr, { bivi: false, giro: false, cambiato: dillo }));
   const [scelto, setScelto] = useState<Scelto>({ che: 'scena', id: pr.pagine[indice]!.id }), [zoom, setZoom] = useState(30), [lunghi, setLunghi] = useState<Record<Id, number | null>>({}), [voce, setVoce] = useState<{ r: Registrazione; da: number; quando: number } | null>(null), [carico, setCarico] = useState(false), [pronti, setPronti] = useState(false), [scelgo, setScelgo] = useState(false), miei = useSuoni();
-  const scorre = useRef<HTMLDivElement>(null), testina = useRef<HTMLSpanElement>(null), file = useRef<HTMLInputElement>(null), audio = useMemo(() => pr.audio ?? [], [pr.audio]);
+  const scorre = useRef<HTMLDivElement>(null), ancora = useRef<{ t: number; x: number } | null>(null), testina = useRef<HTMLSpanElement>(null), file = useRef<HTMLInputElement>(null), audio = useMemo(() => pr.audio ?? [], [pr.audio]);
   const [tela, fai] = useTela((g, w, h) => c.disegna(g, w, h));
   const segna = useStabile((): void => { const x = c.t * zoom, t = testina.current, s = scorre.current; if (t) t.style.transform = `translateX(${x}px)`; if (s && c.suona && (x > s.scrollLeft + s.clientWidth - 40 || x < s.scrollLeft)) s.scrollLeft = Math.max(0, x - 60); });
 
@@ -97,14 +100,37 @@ export function Montaggio({ chiudi }: { chiudi: () => void }): ReactElement {
   const attiva = scelto.che === 'scena' ? c.scene.find((s) => s.pagina.id === scelto.id) ?? c.scene[c.indice]! : null, traccia = scelto.che === 'suono' ? posti.find((x) => x.a.id === scelto.id) : undefined, scenaOra = attiva ?? (traccia ? null : c.scene[c.indice]!);
   const togliSuono = (id: Id): void => { const s = audio.find((a) => a.id === id); suoni('Togli il suono', (l) => l.filter((a) => a.id !== id)); setScelto({ che: 'scena', id: c.scene[c.indice]!.pagina.id }); if (s) avvisa(`Ho tolto «${s.nome}»`, { azione: { nome: t('Annulla¦passo'), fai: () => ed.annulla() } }); };
   const passoTacche = [0.5, 1, 2, 5, 10, 15, 30, 60, 120].find((x) => x * zoom >= 58) ?? 300, tacche = Array.from({ length: Math.floor(fine / passoTacche) + 1 }, (_, i) => i * passoTacche);
-  const cambiaZoom = (z: number): void => { const s = scorre.current, n = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z)), centro = s ? c.t * n - (c.t * zoom - s.scrollLeft) : 0; setZoom(n); requestAnimationFrame(() => { if (s) s.scrollLeft = Math.max(0, centro); segna(); }); };
+  /** Ingrandisce il tempo tenendo fermo un punto: quello tra le dita, o la linea della storia. */
+  const cambiaZoom = useStabile((z: number, x?: number): void => { const s = scorre.current, n = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z)); if (!s || n === zoom) return; const fermo = x ?? c.t * zoom + INIZIO - s.scrollLeft; ancora.current = { t: (s.scrollLeft + fermo - INIZIO) / zoom, x: fermo }; setZoom(n); });
+  useLayoutEffect(() => { const s = scorre.current, a = ancora.current; ancora.current = null; if (s && a) s.scrollLeft = Math.max(0, a.t * zoom + INIZIO - a.x); segna(); }, [zoom, segna]);
+  // Due dita sulla linea del tempo la allargano e la stringono, come su una mappa; sul computer lo fa la rotella con Ctrl. Con un dito si scorre, come prima
+  const zoomOra = useStabile(() => zoom);
+  useEffect(() => {
+    const s = scorre.current; if (!s) return; let g: { largo: number; zoom: number } | null = null; const tra = (e: TouchEvent): { largo: number; x: number } => { const [p, q] = [e.touches[0]!, e.touches[1]!], b = s.getBoundingClientRect(); return { largo: Math.max(24, Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY)), x: (p.clientX + q.clientX) / 2 - b.left }; };
+    const giu = (e: TouchEvent): void => { if (e.touches.length !== 2) { g = null; return; } if (e.cancelable) e.preventDefault(); g = { largo: tra(e).largo, zoom: zoomOra() }; }, muove = (e: TouchEvent): void => { if (!g || e.touches.length !== 2) return; if (e.cancelable) e.preventDefault(); const q = tra(e); cambiaZoom(g.zoom * (q.largo / g.largo), q.x); }, su = (e: TouchEvent): void => { if (e.touches.length < 2) g = null; };
+    const rotella = (e: WheelEvent): void => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); cambiaZoom(zoomOra() * Math.exp(-e.deltaY * 0.004), e.clientX - s.getBoundingClientRect().left); };
+    s.addEventListener('touchstart', giu, { passive: false }); s.addEventListener('touchmove', muove, { passive: false }); s.addEventListener('touchend', su); s.addEventListener('touchcancel', su); s.addEventListener('wheel', rotella, { passive: false });
+    return () => { s.removeEventListener('touchstart', giu); s.removeEventListener('touchmove', muove); s.removeEventListener('touchend', su); s.removeEventListener('touchcancel', su); s.removeEventListener('wheel', rotella); };
+  }, [cambiaZoom, zoomOra]);
+  /** I cambi di scena si spostano sul colpo più vicino della musica. Di quelle dell'app il ritmo si sa; degli altri file si stima, e lo si dice. */
+  const metteATempo = async (a: TracciaAudio): Promise<void> => {
+    try {
+      const b = await suono(a.risorsa), r = await prendi('risorse', a.risorsa), app = r?.ricetta ? leggiRicetta(r.ricetta) : null, passo = app ? battitoDi(app.chiave, app.seme) : null, battito: Battito | null = app ? (passo ? { passo, primo: 0 } : null) : stimaBattito(b.getChannelData(0), b.sampleRate);
+      if (!battito) { avvisa(app ? `«${a.nome}» è fatta di note lunghe, senza un battito: le scene restano come sono.` : `In «${a.nome}» non sento un battito regolare: le scene restano come sono.`); return; }
+      const p = ed.stato.progetto, prima = c.durata, da = inizioDi(a), dalla = a.scena ? Math.max(0, c.scene.findIndex((s) => s.pagina.id === a.scena)) : 0 /* se la musica segue una scena, quelle prima non si toccano: spostandole si sposterebbe anche lei */, pagine = [...p.pagine.slice(0, dalla), ...aTempo(c.scene.slice(dalla), colpi(a, da, b.duration, battito), c.scene[dalla]!.inizio)], n = pagine.filter((x, i) => x !== p.pagine[i]).length; if (!n) { avvisa('Le scene cambiano già a tempo.'); return; }
+      // Una musica che finiva con la storia deve finire ancora con lei
+      const dopo = programma(pagine).durata, fino = Math.abs(da + a.durata - prima) < 0.06 && !a.scena;
+      ed.modificaProgetto('Cambi di scena a tempo', (q) => ({ ...q, pagine: q.pagine.map((x) => pagine.find((y) => y.id === x.id) ?? x), audio: (q.audio ?? []).map((x) => (x.id === a.id && fino ? { ...x, durata: Math.max(0.1, a.ripeti ? dopo - da : Math.min(dopo - da, b.duration - a.taglio)) } : x)) }), ed.stato.indice);
+      const al = Math.round(60 / battito.passo); avvisa(app ? tn(n, 'Una scena cambia a tempo: {2} battiti al minuto', '{1} scene cambiano a tempo: {2} battiti al minuto', al) : tn(n, 'Una scena cambia a tempo. Ho stimato {2} battiti al minuto: ascolta se torna', '{1} scene cambiano a tempo. Ho stimato {2} battiti al minuto: ascolta se torna', al), { dura: 7000, azione: { nome: t('Annulla¦passo'), fai: () => ed.annulla() } });
+    } catch (e) { segnalaErrore(e); }
+  };
   const tasto = (e: KeyDi<HTMLDivElement>): void => { if (!(e.target as HTMLElement).closest('input, textarea, select, button, [role=slider]') && e.key === ' ') { e.preventDefault(); alterna(); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !(e.target as HTMLElement).closest('input, textarea')) { e.preventDefault(); if (e.shiftKey) ed.ripeti(); else ed.annulla(); } };
 
   return (
     <Finestra titolo="Montaggio" ampia nome="montaggio" chiudi={chiudi}>
       <div className="montaggio" onKeyDown={tasto}>
         <div className="schermo"><canvas ref={tela} role="img" aria-label="Anteprima della storia" onClick={alterna} /></div>
-        <div className="scheda-montaggio">{traccia ? <SchedaSuono key={traccia.a.id} a={traccia.a} da={traccia.da} lungo={lunghi[traccia.a.risorsa]} scene={c.scene.map((s) => s.pagina)} testina={c.t} durata={c.durata} cambia={(nome, x, g) => unSuono(traccia.a.id, nome, x, g)} sposta={(t) => unSuono(traccia.a.id, 'Sposta il suono', posa(traccia.a, t), 'inizio')} lega={(scena) => { const v = { ...traccia.a, scena }; unSuono(traccia.a.id, 'A che cosa segue il suono', scena ? { scena, inizio: Math.max(0, tondo(traccia.da - (c.scene.find((s) => s.pagina.id === scena)?.inizio ?? 0), 0.01)) } : posa(v, traccia.da)); }} dividi={() => { const a = traccia.a, q = c.t - traccia.da; if (q <= 0.1 || q >= a.durata - 0.1) { avvisa('Porta la linea sopra il suono, nel punto in cui dividerlo.'); return; } const n: TracciaAudio = { ...a, id: nuovoId(), taglio: a.taglio + q, durata: a.durata - q, entra: 0, ...posa(a, c.t) }; suoni('Dividi il suono', (l) => l.flatMap((x) => (x.id === a.id ? [{ ...x, durata: q, esce: 0 }, n] : [x]))); setScelto({ che: 'suono', id: n.id }); }} elimina={() => togliSuono(traccia.a.id)} />
+        <div className="scheda-montaggio">{traccia ? <SchedaSuono key={traccia.a.id} a={traccia.a} da={traccia.da} lungo={lunghi[traccia.a.risorsa]} scene={c.scene.map((s) => s.pagina)} testina={c.t} durata={c.durata} cambia={(nome, x, g) => unSuono(traccia.a.id, nome, x, g)} sposta={(t) => unSuono(traccia.a.id, 'Sposta il suono', posa(traccia.a, t), 'inizio')} lega={(scena) => { const v = { ...traccia.a, scena }; unSuono(traccia.a.id, 'A che cosa segue il suono', scena ? { scena, inizio: Math.max(0, tondo(traccia.da - (c.scene.find((s) => s.pagina.id === scena)?.inizio ?? 0), 0.01)) } : posa(v, traccia.da)); }} dividi={() => { const a = traccia.a, q = c.t - traccia.da; if (q <= 0.1 || q >= a.durata - 0.1) { avvisa('Porta la linea sopra il suono, nel punto in cui dividerlo.'); return; } const n: TracciaAudio = { ...a, id: nuovoId(), taglio: a.taglio + q, durata: a.durata - q, entra: 0, ...posa(a, c.t) }; suoni('Dividi il suono', (l) => l.flatMap((x) => (x.id === a.id ? [{ ...x, durata: q, esce: 0 }, n] : [x]))); setScelto({ che: 'suono', id: n.id }); }} ritma={traccia.a.genere === 'musica' && c.scene.length > 1 && lunghi[traccia.a.risorsa] ? () => void metteATempo(traccia.a) : undefined} elimina={() => togliSuono(traccia.a.id)} />
           : scenaOra && <SchedaScena key={scenaOra.pagina.id} p={scenaOra.pagina} i={c.scene.indexOf(scenaOra)} tutte={pr.pagine} durata={scenaOra.durata} cambia={(nome, f, g) => scena(scenaOra.pagina.id, nome, f, g)} apri={() => { ed.vaiPagina(pr.pagine.findIndex((p) => p.id === scenaOra.pagina.id)); chiudi(); }} sposta={(d) => { const i = pr.pagine.findIndex((p) => p.id === scenaOra.pagina.id); spostaPagina(ed, i, i + d); }} rivedi={() => { vai(scenaOra.inizio); c.parti(); }} />}</div>
         <div className="regia">
           <div className="riga">
@@ -136,7 +162,7 @@ export function Montaggio({ chiudi }: { chiudi: () => void }): ReactElement {
                 {dopo && <span className="tra"><Menu className="pi mini" etichetta={`Passaggio: ${TRANSIZIONI[s.pagina.transizione]}`} voci={(Object.keys(TRANSIZIONI) as Pagina['transizione'][]).map((v) => ({ nome: TRANSIZIONI[v], spento: v === s.pagina.transizione, fai: () => scena(s.pagina.id, 'Transizione', (p) => ({ ...p, transizione: v })) }))}>{s.pagina.transizione === 'taglio' ? <Scissors size={13} /> : <Blend size={13} />}</Menu></span>}
               </li>); })}</ol>
             {attiva && attiva.pagina.elementi.some((e) => e.entrata || e.uscita) && <div className="pista-comparse" role="group" aria-label="Quando compaiono le cose della scena">{comparse(attiva.pagina).filter((v) => v.entrata || v.uscita).map((v) => <Comparsa key={v.chiave} v={v} s={attiva} zoom={zoom} cambia={(x, g) => scena(attiva.pagina.id, 'Comparsa', (p) => conTempi(p, v.ids, x), g)} />)}</div>}
-            <div className="piste-suoni" role="group" aria-label="Suoni" style={{ height: `${quante * 50}px` }}>
+            <div className="piste-suoni" role="group" aria-label="Suoni" style={audio.length ? { height: `${quante * 50}px` } : undefined}>
               {posti.map(({ a, da }, i) => { const lungo = lunghi[a.risorsa] ?? a.taglio + a.durata, su = scelto.che === 'suono' && scelto.id === a.id; return (
                 <div key={a.id} className={`suono ${a.genere}${su ? ' scelto' : ''}${lunghi[a.risorsa] === null ? ' manca' : ''}`} style={{ left: da * zoom, width: Math.max(12, a.durata * zoom), top: `${righe[i]! * 50}px` }}>
                   <button type="button" className="onda" aria-pressed={su} aria-label={`${GENERI[a.genere]}: ${a.nome}, da ${orologio(da)}, ${orologio(a.durata)}`} onClick={() => setScelto({ che: 'suono', id: a.id })} onPointerDown={(e) => { if (e.pointerType === 'touch' && !su) return; presa((dx, g) => { const v = da + dx / zoom, t = aggancia(v), f = aggancia(v + a.durata) - a.durata; unSuono(a.id, 'Sposta il suono', posa(a, t !== v ? t : f), g); })(e); }}
@@ -209,12 +235,13 @@ function CambioLuce({ p, durata, cambia, rivedi }: { p: Pagina; durata: number; 
     {x && <div className="due"><Cursore nome="Comincia dopo" valore={x.dopo} min={0} max={max} passo={0.1} unita=" s" cambia={(dopo) => su('La luce cambia', { ...x, dopo }, 'luce-dopo')} /><Cursore nome="In quanto tempo" valore={x.durata} min={0.1} max={max} passo={0.1} unita=" s" cambia={(d) => su('La luce cambia', { ...x, durata: d }, 'luce-durata')} /></div>}</>;
 }
 
-function SchedaSuono({ a, da, lungo, scene, durata, cambia, sposta, lega, dividi, elimina }: { a: TracciaAudio; da: number; /** Secondi del file; null se non c'è più. */ lungo: number | null | undefined; scene: readonly Pagina[]; testina: number; durata: number; cambia: (nome: string, x: Partial<TracciaAudio>, gruppo?: string) => void; sposta: (t: number) => void; lega: (scena: Id | null) => void; dividi: () => void; elimina: () => void }): ReactElement {
+function SchedaSuono({ a, da, lungo, scene, durata, cambia, sposta, lega, dividi, ritma, elimina }: { a: TracciaAudio; da: number; /** Secondi del file; null se non c'è più. */ lungo: number | null | undefined; scene: readonly Pagina[]; testina: number; durata: number; cambia: (nome: string, x: Partial<TracciaAudio>, gruppo?: string) => void; sposta: (t: number) => void; lega: (scena: Id | null) => void; dividi: () => void; /** Solo per una musica, quando le scene sono più di una. */ ritma: (() => void) | undefined; elimina: () => void }): ReactElement {
   const max = lungo ?? a.taglio + a.durata, resta = Math.max(0.1, max - a.taglio), dec = (v: number): number => Math.floor(v * 10) / 10;
   return (
     <>
       <header className="riga"><span className="riga" style={{ minWidth: 0 }}>{ICONE[a.genere]}<strong className="taglia">{a.nome}</strong></span><button type="button" className="pi mini spinge" aria-label="Togli il suono" title="Togli il suono" onClick={elimina}><Trash2 size={16} /></button></header>
       {lungo === null && <p className="errore-campo" role="alert">Questo file non è più su questo dispositivo: aggiungilo di nuovo.</p>}
+      {ritma && <button type="button" className="p" title="Allunga o accorcia ogni scena quanto basta perché cambi su un battito" onClick={ritma}><Metronome size={17} />Cambia scena a tempo di musica</button>}
       <div className="due"><Campo nome="Nome"><Testo value={a.nome} maxLength={120} onChange={(e) => cambia('Nome del suono', { nome: e.target.value }, 'nome-suono')} /></Campo><Campo nome="Che cos’è"><Tendina valore={a.genere} voci={GENERI} cambia={(genere) => cambia('Tipo di suono', { genere })} /></Campo></div>
       <div className="riga"><Volume2 size={18} aria-hidden="true" /><div style={{ flex: 1 }}><Cursore nome="Volume" valore={a.volume * 100} min={0} max={150} base={100} unita="%" cambia={(v) => cambia('Volume', { volume: v / 100 }, 'volume')} /></div></div>
       <div className="due"><Cursore nome="Comincia a" valore={dec(da)} min={0} max={Math.max(1, dec(Math.max(durata, da)))} passo={0.1} unita=" s" cambia={sposta} /><Cursore nome="Dura" valore={dec(a.durata)} min={0.1} max={Math.max(0.2, a.ripeti ? Math.max(dec(durata), dec(a.durata)) : Math.ceil(resta * 10) / 10)} passo={0.1} unita=" s" cambia={(v) => cambia('Durata del suono', { durata: a.ripeti ? v : Math.min(v, resta) }, 'durata-suono')} /></div>

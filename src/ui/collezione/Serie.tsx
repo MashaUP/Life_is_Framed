@@ -1,10 +1,11 @@
 // Le serie (franchise): nome, descrizione e colore. Life is Strange è la prima, ma ce ne può essere quante se ne vuole.
 import { useState, type ReactElement } from 'react';
 import { Pencil, Plus } from 'lucide-react';
-import { scrivi, type Modifica } from '../../dati/db.ts';
+import type { Modifica } from '../../dati/db.ts';
 import type { Franchise } from '../../dati/tipi-dati.ts';
 import { nuovoId } from '../../nucleo/id.ts';
-import { avvisa, conferma, eliminaPerOra } from '../avvisi.tsx';
+import { butta } from '../../dati/cestino.ts';
+import { avvisa, eliminaPerOra } from '../avvisi.tsx';
 import { Area, Campo, Colori, Finestra, Invito, Tendina, Testo } from '../comuni.tsx';
 import { Piede, useModulo } from '../diario/moduli.tsx';
 import { vai } from '../percorso.ts';
@@ -29,8 +30,7 @@ function ModuloSerie({ iniziale, nuovo, d, chiudi }: { iniziale: Franchise; nuov
   const togli = async (): Promise<void> => {
     if (suoi.length && !altre.length) { avvisa('Questa serie contiene ancora dei giochi. Creane un’altra dove spostarli, oppure eliminali.', { errore: true }); return; }
     if (suoi.length && !elimina) { setElimina(true); return; }
-    if (!suoi.length && !(await conferma({ titolo: `Eliminare la serie «${v.nome}»?`, si: 'Elimina', pericolo: true }))) return;
-    const ora = Date.now(); if (await eliminaPerOra(`Serie «${v.nome}» eliminata`, async () => { await scrivi([{ t: 'franchise', togli: v.id }, ...suoi.map((g): Modifica => ({ t: 'giochi', metti: { ...g, franchiseId: dove, modificato: ora } }))]); return () => scrivi([{ t: 'franchise', metti: iniziale }, ...suoi.map((g): Modifica => ({ t: 'giochi', metti: g }))]); })) chiudi();
+    const ora = Date.now(); if (await eliminaPerOra(`Serie «${v.nome}» eliminata`, () => butta([{ genere: 'serie', titolo: iniziale.nome, via: [{ t: 'franchise', togli: v.id }, ...suoi.map((g): Modifica => ({ t: 'giochi', metti: { ...g, franchiseId: dove, modificato: ora } }))], righe: [{ t: 'franchise', metti: iniziale }], ritocchi: suoi.map((g) => ({ t: 'giochi', id: g.id, campi: { franchiseId: v.id }, se: { franchiseId: dove } })) }]), 'serie')) chiudi();
   };
   return <Finestra titolo={nuovo ? 'Nuova serie' : 'Modifica la serie'} nome="serie" chiudi={esci} piede={elimina ? <><button type="button" className="p vuoto" onClick={() => setElimina(false)}>Annulla</button><button type="button" className="p pericolo" onClick={() => void togli()}>Sposta ed elimina la serie</button></> : <Piede nuovo={nuovo} valido={!!v.nome.trim() && !doppia} salva={() => void salva()} elimina={() => void togli()} chiudi={esci} />}><div className="colonna">{elimina ? <><p>{tn(suoi.length, 'In «{2}» c’è un gioco. Dove lo sposto?', 'In «{2}» ci sono {1} giochi. Dove li sposto?', v.nome)}</p><Campo nome="Serie di arrivo"><Tendina valore={dove} voci={altre.map((f) => ({ v: f.id, nome: f.nome }))} cambia={setDove} /></Campo></> : <><Campo nome="Nome" errore={doppia ? 'C’è già una serie con questo nome' : undefined}><Testo autoFocus={nuovo} value={v.nome} maxLength={120} onChange={(e) => su({ nome: e.target.value })} /></Campo><Campo nome="Descrizione"><Area value={t(v.descrizione)} onChange={(e) => su({ descrizione: e.target.value })} /></Campo><Colori nome="Colore" valore={v.colore} cambia={(colore) => su({ colore })} /></>}</div></Finestra>;
 }

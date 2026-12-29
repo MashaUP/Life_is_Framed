@@ -1,0 +1,29 @@
+/* Le pagine lunghe delle Impostazioni e «Scarica l'app» */
+
+/* ── Con le dita ── */
+.tutti-gesti { margin-top: 46px; } .tutti-gesti > div + div { margin-top: 30px; } .tutti-gesti h3 { margin-bottom: 12px; color: var(--gesso-2); font: 400 1.3rem/1.2 var(--mano); }
+.tutti-gesti ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; } .tutti-gesti li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start; padding: 14px 16px 15px 12px; border-radius: 14px; background: var(--indaco); } .tutti-gesti li p { margin-top: 3px; line-height: 1.4; } .tutti-gesti li .tenue { font-size: 0.86rem; } .tutti-gesti strong { font-weight: 650; }
+.tutti-gesti .spento { background: none; box-shadow: inset 0 0 0 1px var(--bruma); } .tutti-gesti .spento .segno-gesto { opacity: 0.4; }
+.segno-gesto { flex: none; color: var(--lavanda-su); } .segno-gesto .dito { fill: color-mix(in srgb, var(--lavanda) 32%, transparent); }
+.prova-lungo { position: relative; overflow: hidden; touch-action: manipulation; user-select: none; -webkit-user-select: none; } .prova-lungo > span { position: relative; } .prova-lungo::before { content: ""; position: absolute; inset: 0; background: var(--lavanda-giu); transform: scaleX(0); transform-origin: 0 50%; } .prova-lungo:active::before { transform: none; transition: transform var(--attesa, 450ms) linear; }
+.usi-cassetti { display: grid; gap: 7px; } .usi-cassetti li { display: grid; grid-template-columns: 8em minmax(0, 1fr) 3em; gap: 12px; align-items: center; } .usi-cassetti i { height: 8px; border-radius: 5px; background: var(--notte-giu); overflow: hidden; } .usi-cassetti b { display: block; height: 100%; border-radius: inherit; background: var(--lavanda); } .usi-cassetti .minuto { text-align: right; font-variant-numeric: tabular-nums; }
+.mio-tratto { width: min(100%, 260px); aspect-ratio: 1; border-radius: 12px; background: #2c3860; overflow: hidden; } .mio-tratto > * { width: 100%; height: 100%; }
+.foglio-tratto { display: grid; gap: 10px; } .foglio-tratto canvas { display: block; width: 100%; height: 190px; border-radius: 12px; background: #2c3860; color: #fff; touch-action: none; cursor: crosshair; }
+
+/* ── Eliminati di recente ── */
+.eliminati { display: grid; gap: 6px; margin-bottom: 20px; } .eliminati li { display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 6px 10px 6px 6px; border-radius: 12px; background: var(--indaco); } .eliminati li.presa { box-shadow: 0 0 0 2.5px var(--lavanda); }
+.eliminati .tutta { display: flex; align-items: center; gap: 13px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; } .eliminati button.tutta { cursor: pointer; } .eliminati .tutta > :is(img, .senza) { display: grid; place-items: center; flex: none; width: 62px; height: 50px; object-fit: cover; border-radius: 8px; background: var(--indaco-su); color: var(--gesso-3); } .eliminati .testi { display: grid; min-width: 0; } .eliminati strong { font-weight: 600; }
+@media (max-width: 560px) { .eliminati li { flex-wrap: wrap; } .eliminati .tutta { flex: 1 1 100%; } .eliminati li > .p { margin-left: 75px; } .eliminati .testi .minuto { white-space: normal; } }
+
+/* ── Aggiornamenti ── */
+.aggiornamenti { display: grid; gap: 38px; } .versione-ora { display: grid; gap: 14px; max-width: 760px; padding: 20px 22px; border-width: 0; background: var(--indaco); } .versione-ora > .riga { gap: 14px; align-items: flex-start; } .versione-ora h2 { font: 400 1.5rem/1.2 var(--mano); -webkit-text-stroke: 0.4px currentColor; } .versione-ora > .riga:first-child > svg { flex: none; margin-top: 2px; color: var(--menta); } .versione-ora.nuova > .riga:first-child > svg { color: var(--lavanda-su); }
+.scaricamento { display: flex; align-items: center; gap: 14px; } .scaricamento i { flex: 1; height: 9px; border-radius: 6px; background: var(--notte-giu); overflow: hidden; } .scaricamento b { display: block; height: 100%; border-radius: inherit; background: var(--lavanda); transition: width 0.25s linear; } .scaricamento .minuto { flex: none; font-variant-numeric: tabular-nums; }
+.gruppi-impostazioni .errore, .versione-ora .errore { color: var(--rosa); font-weight: 600; }
+
+/* ── Scarica l'app per Android ── */
+.scarica-ora { display: flex; align-items: center; gap: clamp(18px, 4vw, 48px); margin-bottom: 42px; padding: clamp(18px, 3vw, 34px); border-radius: var(--r3); background: var(--indaco); } .scarica-ora > svg { flex: none; color: var(--lavanda-su); } .scarica-ora > div { display: grid; gap: 14px; min-width: 0; } .scarica-ora h2 { font: 400 clamp(1.7rem, 4vw, 2.3rem)/1.15 var(--mano); -webkit-text-stroke: 0.4px currentColor; } .scarica-ora .grande { min-height: 54px; padding-inline: 24px; font-size: 1.08rem; } .scarica-ora .link { text-align: left; } .scarica-ora .link svg { vertical-align: -2px; }
+.passi-scarica { display: grid; gap: 14px; counter-reset: passo; list-style: none; padding: 0; } .passi-scarica li { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; counter-increment: passo; } .passi-scarica li::before { content: counter(passo); grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--lavanda-giu); font: 400 1.25rem/1 var(--mano); } .passi-scarica strong { font-weight: 650; } .passi-scarica span { color: var(--gesso-2); }
+.lista-punti { display: grid; gap: 7px; padding-left: 20px; list-style: "–  "; }
+@media (max-width: 560px) { .scarica-ora { align-items: flex-start; } .scarica-ora > svg { width: 58px; height: 58px; } .scarica-ora .grande { width: 100%; } }
+
+.ultimi-messaggi li { gap: 14px; } .ultimi-messaggi li > span { min-width: 0; overflow-wrap: anywhere; } .ultimi-messaggi time { flex: none; } .ultimi-messaggi .errore { color: var(--rosa); }

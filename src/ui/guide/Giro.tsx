@@ -37,7 +37,7 @@ export default function Giro(): ReactElement | null {
   useEffect(() => { if (!c) return; const giu = (e: KeyboardEvent): void => { if (e.key === 'Escape' && !document.querySelector('dialog[open], .menu')) fermaCorso(); }; document.addEventListener('keydown', giu); return () => document.removeEventListener('keydown', giu); }, [c]);
   if (!c || !g) return null;
   const n = g.passi.length, prossima = GUIDE[(GUIDE.indexOf(g) + 1) % GUIDE.length]!;
-  const butta = async (): Promise<void> => { try { if (c.prova) { await lasciaEditore(c.prova, '/impara'); await eliminaInsieme([{ t: 'progetti', id: c.prova }]); avvisa('Prova eliminata'); } fermaCorso(); } catch (e) { segnalaErrore(e); } };
+  const butta = async (): Promise<void> => { try { if (c.prova) { await lasciaEditore(c.prova, '/impara'); await eliminaInsieme([{ t: 'progetti', id: c.prova }], false); avvisa('Prova eliminata'); } fermaCorso(); } catch (e) { segnalaErrore(e); } };
   return createPortal(
     <>
       {posto.r && !fine && <div className="guida-anello" style={{ transform: `translate(${posto.r.x - 6}px, ${posto.r.y - 6}px)`, width: posto.r.w + 12, height: posto.r.h + 12 }} aria-hidden="true" />}

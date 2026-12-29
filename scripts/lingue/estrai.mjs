@@ -9,10 +9,10 @@ import { lavora } from './testi.mjs';
 const RADICE = resolve(import.meta.dirname, '../..'), S = join(RADICE, 'src'), D = join(S, 'lingue');
 export const LINGUE = ['en', 'fr', 'de', 'es'];
 /** File senza testi dell'interfaccia: tabelle ed elenchi di parole già in cinque lingue, formati, il report per chi sviluppa (resta in italiano). */
-const FUORI = [/\/ai\/(cose|lessico|nomi|parole-vere)\.ts$/, /\/dati\/(collezione-nomi|copertine)\.ts$/, /\/esporta\/(pdf|tar)\.ts$/, /\/immagini\/controllo\.ts$/, /\/sw\.js$/, /\/servizi\/diagnostica\.ts$/];
+const FUORI = [/\/ai\/(adesiviPer|cose|lessico|nomi|parole-vere)\.ts$/, /\/dati\/(collezione-nomi|copertine)\.ts$/, /\/esporta\/(pdf|tar)\.ts$/, /\/immagini\/controllo\.ts$/, /\/sw\.js$/, /\/servizi\/diagnostica\.ts$/];
 /** Cose che hanno la maiuscola o uno spazio ma non si leggono: tasti, errori del browser, formati, caratteri, tracciati. */
 const NO = [
-  /", "LF |, cursive$|, sans-serif$/,
+  /", "LF |, cursive$|, sans-serif$/, /^html,body\{/,
   /^(Ctrl|Alt|Shift|Meta|Cmd|Maiusc)\+/, /^(Escape|Enter|Tab|Backspace|Delete|Home|End|PageUp|PageDown|Arrow\w+|Esc|F\d+)$/, /^\w+(Error|Exception)$/, /^[MmLlHhVvCcSsQqTtAaZz]\s?-?\.?[\d{]/, /^#|^var\(|^url\(|^rgba?\(|^calc\(|^translate|^rotate|^scale|^cubic-bezier|^linear|^radial|^min\(|^max\(|^repeat\(/,
   /^LF |^OFL|^Apache|^SIL /, /^https?:|^mailto:|^data:|^blob:|^\.{0,2}\//, /^[\w-]+\/[\w.+*-]+(;.*)?$/, /^(image|video|audio|text|application|font)\//, /^[A-Z]{1,4}$/, /^\{\d\}(px|rem|em|%|deg|fr|vh|vw|ms|s)?( \{\d\}(px|rem|em|%|deg|fr|vh|vw)?)*$/, /^\w+:\{\d\}/, /^(GET|POST|HEAD|NFD|NFC|UTF-8|SHA-256|Files|MacIntel|Android|Linux|PNG|JPEG|WebP|MP4|WebM|ZIP|PDF|JSON)$/, /^(\(|@media)/,
 ];

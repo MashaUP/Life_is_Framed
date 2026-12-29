@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Life is Framed</string>
-    <string name="title_activity_main">Life is Framed</string>
+    <string name="app_name" translatable="false">Life is Framed</string>
+    <string name="title_activity_main" translatable="false">Life is Framed</string>
+    <!-- Scorciatoie dell’icona, widget e «Apri con»: seguono la lingua del telefono, non quella scelta nell’app -->
+    <string name="scorciatoia_nuova">Nuova scena</string>
+    <string name="scorciatoia_nuova_lunga">Comincia una scena nuova</string>
+    <string name="scorciatoia_riprendi">Riprendi</string>
+    <string name="scorciatoia_riprendi_lunga">Riprendi la scena dove eri</string>
+    <string name="scorciatoia_diario">Scrivi</string>
+    <string name="scorciatoia_diario_lunga">Una riga nel diario di oggi</string>
+    <string name="scorciatoia_collezione">Collezione</string>
+    <string name="scorciatoia_collezione_lunga">I tuoi giochi</string>
+    <string name="widget_nome">In questo giorno</string>
+    <string name="widget_dice">La foto di questo giorno in un altro anno</string>
+    <string name="widget_spento">Si accende nell’app: Impostazioni, Generali</string>
+    <string name="apri_con">Apri in Life is Framed</string>
 </resources>

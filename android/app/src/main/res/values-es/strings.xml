@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scorciatoia_nuova">Escena nueva</string>
+    <string name="scorciatoia_nuova_lunga">Empezar una escena nueva</string>
+    <string name="scorciatoia_riprendi">Continuar</string>
+    <string name="scorciatoia_riprendi_lunga">Sigue la escena donde la dejaste</string>
+    <string name="scorciatoia_diario">Escribir</string>
+    <string name="scorciatoia_diario_lunga">Una línea en el diario de hoy</string>
+    <string name="scorciatoia_collezione">Colección</string>
+    <string name="scorciatoia_collezione_lunga">Tus juegos</string>
+    <string name="widget_nome">En este día</string>
+    <string name="widget_dice">La foto de este día en otro año</string>
+    <string name="widget_spento">Se activa en la app: Ajustes, General</string>
+    <string name="apri_con">Abrir en Life is Framed</string>
+</resources>

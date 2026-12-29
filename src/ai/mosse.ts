@@ -146,12 +146,12 @@ export function inquadra(p: Pagina, s: Rett): Pagina {
 
 const DI: Record<keyof typeof TOGLI, (e: Elemento) => boolean> = {
   contorni: () => false, nomi: (e) => e.tipo === 'etichetta', azioni: (e) => e.tipo === 'prompt' || e.tipo === 'glifo', dialoghi: (e) => e.tipo === 'dialogo' || e.tipo === 'fumetto', scelte: (e) => e.tipo === 'scelta', adesivi: (e) => e.tipo === 'adesivo' || e.tipo === 'disegno', interfaccia: (e) => e.tipo === 'hud' || e.tipo === 'mirino',
-  cornice: () => false, effetti: (e) => e.tipo === 'overlay', colore: () => false, testi: (e) => e.tipo === 'testo' || e.tipo === 'capitolo' || e.tipo === 'nota', tutto: (e) => e.tipo !== 'foto' && e.tipo !== 'confronto',
+  cornice: () => false, effetti: (e) => e.tipo === 'overlay', colore: () => false, testi: (e) => e.tipo === 'testo' || e.tipo === 'capitolo' || e.tipo === 'nota', tutto: (e) => e.tipo !== 'foto' && e.tipo !== 'confronto', scelto: () => false,
 };
 /** «solo» restringe: a ciò che riguarda i soggetti con questi nomi, a questi disegni, a questi effetti. */
-export function pulisci(p: Pagina, che: readonly (keyof typeof TOGLI)[], solo: { nomi?: readonly string[] | null; disegni?: readonly string[] | undefined; effetti?: readonly string[] | undefined } = {}): Pagina {
+export function pulisci(p: Pagina, che: readonly (keyof typeof TOGLI)[], solo: { nomi?: readonly string[] | null; disegni?: readonly string[] | undefined; effetti?: readonly string[] | undefined; /** Ciò che si è toccato nella scena, per «togli» e basta. */ scelti?: readonly Id[] } = {}): Pagina {
   const miei = solo.nomi ? soggetti(p).filter((s) => solo.nomi!.includes(s.nome.toLowerCase())).map((s) => s.id) : null, vale = (e: Elemento): boolean => (e.tipo === 'overlay' ? !miei && (!solo.effetti?.length || solo.effetti.includes(e.effetto)) : (!miei || (!!e.soggetto && miei.includes(e.soggetto))) && (!solo.disegni?.length || (e.tipo === 'adesivo' && solo.disegni.includes(e.disegno ?? ''))));
-  let q = togliEl(p, p.elementi.filter((e) => !e.bloccato && che.some((k) => DI[k](e)) && vale(e)).map((e) => e.id));
+  let q = togliEl(p, p.elementi.filter((e) => !e.bloccato && ((che.some((k) => DI[k](e)) && vale(e)) || (!!solo.scelti?.includes(e.id) && !(e.tipo === 'foto' && e.principale)))).map((e) => e.id));
   if (che.includes('contorni')) q = cambia(q, miei ?? soggetti(q).map((e) => e.id), (e) => (e.tipo === 'soggetto' && e.contorno.visibile ? { ...e, contorno: { ...e.contorno, visibile: false } } : e));
   const foto = q.elementi.filter((e) => e.tipo === 'foto').map((e) => e.id);
   if (che.includes('cornice')) q = foto.reduce((r, id) => conCornice(r, id, corniceBase('nessuna')), q);
@@ -208,13 +208,6 @@ const RICETTE: readonly { nome: string; fai: (p: Pagina, m: Mano) => Pagina | Pr
 ];
 export async function varianti(p: Pagina, quante: number, m: Mano): Promise<{ nome: string; pagina: Pagina }[]> { const l: { nome: string; pagina: Pagina }[] = []; for (const r of RICETTE.slice(0, quante)) l.push({ nome: t(r.nome), pagina: await r.fai(p, m) }); return l; }
 
-/** I colori che contano nella foto: pochi, diversi tra loro, dal più presente. */
-export function colori(px: Pixel, quanti = 5): string[] {
-  const m = new Map<number, [number, number, number, number]>(), passo = Math.max(1, Math.floor(Math.sqrt((px.w * px.h) / 20000)));
-  for (let y = 0; y < px.h; y += passo) for (let x = 0; x < px.w; x += passo) { const i = (y * px.w + x) * 4, r = px.dati[i]!, g = px.dati[i + 1]!, b = px.dati[i + 2]!, k = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4), v = m.get(k); if (v) { v[0] += r; v[1] += g; v[2] += b; v[3]++; } else m.set(k, [r, g, b, 1]); }
-  const c = [...m.values()].map(([r, g, b, n]) => { const q = [r / n, g / n, b / n] as const, max = Math.max(...q), min = Math.min(...q); return { q, voto: Math.sqrt(n) * (0.35 + (max - min) / 255 + (max > 225 && max - min < 22 ? -0.1 : 0)) }; }).sort((a, b) => b.voto - a.voto), scelti: (readonly [number, number, number])[] = [];
-  for (const soglia of [70, 48, 30]) for (const { q } of c) { if (scelti.length >= quanti) break; if (scelti.every((s) => Math.hypot(s[0] - q[0], s[1] - q[1], s[2] - q[2]) > soglia)) scelti.push(q); }
-  return scelti.map((q) => `#${q.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`);
-}
+export { colori } from '../immagini/tinte.ts';
 export const pixelDi = (f: ElFoto): Promise<Pixel> => pixelFoto(f.risorsa!, f.origine.w, f.origine.h);
 export { principale };

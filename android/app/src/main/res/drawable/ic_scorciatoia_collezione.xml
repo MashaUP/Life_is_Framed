@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collezione: un controller -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#0E1428" android:pathData="M24,0A24,24 0 1 1 24,48A24,24 0 1 1 24,0z" />
+    <path android:pathData="M16,18h16a6,6 0 0 1 6,7l-1,5a4,4 0 0 1 -7,1l-2,-3h-8l-2,3a4,4 0 0 1 -7,-1l-1,-5a6,6 0 0 1 6,-7z" android:strokeColor="#A9ACFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M18,21.5v5M15.5,24h5" android:strokeColor="#A9ACFF" android:strokeWidth="2.6" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

@@ -56,8 +56,30 @@ const misure: Innesto = {
   },
 };
 
+/**
+ * Impostazioni › Aspetto › «Grandezza delle scritte»: ogni corpo scritto negli stili si moltiplica per --testo, e il resto non si muove.
+ * Restano fuori le misure relative (em, %), che seguono già quelle di chi le contiene, e ciò che imita la carta: il quaderno e le copertine disegnate.
+ */
+const FERMI = /^html$|quaderno|-diario|data-lunga|titolo-copertina|costola|fascia|mensole|\.anteprima/, CORPO = /(^|\s)((?:clamp|min|max|calc)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\d*\.?\d+rem)(?=\s*\/|\s|$)/;
+const scritte: Innesto = {
+  postcssPlugin: 'scritte',
+  Declaration(d) {
+    if ((d.prop !== 'font-size' && d.prop !== 'font') || d.value.includes('--testo') || (d.parent?.type === 'rule' && 'selector' in d.parent && FERMI.test(String(d.parent.selector)))) return;
+    const v = d.value.replace(CORPO, (_, prima: string, corpo: string) => `${prima}calc(${corpo} * var(--testo, 1))`); if (v !== d.value) d.value = v;
+  },
+};
+
+/** Le ombre nere pesano troppo su uno sfondo chiaro: --ombre dice quanta parte ne resta. */
+const ombre: Innesto = {
+  postcssPlugin: 'ombre',
+  Declaration(d) {
+    if (!/^(?:box-shadow|text-shadow|filter)$/.test(d.prop) || d.value.includes('--ombre')) return;
+    const v = d.value.replace(/#000[0-9a-f]?\b/gi, (c) => `color-mix(in srgb, ${c} var(--ombre, 100%), transparent)`); if (v !== d.value) d.value = v;
+  },
+};
+
 export default defineConfig({
-  css: { postcss: { plugins: [passaggio, misure] } },
+  css: { postcss: { plugins: [passaggio, misure, scritte, ombre] } },
   base: './',
   plugins: [lingue(() => new Set(Object.keys(JSON.parse(readFileSync('src/lingue/en.json', 'utf8')) as Record<string, string>))), react(), senzaRete()],
   define: { __VERSIONE__: JSON.stringify(versione) },

@@ -2,6 +2,74 @@
 
 Le versioni sono `x.y.z`: la prima cifra cambia se i dati vanno convertiti, la seconda con le funzioni nuove, la terza con le correzioni.
 
+## 1.6.0 — 29 dicembre 2026
+
+Lavorare più in fretta, soprattutto con le dita: ci sono le 120 idee dell'elenco di dicembre, la pagina per scaricare l'APK dal sito e quella per aggiornarlo dall'app. Resta da fare la prova su un telefono vero. Progetti, backup e preferenze di prima si aprono senza conversioni: per questo cambia la seconda cifra.
+
+**Abitudini che cambiano**
+- Eliminare non chiede più conferma, se si può tornare indietro. Progetti, pagine, ricordi e giochi restano trenta giorni in Impostazioni › Eliminati. La domanda resta dove non c'è ritorno, come per le foto della Libreria.
+- In basso, sul telefono, al posto di «Studio» c'è il «+»: foto, fotocamera, una riga di diario, gioco, modello. Lo Studio si apre da lì e dalla Home.
+- Chiudendo l'editor si torna da dove si era partiti, allo stesso punto dell'elenco e con gli stessi filtri.
+- Le foto condivise dalla galleria chiedono dove andare: scena nuova, progetto aperto, diario di oggi. Prima nasceva sempre un progetto.
+- Guardando una storia, un tocco sui lati cambia scena. Al centro mette in pausa, come prima.
+- Sul telefono l'assistente sale dal basso e lascia vedere la scena.
+- Nel Montaggio, con le dita, i bordi si afferrano solo sulla scena o sul suono scelti: sugli altri il dito scorre il tempo.
+
+**Con le dita**
+- Gli avvisi si buttano via trascinandoli. Più eliminazioni di fila fanno un avviso solo, con «Annulla tutto»; una linea dice quanto tempo resta, e toccandolo il tempo si ferma. Quelli già passati si rileggono in Impostazioni › Informazioni.
+- Sulla scena: due dita annullano, tre ripetono, due tocchi avvicinano, tenere premuto mostra la foto com'era o il menu di un elemento, trascinare in fondo elimina. Le misure si leggono mentre si gira e si ingrandisce, e una lente mostra il punto coperto dal dito.
+- «Annulla» tenuto premuto riavvolge la scena sotto gli occhi, o apre l'elenco dei passi.
+- Il pannello ha tre altezze e sparisce mentre si regola un cursore. Con il telefono di lato si mette a fianco.
+- Un adesivo si porta dal cassetto alla scena, il timbro ne lascia tanti, contorni e atmosfere si provano tenendoli premuti. Su un testo due tocchi e si scrive lì.
+- Una riga si scorre per eliminarla o nasconderla, una scheda tenuta premuta comincia la scelta multipla, una griglia si stringe con due dita.
+- Ogni gesto ha un pulsante che fa la stessa cosa, e si può spegnere: sono 28, tutti in Impostazioni › Con le dita, con una lezione per provarli.
+
+**Produrre di più**
+- Stessa scena con altre foto, «Prossima foto» con lo stesso stile, un effetto su tutte le scene, scelta delle foto a carte, «Ripeti qui».
+- Il video si prepara mentre lavori ad altro. «Esporta» tenuto premuto usa le ultime scelte, e «Più formati» fa insieme 4:5, 9:16 e 16:9 con il soggetto al centro.
+- I passi si registrano e diventano un'automazione. Le automazioni avviate a mano hanno un pulsante in Atmosfera.
+- Una riga al volo, da qualunque schermata, finisce nella pagina di diario di oggi.
+- Due versioni della stessa scena si tengono aperte come un bivio, e poi si sceglie.
+
+**Trovare e tenere in ordine**
+- «Cerca ovunque» trova progetti, giochi, pagine, luoghi, foto, pezzi e impostazioni. Nell'editor una ricerca sola guarda in tutti i cassetti.
+- Cartelle per i progetti, elenco compatto, calendario del diario, scelta multipla anche in Collezione e Libreria.
+- In ogni cassetto gli ultimi pezzi usati e quelli adatti alla foto; i colori della foto e il contagocce; i caratteri scritti con la tua frase; cassetti e barra nell'ordine che vuoi.
+
+**Come si vede**
+- Tema chiaro, alto contrasto, scritte fino al 150%, mano sinistra, modalità essenziale.
+- Nella Home la scrivania mostra le tue scene, e «Riprendi» sta in cima.
+
+**Storie e cose da mandare**
+- Scene che cambiano a tempo di musica, «Racconti tu», barra da trascinare, scena girata di lato, controller vero in «Esplora», profondità inclinando il telefono, cornice digitale per un vecchio tablet o la TV.
+- Una storia con le scelte in un file solo, che si apre in qualunque browser. Il video «Com'è nata», il prima e dopo che scorre, il foglio di adesivi da ritagliare.
+- Una sfida in due con un file: stessa foto, due scene, poi una accanto all'altra.
+
+**App Android e sito**
+- Il sito ha la pagina «L'app per Android»: scarica l'ultimo APK, dice come installarlo e dà l'impronta SHA-256. Ci si arriva dalla Home, dal piè di pagina e da Informazioni.
+- L'app ha Impostazioni › Aggiornamenti: cerca la versione nuova, la scarica, ne controlla impronta e firma e apre l'installatore. Installa solo se dici di sì.
+- Scorciatoie dall'icona, widget «In questo giorno», un promemoria al mese, file `.lifeframed` che si aprono con un tocco, «Scatta», vibrazione, anteprima del gesto indietro.
+- Diario chiuso con l'impronta o con un codice: non si vede nelle ricerche, nella Home e tra le app recenti.
+- *Permessi nuovi:* installare pacchetti (solo per l'aggiornamento, e Android chiede comunque), notifiche (solo se accendi il promemoria), avvio del telefono (per non perdere il promemoria dopo un riavvio), vibrazione.
+
+**Corretti**
+- *Eliminando più cose di fila, il primo «Annulla» spariva dopo due secondi.* Ne restavano in vista solo tre, e con due progetti dallo stesso nome uno si perdeva davvero. Ora l'avviso è uno e li rimette tutti.
+- *Dopo aver trascinato in fretta sulla scena, il primo tocco su un pulsante si perdeva.* Il browser credeva che la pagina stesse ancora scorrendo. Ora il movimento lo prende l'app, e il tocco vale.
+- *Scegliendo un progetto dopo aver aperto l'editor, la sua scheda diventava minuscola.* Due stili diversi avevano lo stesso nome. Ora ne hanno due.
+- *Sul telefono, dall'editor, un progetto non si poteva eliminare*, e il menu mostrava tasti che non ci sono. Ora la voce c'è, e i tasti compaiono solo con una tastiera.
+- *«Annulla» non diceva che cosa aveva annullato.* Il testo era pronto, ma nessuno lo mostrava. Ora si legge.
+- *Con il telefono di lato, aprendo un cassetto la foto diventava un francobollo.* Il pannello prendeva tutta l'altezza. Ora sta a destra.
+- *Con il telefono di lato, nella Home le scritte della scrivania coprivano i pulsanti.* Si disponevano senza guardare il titolo. Ora gli girano intorno.
+- *La lezione sulle storie diceva «Trascinale», ma con le dita le scene non si spostavano.* Funzionava solo con il mouse. Ora si tengono premute e si portano.
+- *Nel Montaggio le maniglie erano larghe 13 pixel*, meno di quanto previsto, perché una regola ne copriva un'altra. Ora con le dita sono 32.
+
+**Prove**
+- Ognuno dei difetti qui sopra ha una prova che sulla 1.5.0 pubblicata fallisce e adesso passa.
+- Il passaggio dalla 1.5.0 è stato provato con un archivio pieno, su computer e a misura di telefono: dati e preferenze restano identici.
+- I 28 gesti hanno una prova ciascuno, con dita simulate: più di una insieme, tenute ferme, trascinate. Chi aggiunge un gesto senza provarlo ferma il giro.
+- Sette cose che si fanno spesso hanno un numero massimo di tocchi: se una modifica ne aggiunge uno, la prova lo dice.
+- Il codice Java nuovo dell'app Android è controllato contro le firme dell'SDK, ma l'APK lo costruisce GitHub ([che cosa provare](docs/ANDROID.md#che-cosa-va-provato-sul-telefono)).
+
 ## 1.5.0 — 28 dicembre 2026
 
 Correzioni e funzioni nuove. Progetti, backup e preferenze di prima si aprono senza conversioni: per questo cambia la seconda cifra.

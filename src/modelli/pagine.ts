@@ -4,7 +4,7 @@ import { matriceDi } from '../disegno/contorno.ts';
 import { daFoto, girata } from '../disegno/foto.ts';
 import { limita } from '../nucleo/geometria.ts';
 import { applica, inversa, per, type Matrice } from '../nucleo/matrice.ts';
-import type { ElFoto, Elemento, Id, Pagina, Progetto, Rett } from '../nucleo/tipi.ts';
+import type { ElFoto, Elemento, Id, Pagina, Progetto, Punto, Rett } from '../nucleo/tipi.ts';
 import { corniceBase, creaFoto, creaPagina, misuraPagina, puntata, regolazioniBase } from '../nucleo/valori.ts';
 import { incorniciata, senzaCornice } from './cornici.ts';
 import { fotoPrincipale } from './operazioni.ts';
@@ -81,11 +81,11 @@ export const specchiaFoto = (f: Verso): Verso => ({ ritaglio: { ...f.ritaglio, x
 export const capovolgiFoto = (f: Verso): Verso => ({ ritaglio: { ...f.ritaglio, y: 1 - f.ritaglio.y - f.ritaglio.h }, giri: ((6 - f.giri) % 4) as ElFoto['giri'], specchio: !f.specchio });
 
 /** Cambia le proporzioni della pagina: la foto principale riempie (ritagliando i lati) oppure resta intera con lo sfondo intorno. */
-export function cambiaFormato(p: Pagina, rapporto: number, come: 'riempi' | 'contieni'): Pagina {
+export function cambiaFormato(p: Pagina, rapporto: number, come: 'riempi' | 'contieni', /** Il punto della foto da tenere al centro; senza, resta quello inquadrato adesso. */ centro?: Punto): Pagina {
   const { w, h } = misuraPagina(rapporto), f = fotoPrincipale(p);
   if (!f || !f.principale) return { ...p, w, h, elementi: p.elementi.map((e) => ({ ...e, x: (e.x / p.w) * w, y: (e.y / p.h) * h, ...(e.tipo === 'mirino' || e.tipo === 'confronto' ? { w: (e.w / p.w) * w, h: (e.h / p.h) * h } : {}) }) as Elemento) };
-  if (incorniciata(p, f)) return senzaCornice(p, f.id, (q) => cambiaFormato(q, rapporto, come));
-  const o = girata(f), c = { x: f.ritaglio.x + f.ritaglio.w / 2, y: f.ritaglio.y + f.ritaglio.h / 2 };
+  if (incorniciata(p, f)) return senzaCornice(p, f.id, (q) => cambiaFormato(q, rapporto, come, centro));
+  const o = girata(f), c = centro ?? { x: f.ritaglio.x + f.ritaglio.w / 2, y: f.ritaglio.y + f.ritaglio.h / 2 };
   if (come === 'riempi') return ricomponi(p, f, { ...f, x: w / 2, y: h / 2, w, h, scala: 1, rot: 0, ritaglio: ritaglioPer(o.w, o.h, w, h, c.x, c.y) }, w, h);
   const r = (o.w * f.ritaglio.w) / (o.h * f.ritaglio.h), fw = Math.min(w, h * r);
   return ricomponi(p, f, { ...f, x: w / 2, y: h / 2, w: fw, h: fw / r, scala: 1, rot: 0 }, w, h);

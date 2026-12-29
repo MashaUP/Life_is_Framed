@@ -2,7 +2,7 @@
 
 ## La prima volta
 
-1. **Crea il repository** `Life_is_Framed`, pubblico, e carica il contenuto della cartella `Life_is_Framed_GitHub`. Sono circa 560 file: dal sito di GitHub se ne caricano 100 alla volta, con [GitHub Desktop](https://desktop.github.com) tutti insieme. Attenzione alla cartella `.github`, che su Mac è nascosta.
+1. **Crea il repository** `Life_is_Framed`, pubblico, e carica il contenuto della cartella `Life_is_Framed_GitHub`. Sono circa 690 file: dal sito di GitHub se ne caricano 100 alla volta, con [GitHub Desktop](https://desktop.github.com) tutti insieme. Attenzione alla cartella `.github`, che su Mac è nascosta.
 2. **Accendi il sito:** Settings › Pages › Source: «GitHub Actions». Poi Actions › CI › Run workflow. Il sito esce su `https://mashaup.github.io/Life_is_Framed/`.
 3. **Facoltativo, Discord:** segreto `DISCORD_WEBHOOK_URL` per l'annuncio, [come si fa](#lannuncio-su-discord). Senza, la release esce lo stesso con un avviso.
 4. **App Android:** niente da preparare, la chiave è già nel repository ([perché](ANDROID.md#firma)). L'APK si costruisce a ogni push: prendilo da Actions › App Android e provalo prima della release.
@@ -35,7 +35,7 @@ Una versione pubblicata non si cambia più: se serve una correzione, è una vers
 4. allega alla release APK e SHA-256;
 5. annuncia su Discord, se c'è il webhook. Parte anche se l'APK non è riuscito: il sito è già aggiornato, e nel messaggio finisce solo ciò che c'è davvero.
 
-Chi usa il sito vede «È pronta una versione nuova» e decide quando ricaricare. Chi usa l'APK la trova con «Cerca aggiornamento».
+Chi usa il sito vede «È pronta una versione nuova» e decide quando ricaricare. Chi usa l'APK la trova in Impostazioni › Aggiornamenti, che scarica il file della release. La pagina [L'app per Android](https://mashaup.github.io/Life_is_Framed/#/scarica) dà sempre l'APK dell'ultima release: se ce n'è una senza APK, da lì non si scarica niente finché il lavoro non è rifatto.
 
 ## L'annuncio su Discord
 

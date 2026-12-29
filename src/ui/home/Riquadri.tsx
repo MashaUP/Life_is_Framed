@@ -20,8 +20,9 @@ import { daFoto } from '../nuovi.ts';
 import { vai } from '../percorso.ts';
 import { StampaProgetto } from '../pezzi.tsx';
 import { ConFoto, Esempi, GrigliaModelli } from '../ScegliModello.tsx';
+import { nativo } from '../../servizi/piattaforma.ts';
 import { useAssistenteStoria } from '../assistente/storia.ts';
-import { usePreferenze, useTabella } from '../usa.ts';
+import { useDelDiario, usePreferenze, useSerrato, useTabella } from '../usa.ts';
 
 const Testa = ({ titolo, dove, altro }: { titolo: string; dove?: string; altro?: string }): ReactElement => <header><h2>{titolo}</h2>{dove && <a href={`#${dove}`}>{altro}</a>}</header>;
 /** Una riga con immagine, titolo e una nota sotto. */
@@ -50,9 +51,9 @@ function Ispirazioni(): ReactElement {
 }
 
 /** Le voci del diario di oggi e, se c'è, quello che è successo lo stesso giorno in un altro anno. */
-function useLinea(): VoceLinea[] | undefined { const progetti = useTabella('progetti'), diario = useTabella('diario'), ricordi = useTabella('ricordi'), rg = useTabella('ricordiGioco'), giochi = useTabella('giochi'); return useMemo(() => (progetti && diario && ricordi && rg && giochi ? componiLinea({ progetti: attivi(progetti), diario, ricordi, giochi: rg, titoli: titoliGiochi(giochi) }) : undefined), [progetti, diario, ricordi, rg, giochi]); }
+function useLinea(): VoceLinea[] | undefined { const progetti = useTabella('progetti'), diario = useDelDiario('diario'), ricordi = useDelDiario('ricordi'), rg = useDelDiario('ricordiGioco'), giochi = useTabella('giochi'); return useMemo(() => (progetti && diario && ricordi && rg && giochi ? componiLinea({ progetti: attivi(progetti), diario, ricordi, giochi: rg, titoli: titoliGiochi(giochi) }) : undefined), [progetti, diario, ricordi, rg, giochi]); }
 function DalDiario(): ReactElement | null {
-  const v = useLinea(); if (!v) return null; const l = v.filter((x) => x.origine !== 'progetto').slice(0, 3);
+  const v = useLinea(), chiuso = useSerrato(); if (!v || chiuso) return null; const l = v.filter((x) => x.origine !== 'progetto').slice(0, 3);
   return <section className="sezione"><Testa titolo="Dal diario" dove="/diario/linea" altro="Linea del tempo" />{l.length ? <Righe l={l.map(daLinea)} /> : <a className="riga-vuota" href="#/diario/pagine/nuova"><Disegno chiave="matita" lato={40} /><span><strong className="mano">Com’è andata oggi?</strong><span className="tenue">Scrivi la prima pagina</span></span></a>}</section>;
 }
 function InQuestoGiorno(): ReactElement | null {
@@ -64,7 +65,7 @@ function DaiGiochi(): ReactElement | null {
   return <section className="sezione"><Testa titolo="In collezione" dove="/collezione" altro="Tutti i giochi" />{l.length ? <Righe l={l} /> : <a className="riga-vuota" href="#/collezione"><Disegno chiave="joypad" lato={40} /><span><strong className="mano">Che cosa hai giocato?</strong><span className="tenue">La serie Life is Strange è già in lista</span></span></a>}</section>;
 }
 function Preferiti(): ReactElement | null {
-  const progetti = useTabella('progetti'), diario = useTabella('diario'), luoghi = useTabella('luoghi'), l: Riga[] = [
+  const progetti = useTabella('progetti'), diario = useDelDiario('diario'), luoghi = useDelDiario('luoghi'), l: Riga[] = [
     ...attivi(progetti).filter((p) => p.preferito).map((p): Riga & { q: number } => ({ q: p.modificato, chiave: p.id, vai: `/progetto/${p.id}`, titolo: p.titolo, sotto: fa(p.modificato), foto: p.miniatura, disegno: 'cuore' })),
     ...(diario ?? []).filter((d) => d.preferito).map((d): Riga & { q: number } => ({ q: d.modificato, chiave: d.id, vai: `/diario/pagine/${d.id}`, titolo: d.titolo || t('Senza titolo'), sotto: dataLunga(d.data), foto: d.fogli.flatMap((f) => f.foto)[0] ?? null, disegno: 'quaderno' })),
     ...(luoghi ?? []).filter((x) => x.preferito).map((x): Riga & { q: number } => ({ q: x.modificato, chiave: x.id, vai: '/diario/luoghi', titolo: x.nome, sotto: [x.citta, x.paese].filter(Boolean).join(', ') || t('Luogo'), foto: x.foto[0] ?? null, disegno: 'segnaposto' })),
@@ -72,7 +73,7 @@ function Preferiti(): ReactElement | null {
   return l.length ? <section className="sezione"><Testa titolo="Preferiti" /><Righe l={l} /></section> : null;
 }
 function Attivita(): ReactElement | null {
-  const progetti = useTabella('progetti'), diario = useTabella('diario'), ricordi = useTabella('ricordi'), giochi = useTabella('giochi'), luoghi = useTabella('luoghi'), l = useMemo(() => [
+  const progetti = useTabella('progetti'), diario = useDelDiario('diario'), ricordi = useDelDiario('ricordi'), giochi = useTabella('giochi'), luoghi = useDelDiario('luoghi'), l = useMemo(() => [
     ...attivi(progetti).map((p) => ({ q: p.modificato, r: { chiave: p.id, vai: `/progetto/${p.id}`, titolo: p.titolo, sotto: p.modificato - p.creato < 60_000 ? t('Progetto cominciato') : p.stato === 'finito' ? t('Progetto finito') : t('Progetto modificato'), foto: p.miniatura, disegno: 'fotocamera' } })),
     ...(diario ?? []).map((d) => ({ q: d.modificato, r: { chiave: d.id, vai: `/diario/pagine/${d.id}`, titolo: d.titolo || t('Senza titolo'), sotto: t('Pagina di diario'), foto: d.fogli.flatMap((f) => f.foto)[0] ?? null, disegno: 'quaderno' } })), ...(ricordi ?? []).map((x) => ({ q: x.modificato, r: { chiave: x.id, vai: '/diario/linea', titolo: x.titolo, sotto: t('Ricordo'), foto: x.foto[0] ?? null, disegno: 'istantanea' } })),
     ...(giochi ?? []).filter((g) => g.modificato > g.creato).map((g) => ({ q: g.modificato, r: { chiave: g.id, vai: `/collezione/gioco/${g.id}`, titolo: g.titolo, sotto: NOMI_STATO[g.progresso.stato], foto: g.copertina, disegno: frontespizio(g).disegno, sfondo: frontespizio(g).sfondo } })), ...(luoghi ?? []).map((x) => ({ q: x.modificato, r: { chiave: x.id, vai: '/diario/luoghi', titolo: x.nome, sotto: t('Luogo'), foto: x.foto[0] ?? null, disegno: 'segnaposto' } })),
@@ -96,13 +97,18 @@ function Impara(): ReactElement | null {
   return <section className="sezione"><Testa titolo="Impara facendo" dove="/impara" altro="Tutte le lezioni" /><button type="button" className="riga-vuota" onClick={() => vai(`/impara/${prossima.chiave}`)}><BookOpen size={34} strokeWidth={1.5} /><span><strong className="mano">{t(prossima.titolo)}</strong><span className="tenue">{fatti ? t('{1} lezioni su {2}. La prossima dura un minuto.', numero(fatti), numero(GUIDE.length)) : t('Lezioni da un minuto, sull’app vera')}</span></span></button></section>;
 }
 
+/** Solo sul sito: chi ha un telefono Android può avere l'app. */
+function PerAndroid(): ReactElement | null {
+  return nativo ? null : <section className="sezione"><Testa titolo="Anche sul telefono" /><a className="riga-vuota" href="#/scarica"><Disegno chiave="telefono" lato={46} spessore={5} /><span><strong className="mano">Scarica l’app per Android</strong><span className="tenue">Un file APK: salva nella galleria e compare in «Condividi»</span></span></a></section>;
+}
+
 export interface Riquadro { id: string; nome: string; spiega: string; largo?: true; Vista: () => ReactElement | null }
 export const RIQUADRI: readonly Riquadro[] = [
   { id: 'comincia', nome: 'Comincia', spiega: 'Importare, scrivere, scegliere un modello', largo: true, Vista: Comincia }, { id: 'recenti', nome: 'Ultimi progetti', spiega: 'I progetti su cui hai lavorato', largo: true, Vista: Recenti },
   { id: 'ispirazioni', nome: 'Ispirazioni', spiega: 'Tre idee al giorno, senza rete', largo: true, Vista: Ispirazioni }, { id: 'diario', nome: 'Dal diario', spiega: 'Le ultime pagine e gli ultimi ricordi', Vista: DalDiario }, { id: 'giochi', nome: 'In collezione', spiega: 'I giochi che hai toccato di recente', Vista: DaiGiochi },
   { id: 'storie', nome: 'Storie in corso', spiega: 'Le storie che non hai ancora finito', largo: true, Vista: Storie }, { id: 'giorno', nome: 'In questo giorno', spiega: 'Che cosa facevi oggi, gli altri anni', Vista: InQuestoGiorno }, { id: 'preferiti', nome: 'Preferiti', spiega: 'Progetti, pagine e luoghi con il cuore', Vista: Preferiti },
   { id: 'attivita', nome: 'Attività recenti', spiega: 'Le ultime cose fatte, di ogni tipo', Vista: Attivita }, { id: 'sfida', nome: 'Una sfida', spiega: 'Uno spunto creativo, senza scadenze', Vista: Sfida }, { id: 'copie', nome: 'I tuoi dati', spiega: 'Se serve un backup, e quanto spazio usi', Vista: Copie }, { id: 'assistente', nome: 'Dall’assistente', spiega: 'Le ultime cose fatte insieme', Vista: DallAssistente },
-  { id: 'impara', nome: 'Impara facendo', spiega: 'La prossima lezione', Vista: Impara }, { id: 'modelli', nome: 'Modelli', spiega: 'I tuoi preferiti, o qualcuno da provare', largo: true, Vista: Modelli },
+  { id: 'impara', nome: 'Impara facendo', spiega: 'La prossima lezione', Vista: Impara }, ...(nativo ? [] : [{ id: 'apk', nome: 'App per Android', spiega: 'Da dove si scarica l’APK', Vista: PerAndroid }]), { id: 'modelli', nome: 'Modelli', spiega: 'I tuoi preferiti, o qualcuno da provare', largo: true, Vista: Modelli },
 ];
 /** L'ordine scelto, con in coda i riquadri arrivati dopo. */
 export const inOrdineDi = (ordine: readonly string[]): Riquadro[] => [...ordine.map((id) => RIQUADRI.find((r) => r.id === id)).filter((r) => !!r), ...RIQUADRI.filter((r) => !ordine.includes(r.id))];

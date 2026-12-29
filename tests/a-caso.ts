@@ -36,13 +36,18 @@ for (let i = 0; i < quante; i++) {
   const dove = (await p.locator('dialog[open]').count()) ? 'dialog[open]:last-of-type' : (await p.locator('.menu').count()) ? '.menu' : editor ? '.editor' : '#contenuto', c = caso(); let che = '';
   try { che = editor ? (c < 0.3 ? await tasto(TASTI) : c < 0.62 ? await trascina() : c < 0.94 ? await premi(dove) : c < 0.98 ? await cursore(dove) : await tendina(dove)) : c < 0.62 ? await premi(dove) : c < 0.82 ? await scrivi(dove) : c < 0.86 ? await cursore(dove) : c < 0.94 ? await tendina(dove) : await tasto(['Escape', 'Tab', 'Enter', 'ArrowDown']); } catch { /* un comando coperto o sparito nel frattempo: si passa oltre */ }
   if (che) { fatte++; ultime = [...ultime, che].slice(-14); }
-  if (s.errori.length) { guaio(`Errore nella pagina: ${s.errori.join(' | ')}`); s.errori.length = 0; }
-  if (await p.getByText('Qualcosa si è rotto qui').count()) { guaio('Una schermata si è rotta'); await vai(p, '/'); }
-  if (!editor && (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 1) guaio(`La pagina sborda in ${p.url().split('#')[1]}`);
-  if (editor && i % 40 === 39) { const e = (await stato(p).catch(() => null))?.elementi ?? []; if (new Set(e.map((x) => x.id)).size !== e.length) guaio('Due elementi con lo stesso id'); }
+  try {
+    if (s.errori.length) { guaio(`Errore nella pagina: ${s.errori.join(' | ')}`); s.errori.length = 0; }
+    if (await p.getByText('Qualcosa si è rotto qui').count()) { guaio('Una schermata si è rotta'); await vai(p, '/'); }
+    if (!editor && (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) > 1) guaio(`La pagina sborda in ${p.url().split('#')[1]}`);
+    if (editor && i % 40 === 39) { const e = (await stato(p).catch(() => null))?.elementi ?? []; if (new Set(e.map((x) => x.id)).size !== e.length) guaio('Due elementi con lo stesso id'); }
+  } catch (e) {
+    // Scegliendo un'altra lingua la pagina si ricarica: si aspetta che torni, e si rimette l'italiano
+    if (!/context was destroyed|navigation/i.test(String(e))) throw e; await p.waitForSelector('#contenuto', { timeout: 20_000 }); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('#contenuto');
+  }
 }
 await p.waitForTimeout(1500); // il tempo dell'ultimo salvataggio
 const progetti = await tutti(), rotti = progetti.filter((x) => { const y = progettoValido(x); return !y || y.pagine.some((q, i) => q.elementi.length !== x.pagine[i]!.elementi.length); });
 if (rotti.length) guaio(`Progetti non validi: ${rotti.map((x) => x.id).join(', ')}`);
 console.log(`${area}, seme ${semeScelto}, ${misura}: ${fatte} azioni, ${progetti.length} progetti, ${guai ? `${guai} problemi` : 'nessun problema'}`);
-await s.c.close(); await v.chiudi(); process.exitCode = guai ? 1 : 0;
+await s.c.close(); await v.chiudi(); process.exit(guai ? 1 : 0); // l'archivio dell'app tiene aperto un canale tra le schede: da solo il processo non finirebbe

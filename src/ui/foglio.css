@@ -1,0 +1,10 @@
+/* Il pannello che sale dal basso: tre altezze, una maniglia. Lo usano i cassetti dell'editor e l'assistente. */
+.foglio-basso { grid-area: foglio; position: relative; z-index: 5; display: flex; flex-direction: column; min-width: 0; height: 46dvh; background: var(--indaco); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px #0006; transition: height 0.2s ease-out; }
+.foglio-basso[data-alta="bassa"] { height: 128px; }
+.foglio-basso[data-alta="alta"] { height: calc(100dvh - var(--sicuro-su) - var(--sicuro-giu) - 52px - 60px - 92px); min-height: 46dvh; } /* sopra resta sempre una fetta di scena */
+.foglio-basso.si-muove { transition: none; max-height: calc(100dvh - var(--sicuro-su) - 116px); }
+.foglio-basso > header { position: relative; display: flex; align-items: center; gap: 8px; padding: 16px 12px 6px 18px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.maniglia { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: grid; place-items: center; width: 96px; height: 26px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+.maniglia i { width: 44px; height: 5px; border-radius: 5px; background: var(--bruma-su); }
+.maniglia:hover i, .maniglia:focus-visible i { background: var(--lavanda); }
+.foglio-basso h2 { flex: 1; font-size: 1.02rem; font-weight: 650; }

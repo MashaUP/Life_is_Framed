@@ -1,6 +1,7 @@
 // Le ricerche e l'ordine: si guarda nell'archivio del dispositivo e si propongono modifiche una per una. Qui non si scrive e non si elimina niente.
 import { copiePerGioco, eCompletato, eGiocato, NOMI_STATO, nuovaCopia, nuovoGioco, progressoVuoto, statistiche } from '../dati/collezione.ts';
 import { nuovoId } from '../nucleo/id.ts';
+import { serrato } from '../servizi/serratura.ts';
 import { prendi, scorri, tutti, type Modifica } from '../dati/db.ts';
 import { attivi, citate } from '../dati/progetti.ts';
 import { componiLinea, dataLunga, titoliGiochi, type VoceLinea } from '../dati/ricordi.ts';
@@ -17,7 +18,7 @@ export interface Esito { trovate: Trovata[]; cambi: Cambio[]; note: Nota[]; elen
 const esito = (x: Partial<Esito> = {}): Esito => ({ trovate: [], cambi: [], note: [], elenco: '', ...x });
 
 export interface Tutto { progetti: Progetto[]; diario: VoceDiario[]; ricordi: Ricordo[]; giochi: Gioco[]; rg: RicordoGioco[] }
-export const leggiTutto = async (): Promise<Tutto> => { const [progetti, diario, ricordi, giochi, rg] = await Promise.all([tutti('progetti'), tutti('diario'), tutti('ricordi'), tutti('giochi'), tutti('ricordiGioco')]); return { progetti, diario, ricordi, giochi, rg }; };
+export const leggiTutto = async (): Promise<Tutto> => { const [progetti, diario, ricordi, giochi, rg] = await Promise.all([tutti('progetti'), tutti('diario'), tutti('ricordi'), tutti('giochi'), tutti('ricordiGioco')]); return serrato() ? { progetti, diario: [], ricordi: [], giochi, rg: [] } /* il Diario è chiuso: nemmeno l'assistente lo racconta */ : { progetti, diario, ricordi, giochi, rg }; };
 const linea = (x: Tutto): VoceLinea[] => componiLinea({ progetti: attivi(x.progetti), diario: x.diario, ricordi: x.ricordi, giochi: x.rg, titoli: titoliGiochi(x.giochi) });
 
 const daVoce = (v: VoceLinea): Trovata => ({ tipo: ({ progetto: 'progetto', diario: 'diario', ricordo: 'ricordo', gioco: 'ricordo-gioco' } as const)[v.origine], id: v.id, titolo: v.titolo, sotto: [v.stimata ? '' : dataLunga(v.data), v.luogo].filter(Boolean).join(', '), foto: v.foto[0] ?? null, vai: v.origine === 'progetto' ? `/progetto/${v.id}` : v.origine === 'diario' ? `/diario/pagine/${v.id}` : v.origine === 'gioco' ? '/diario/giochi' : '/diario/linea' });

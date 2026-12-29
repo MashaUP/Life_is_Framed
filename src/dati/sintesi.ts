@@ -129,6 +129,13 @@ function bussa(seme: number): Onda { const r = casuale(seme * 31 + 37), o = vuot
 // ── Musica ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 type Accordo = readonly number[];
+/** Mezzo battito di ogni musica, in secondi, secondo la versione: da qui si suona, e da qui il montaggio sa quando cadono i colpi. «Nebbia» non ne ha. */
+const PASSI = {
+  ottobre: (seme: number) => 30 / (74 + (seme % 3) * 4), strada: (seme: number) => 30 / (92 + (seme % 3) * 6), lanterne: (seme: number) => 0.27 + (seme % 3) * 0.02,
+  coda: (seme: number) => 30 / (80 + (seme % 3) * 4), attesa: (seme: number) => 0.3 + (seme % 3) * 0.02,
+} satisfies Record<string, (seme: number) => number>;
+/** Ogni quanti secondi cade un colpo; null per ciò che non ha un ritmo. */
+export const battitoDi = (chiave: string, seme: number): number | null => (chiave in PASSI ? 2 * PASSI[chiave as keyof typeof PASSI](seme) : null);
 /** Un tappeto: poche onde pure appena stonate tra loro, che entrano ed escono piano. */
 function tappeto(o: Onda, a: Accordo, da: number, sec: number, forza: number, r: Caso): void {
   const n = Math.round(sec * CAMPIONI), k = Math.round(Math.min(sec * 0.38, 2.6) * CAMPIONI);
@@ -140,7 +147,7 @@ const PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
 
 /** Chitarra pizzicata: il pollice alterna i bassi, le dita rispondono. */
 function ottobre(seme: number): Onda {
-  const r = casuale(seme * 104_729 + 3), su = [0, 2, -2, 3][seme % 4]!, bpm = 74 + (seme % 3) * 4, passo = 30 / bpm, giri: Accordo[] = [[43, 50, 55, 59, 67], [42, 50, 57, 62, 66], [40, 47, 55, 59, 64], [48, 52, 55, 62, 64]], battute = 16, S = battute * 8 * passo, o = vuota(S), canto = melodia(r, PENTA.map((x) => 67 + x), 16);
+  const r = casuale(seme * 104_729 + 3), su = [0, 2, -2, 3][seme % 4]!, passo = PASSI.ottobre(seme), giri: Accordo[] = [[43, 50, 55, 59, 67], [42, 50, 57, 62, 66], [40, 47, 55, 59, 64], [48, 52, 55, 62, 64]], battute = 16, S = battute * 8 * passo, o = vuota(S), canto = melodia(r, PENTA.map((x) => 67 + x), 16);
   for (let b = 0; b < battute; b++) {
     const a = giri[b % 4]!, t0 = b * 8 * passo, ordine = [0, 3, 1, 2, 0, 4, 1, 3];
     for (const [i, c] of ordine.entries()) if (i === 0 || r() > 0.08) posa(o, corda(nota(a[c]! + su), 2.6, c < 2 ? 0.35 : 0.55, r), t0 + i * passo + (r() - 0.5) * 0.014, (c === 0 ? 0.5 : c === 1 ? 0.38 : 0.34) * (0.86 + r() * 0.28), (c - 2) * 0.22);
@@ -150,7 +157,7 @@ function ottobre(seme: number): Onda {
 }
 /** Accordi pieni e passo svelto, con un tamburello leggero. */
 function strada(seme: number): Onda {
-  const r = casuale(seme * 104_729 + 17), su = [0, -3, 2, 4][seme % 4]!, bpm = 92 + (seme % 3) * 6, passo = 30 / bpm, giri: Accordo[] = [[48, 52, 55, 60, 64], [43, 50, 55, 59, 67], [45, 52, 57, 60, 64], [41, 48, 53, 57, 65]], battute = 16, S = battute * 8 * passo, o = vuota(S), canto = melodia(r, PENTA.map((x) => 72 + x), 16);
+  const r = casuale(seme * 104_729 + 17), su = [0, -3, 2, 4][seme % 4]!, passo = PASSI.strada(seme), giri: Accordo[] = [[48, 52, 55, 60, 64], [43, 50, 55, 59, 67], [45, 52, 57, 60, 64], [41, 48, 53, 57, 65]], battute = 16, S = battute * 8 * passo, o = vuota(S), canto = melodia(r, PENTA.map((x) => 72 + x), 16);
   const giu = (a: Accordo, t: number, f: number, verso: boolean): void => { const l = verso ? a : [...a].reverse().slice(0, 4); for (const [i, m] of l.entries()) posa(o, corda(nota(m + su), 1.5, 0.75, r), t + i * 0.011, f * (0.8 + r() * 0.3), (i - 2) * 0.16); };
   for (let b = 0; b < battute; b++) {
     const a = giri[b % 4]!, t0 = b * 8 * passo; for (const [i, f, v] of [[0, 0.32, true], [3, 0.2, false], [4, 0.27, true], [6, 0.24, true], [7, 0.17, false]] as const) giu(a, t0 + i * passo, f, v);
@@ -161,7 +168,7 @@ function strada(seme: number): Onda {
 }
 /** Un carillon in tre tempi. */
 function lanterne(seme: number): Onda {
-  const r = casuale(seme * 104_729 + 29), su = [0, 3, -2, 5][seme % 4]!, passo = 0.27 + (seme % 3) * 0.02, giri: Accordo[] = [[62, 69, 74, 77], [58, 65, 70, 74], [60, 67, 72, 76], [57, 64, 69, 73]], battute = 16, S = battute * 6 * passo, o = vuota(S), canto = melodia(r, [0, 2, 3, 5, 7, 10, 12].map((x) => 74 + x), 12);
+  const r = casuale(seme * 104_729 + 29), su = [0, 3, -2, 5][seme % 4]!, passo = PASSI.lanterne(seme), giri: Accordo[] = [[62, 69, 74, 77], [58, 65, 70, 74], [60, 67, 72, 76], [57, 64, 69, 73]], battute = 16, S = battute * 6 * passo, o = vuota(S), canto = melodia(r, [0, 2, 3, 5, 7, 10, 12].map((x) => 74 + x), 12);
   for (let b = 0; b < battute; b++) { const a = giri[b % 4]!, t0 = b * 6 * passo; for (const [i, c] of [0, 1, 2, 3, 2, 1].entries()) if (r() > 0.1) posa(o, campana(nota(a[c]! + su), 1.5), t0 + i * passo + r() * 0.012, 0.2 * (0.8 + r() * 0.4), (c - 1.5) * 0.4); if (b % 8 > 1) for (const { p, m } of canto) if (Math.floor(p / 6) === b % 2) posa(o, campana(nota(m + su + 12), 1.9), t0 + (p % 6) * passo, 0.26, 0.2); }
   return pari(stanza(o, 0.36, 0.84), 0.1);
 }
@@ -173,7 +180,7 @@ function nebbia(seme: number): Onda {
 }
 /** Chitarra, tappeto e basso: per i titoli di coda. */
 function coda(seme: number): Onda {
-  const r = casuale(seme * 104_729 + 59), su = [0, -2, 3, 1][seme % 4]!, bpm = 80 + (seme % 3) * 4, passo = 30 / bpm, giri: Accordo[] = [[45, 52, 57, 60, 64], [41, 48, 57, 60, 65], [48, 55, 60, 64, 67], [43, 50, 59, 62, 67]], battute = 16, S = battute * 8 * passo, o = vuota(S), canto = melodia(r, PENTA.map((x) => 69 + [0, 3, 5, 7, 10, 12, 15, 17][PENTA.indexOf(x)]!), 16);
+  const r = casuale(seme * 104_729 + 59), su = [0, -2, 3, 1][seme % 4]!, passo = PASSI.coda(seme), giri: Accordo[] = [[45, 52, 57, 60, 64], [41, 48, 57, 60, 65], [48, 55, 60, 64, 67], [43, 50, 59, 62, 67]], battute = 16, S = battute * 8 * passo, o = vuota(S), canto = melodia(r, PENTA.map((x) => 69 + [0, 3, 5, 7, 10, 12, 15, 17][PENTA.indexOf(x)]!), 16);
   for (let b = 0; b < battute; b++) {
     const a = giri[b % 4]!, t0 = b * 8 * passo; for (const [i, c] of [0, 2, 3, 4, 1, 3, 4, 2].entries()) posa(o, corda(nota(a[c]! + su), 2.6, 0.5, r), t0 + i * passo + (r() - 0.5) * 0.01, (c < 2 ? 0.4 : 0.3) * (0.85 + r() * 0.3), (c - 2) * 0.25);
     if (b >= 4) tappeto(o, a.slice(1, 4).map((m) => m + su), t0 - 0.3, 8 * passo + 1.2, 0.17, r); if (b >= 2) for (const i of [0, 5]) posa(o, somma([colpo(nota(a[0]! - 12 + su), 1.3, 0.4), 1], [colpo(nota(a[0]! + su), 0.6, 0.12), 0.25]), t0 + i * passo, i ? 0.2 : 0.34);
@@ -183,7 +190,7 @@ function coda(seme: number): Onda {
 }
 /** Una corda bassa che insiste e un cuore sotto: per le scelte difficili. */
 function attesa(seme: number): Onda {
-  const r = casuale(seme * 104_729 + 71), su = [0, 1, -2, 3][seme % 4]!, passo = 0.3 + (seme % 3) * 0.02, note = [40, 40, 47, 40, 43, 40, 47, 41], battute = 12, S = battute * 8 * passo, o = vuota(S);
+  const r = casuale(seme * 104_729 + 71), su = [0, 1, -2, 3][seme % 4]!, passo = PASSI.attesa(seme), note = [40, 40, 47, 40, 43, 40, 47, 41], battute = 12, S = battute * 8 * passo, o = vuota(S);
   for (let b = 0; b < battute; b++) { const t0 = b * 8 * passo; for (const [i, m] of note.entries()) if (i % 2 === 0 || r() > 0.45) posa(o, corda(nota(m + su), 1.6, 0.25, r), t0 + i * passo, (i ? 0.3 : 0.45) * (0.85 + r() * 0.3), i % 2 ? 0.3 : -0.15); posa(o, colpo(50, 0.3, 0.07), t0, 0.5); posa(o, colpo(46, 0.3, 0.06), t0 + passo * 0.9, 0.34); if (b % 4 === 2) tappeto(o, [52, 58, 64].map((m) => m + su), t0, 12 * passo, 0.2, r); if (b % 4 === 3 && r() > 0.3) posa(o, campana(nota(88 + su), 2.6), t0 + passo * 5, 0.07, 0.6); }
   return pari(stanza(o, 0.34, 0.86), 0.12);
 }

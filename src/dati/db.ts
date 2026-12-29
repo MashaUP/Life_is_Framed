@@ -81,6 +81,12 @@ export async function chiavi(t: NomeTabella): Promise<string[]> {
   return (await promessa(db.transaction(t).objectStore(t).getAllKeys())) as string[];
 }
 
+/** Le righe il cui identificativo comincia così: si leggono solo quelle. */
+export async function conPrefisso<T extends NomeTabella>(t: T, inizio: string): Promise<Tabelle[T][]> {
+  const db = await apri();
+  return promessa(db.transaction(t).objectStore(t).getAll(IDBKeyRange.bound(inizio, `${inizio}\uffff`)) as IDBRequest<Tabelle[T][]>);
+}
+
 /** Scorre una tabella senza caricarla tutta in memoria. */
 export async function scorri<T extends NomeTabella>(t: T, f: (v: Tabelle[T]) => void): Promise<void> {
   const db = await apri();

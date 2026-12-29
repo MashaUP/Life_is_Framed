@@ -4,6 +4,7 @@
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/regole_backup"
+        android:enableOnBackInvokedCallback="true"
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -33,7 +34,41 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+
+            <!-- Un file .lifeframed toccato in una chat o tra i file (vedi TelefonoPlugin). Chi lo manda spesso non sa che cos'è e lo chiama «octet-stream»; se il nome finisce con .lifeframed, il tipo non conta -->
+            <intent-filter android:label="@string/apri_con">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/vnd.lifeframed+zip" />
+                <data android:scheme="content" android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:label="@string/apri_con">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.lifeframed" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\..*\\.lifeframed" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\..*\\..*\\.lifeframed" />
+            </intent-filter>
+
+            <!-- Tenendo premuta l'icona: nuova scena, riprendi, scrivi, collezione -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- «In questo giorno» sulla schermata del telefono. Vuoto finché non lo si accende nell'app -->
+        <receiver android:name=".RicordoWidget" android:exported="false" android:label="@string/widget_nome">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ricordo" />
+        </receiver>
+
+        <!-- Il promemoria, spento di partenza. Dopo un riavvio o un aggiornamento rimette la sveglia -->
+        <receiver android:name=".Promemoria" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -46,7 +81,7 @@
         </provider>
     </application>
 
-    <!-- Rete: solo «Cerca aggiornamento» e i link. Nessuna foto esce dal telefono. -->
+    <!-- Rete: cercare e scaricare le versioni nuove, e i link. Nessuna foto esce dal telefono. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Solo fino ad Android 10: servono per salvare in Immagini/Life is Framed. Dalla 11 in poi non si chiede niente. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
@@ -55,4 +90,18 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- I colpetti quando qualcosa si aggancia o si elimina. Si spengono in Impostazioni › Con le dita. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Solo per chi accende il promemoria: Android lo chiede in quel momento. L'altro rimette la sveglia dopo un riavvio. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Impostazioni › Aggiornamenti: passare ad Android l'APK della versione nuova. Installarlo lo conferma sempre chi usa il telefono. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- «Scatta»: serve sapere se c'è un'app fotocamera. La foto la fa lei, l'app non tocca la fotocamera -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
 </manifest>

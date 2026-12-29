@@ -1,0 +1,28 @@
+/* A tutto schermo: la scena da esplorare, la storia, la cornice digitale. */
+.a-tutto-schermo { position: fixed; inset: 0; z-index: 70; background: #05070f; outline: none; }
+.tela-piena { width: 100%; height: 100%; touch-action: manipulation; }
+.comandi-alti { position: absolute; z-index: 2; right: calc(14px + var(--sicuro-dx)); top: calc(12px + var(--sicuro-su)); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; }
+.comandi-alti .pi, .comandi-bassi .pi { background: rgba(9, 13, 28, 0.72); color: #fff; }
+.comandi-alti .scelte { background: rgba(9, 13, 28, 0.72); }
+.comandi-alti .scelte button { padding: 0 13px; }
+.comandi-bassi { position: absolute; left: 50%; bottom: calc(18px + var(--sicuro-giu)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; width: min(760px, calc(100% - 32px)); justify-content: center; }
+.tempo { position: relative; flex: 1; display: flex; gap: 4px; touch-action: none; }
+.tempo button { position: relative; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; min-width: 14px; flex-basis: 0; }
+.tempo button::before { content: ""; position: absolute; inset: 11px 0; border-radius: 4px; background: rgba(255, 255, 255, 0.34); }
+.tempo button.capo { margin-left: 10px; }
+.tempo i { position: absolute; left: 0; top: 11px; bottom: 11px; border-radius: 4px; background: #fff; }
+.voce-scena { position: absolute; left: 50%; bottom: calc(8% + var(--sicuro-giu)); transform: translateX(-50%); width: min(760px, calc(100% - 40px)); text-align: center; font: 400 clamp(1.2rem, 2.6vw, 1.75rem)/1.35 var(--mano); -webkit-text-stroke: 0.4px currentColor; text-shadow: 0 1px 10px #000, 0 0 3px #000; pointer-events: none; }
+.fine-storia { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.fine-storia .p { pointer-events: auto; }
+/* Con le dita la barra è alta quanto un pulsante, anche se il disegno resta sottile; mentre la si trascina si ingrossa */
+@media (pointer: coarse) { .tempo button { height: var(--tocco); } .tempo button::before, .tempo i { top: calc(50% - 2.5px) !important; bottom: auto !important; height: 5px; inset-inline: 0; } } .tempo.in-mano button::before, .tempo.in-mano i { transform: scaleY(1.9); }
+.tela-piena[data-storia] { touch-action: none; transition: transform 0.16s ease-out, opacity 0.16s ease-out; }
+/* Il disegno girato di lato: largo quanto lo schermo è alto. Anche i bordi sicuri fanno un quarto di giro */
+.quinta { position: absolute; inset: 0; }
+.quinta.girato { inset: auto; left: 50%; top: 50%; width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg); --sicuro-su: env(safe-area-inset-right, 0px); --sicuro-dx: env(safe-area-inset-bottom, 0px); --sicuro-giu: env(safe-area-inset-left, 0px); --sicuro-sx: env(safe-area-inset-top, 0px); }
+.a-tutto-schermo .posto-avvisi { position: absolute; z-index: 4; left: 50%; bottom: calc(76px + var(--sicuro-giu)); width: min(560px, calc(100% - 24px)); transform: translateX(-50%); }
+.indica-tocchi { position: absolute; inset: 0; display: grid; grid-template-columns: 26% 1fr 26%; pointer-events: none; animation: indica 3.2s ease both; } .indica-tocchi span { display: flex; align-items: center; justify-content: center; gap: 4px; background: linear-gradient(rgba(5, 8, 20, 0.2), rgba(5, 8, 20, 0.62) 50%, rgba(5, 8, 20, 0.2)); color: #fff; font: 400 1.3rem/1.3 var(--mano); text-align: center; text-shadow: 0 1px 8px #000; } .indica-tocchi span:nth-child(2) { border-inline: 1.5px dashed rgba(255, 255, 255, 0.45); }
+@keyframes indica { 0%, 100% { opacity: 0; } 12%, 78% { opacity: 1; } }
+.dice-pad { position: absolute; left: 50%; bottom: calc(74px + var(--sicuro-giu)); display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100% - 32px); padding: 5px 14px; border-radius: 20px; background: rgba(9, 13, 28, 0.72); color: #e7eaf6; font-size: 0.86rem; transform: translateX(-50%); pointer-events: none; }
+@media (max-width: 620px) { .conta-visti { margin-top: 48px; } }
+.conta-visti { position: absolute; left: calc(20px + var(--sicuro-sx)); top: calc(18px + var(--sicuro-su)); font: 400 1.05rem var(--mano); text-shadow: 0 1px 8px #000; pointer-events: none; }

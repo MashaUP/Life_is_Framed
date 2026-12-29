@@ -9,7 +9,8 @@ import { t, tn } from '../../nucleo/lingue.ts';
 import { segnalaErrore } from '../avvisi.tsx';
 import { Foto, Stelle } from '../comuni.tsx';
 import { frontespizio } from '../frontespizio.ts';
-import { useTabella, useTelefono } from '../usa.ts';
+import { useApre } from '../scelta.tsx';
+import { useDelDiario, useTelefono } from '../usa.ts';
 import { AzioniGioco } from './azioni.tsx';
 import { anno, CambiaStato, copiaPer, Copertina, descriviCopia, dettagliCopia, ModuloCopia, Sigle, Stato, type Dati } from './comuni.tsx';
 import { scegliCopertina } from './copertine.ts';
@@ -25,14 +26,19 @@ export function LibreriaGiochi({ gruppi, d }: { gruppi: readonly GruppoGiochi[];
   return (
     <div className="libreria-giochi">
       <div ref={r} className="elenco-giochi" onKeyDown={tasto}>{gruppi.map((q) => <section key={q.chiave} aria-label={q.nome || undefined}>{q.nome && <h2>{q.colore && <i style={{ background: q.colore }} />}{q.nome}<span className="minuto">{q.l.length}</span></h2>}
-        <ul>{q.l.map((x) => { const dentro = <><Copertina g={x} className="mini" /><span><strong>{x.titolo}</strong><span className="minuto">{anno(x)}</span></span><Stato s={x.progresso.stato} /></>, mio = !d.copie.length || d.per.has(x.id); return <li key={x.id}>{telefono ? <a className={`voce-gioco${mio ? '' : ' non-mio'}`} href={`#/collezione/gioco/${x.id}`}>{dentro}</a> : <button type="button" className={`voce-gioco${mio ? '' : ' non-mio'}`} aria-current={g?.id === x.id ? 'true' : undefined} onClick={() => scegli(x.id)}>{dentro}</button>}</li>; })}</ul></section>)}</div>
+        <ul>{q.l.map((x) => <VoceGioco key={x.id} x={x} mio={!d.copie.length || d.per.has(x.id)} telefono={telefono} qui={g?.id === x.id} scegli={scegli} />)}</ul></section>)}</div>
       {!telefono && g && <Vetrina key={g.id} g={g} d={d} />}
     </div>
   );
 }
 
+function VoceGioco({ x, mio, telefono, qui, scegli }: { x: Gioco; mio: boolean; telefono: boolean; qui: boolean; scegli: (id: string) => void }): ReactElement {
+  const apre = useApre(x.id), classe = `voce-gioco${mio ? '' : ' non-mio'}${apre.preso ? ' presa' : ''}`, dentro = <>{apre.segno}<Copertina g={x} className="mini" /><span><strong>{x.titolo}</strong><span className="minuto">{anno(x)}</span></span><Stato s={x.progresso.stato} /></>;
+  return <li data-scelta={x.id}>{telefono || apre.attiva ? <a className={classe} href={`#/collezione/gioco/${x.id}`} {...apre.props}>{dentro}</a> : <button type="button" className={classe} aria-current={qui ? 'true' : undefined} onClick={() => scegli(x.id)}>{dentro}</button>}</li>;
+}
+
 function Vetrina({ g, d }: { g: Gioco; d: Dati }): ReactElement {
-  const copie = d.per.get(g.id) ?? [], ricordi = (useTabella('ricordiGioco') ?? []).filter((r) => r.giocoId === g.id).sort((a, b) => (b.data || '').localeCompare(a.data || '')), serie = d.franchise.find((f) => f.id === g.franchiseId), foto = [...g.schermate, ...g.foto].slice(0, 6), p = g.progresso, [copia, setCopia] = useState(false);
+  const copie = d.per.get(g.id) ?? [], ricordi = (useDelDiario('ricordiGioco') ?? []).filter((r) => r.giocoId === g.id).sort((a, b) => (b.data || '').localeCompare(a.data || '')), serie = d.franchise.find((f) => f.id === g.franchiseId), foto = [...g.schermate, ...g.foto].slice(0, 6), p = g.progresso, [copia, setCopia] = useState(false);
   const salva = (x: Partial<Gioco>): void => void metti('giochi', { ...g, ...x, modificato: Date.now() }).catch((e: unknown) => segnalaErrore(e));
   const quando = [p.inizio ? t('Iniziato il {1}', dataLunga(p.inizio)) : '', p.fine ? t('Finito il {1}', dataLunga(p.fine)) : '', p.ultima ? t('Ultima volta il {1}', dataLunga(p.ultima)) : ''].filter(Boolean);
   return (

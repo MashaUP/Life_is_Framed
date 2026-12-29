@@ -8,6 +8,7 @@ import { registraPersonale } from '../nucleo/font.ts';
 import type { Preferenze, VoceLibreria } from '../dati/tipi-dati.ts';
 import type { Id, Tema } from '../nucleo/tipi.ts';
 import { linkOra, quandoCambianoLink, type Links } from '../servizi/link.ts';
+import { ascoltaPorta, mettiPorta, serrato } from '../servizi/serratura.ts';
 
 /** Contenuto di una tabella, riletto quando cambia. Undefined finché non è pronto. */
 export function useTabella<T extends NomeTabella>(t: T): Tabelle[T][] | undefined {
@@ -21,6 +22,12 @@ export function useTabella<T extends NomeTabella>(t: T): Tabelle[T][] | undefine
   }, [t]);
   return v;
 }
+
+/** Vero quando il Diario è chiuso con un codice o con lo sblocco del telefono. */
+export const useSerrato = (): boolean => useSyncExternalStore(ascoltaPorta, serrato);
+const VUOTE: never[] = [];
+/** Le tabelle del Diario viste da fuori: se è chiuso sono vuote, così passando non si legge niente. */
+export function useDelDiario<T extends 'diario' | 'ricordi' | 'luoghi' | 'ricordiGioco'>(t: T): Tabelle[T][] | undefined { const l = useTabella(t), chiuso = useSerrato(); return l && chiuso ? VUOTE : l; }
 
 /** Scheda che si salva da sola mentre si scrive. Se cambia altrove e qui non c'è niente in sospeso, si aggiorna. */
 export function useBozza<T extends NomeTabella>(t: T, iniziale: Tabelle[T], errore: (e: unknown) => void, /** Chiamata dopo ogni salvataggio riuscito, con ciò che è nell'archivio. */ dopo: (v: Tabelle[T]) => void = () => {}): { v: Tabelle[T]; su: (x: Partial<Tabelle[T]>) => void; /** Smette di salvare e restituisce l'ultima versione: serve prima di eliminare. */ ferma: () => Tabelle[T]; ora: { readonly current: Tabelle[T] } } {
@@ -37,19 +44,24 @@ export function useBozza<T extends NomeTabella>(t: T, iniziale: Tabelle[T], erro
 export const PREFERENZE: Preferenze = {
   tema: 'gesso', lingua: linguaApp(), preferiti: [], recenti: [], coloriRecenti: [], scorciatoie: {}, aggancia: true, guide: true, righelli: false, ai: false, nomiMiei: true, rete: true, secondaCopia: true, animazioni: true, manoSinistra: false,
   mostraSostegno: true, profilo: 'originale', qualita: 92, benvenuto: false, ultimoProgetto: null, catalogo: 0, ultimoBackup: 0, densita: 'standard', barraStretta: false, home: { ordine: [], spenti: ['comincia', 'attivita', 'sfida'] }, impara: { fatti: [], visti: [], spento: false }, vistaCollezione: 'griglia', gruppiCollezione: 'serie', latoCopertine: 0, scena: { quanti: 3, nomi: true, azioni: 2 }, assistente: { acceso: true, livello: 2, permessi: { scena: true, bozze: true, ordine: true, testi: true }, motore: '', modello: '', indirizzo: '', capisce: false, chiede: true, tetto: 60, ricorda: true }, ordineCollezione: { per: 'uscita', crescente: true },
+  gesti: { dita: true, lungo: true, scorri: true, ingrandisci: true, attesa: 450 }, misure: true, lente: true, tatto: true, suoni: false, aspetto: 'scuro', testo: 100, cassetti: { ordine: [], spenti: [], raccolte: [] }, barraRapida: {}, sezioni: {}, essenziale: false, fogli: {}, elenchi: {}, postoAssistente: null, versioneVista: '', usi: { conta: true, cassetti: {}, azioni: {} },
+  consigli: { accesi: true, rifiuti: 0 }, zone: { accese: false, su: 14, giu: 20, sx: 4, dx: 12 }, cornice: { progetti: [], secondi: 12, mescola: false }, copertineCartelle: {}, condivise: '', firma: '', stanzaMia: true, promemoria: false, widget: false, diarioChiuso: null, tratto: null, profondita: false, formati: ['4:5', '9:16', '16:9'], aggiornamenti: { auto: true, quando: 0, trovata: '', detta: '' }, esporta: null,
 };
+/** Gruppi di preferenze: chi arriva da una versione precedente tiene i suoi valori e prende quelli nuovi di partenza. */
+const GRUPPI = ['gesti', 'cassetti', 'usi', 'consigli', 'zone', 'cornice', 'home', 'impara', 'scena', 'aggiornamenti'] as const;
 /** Fino alla 1.3 «elenco» e «dettagli» erano due viste: adesso sono il catalogo e la libreria. */
 const vistaDi = (v: unknown): Preferenze['vistaCollezione'] => (v === 'elenco' ? 'catalogo' : v === 'dettagli' ? 'libreria' : v === 'libreria' || v === 'scaffale' || v === 'catalogo' ? v : 'griglia');
 let pref: Preferenze = PREFERENZE, lette = false;
 const sentono = new Set<() => void>();
 export async function caricaPreferenze(): Promise<Preferenze> {
-  try { const v = await leggiValore<Partial<Preferenze>>('preferenze', {}), a = PREFERENZE.assistente; pref = { ...PREFERENZE, ...v, assistente: { ...a, ...v.assistente, permessi: { ...a.permessi, ...v.assistente?.permessi } }, vistaCollezione: vistaDi(v.vistaCollezione) }; } catch { /* archivio non disponibile: valori di partenza */ }
-  lette = true; for (const f of sentono) f();
+  try { const salvate = await leggiValore<Partial<Preferenze> | null>('preferenze', null), v = salvate ?? { versioneVista: typeof __VERSIONE__ === 'string' ? __VERSIONE__ : '' } /* chi apre l'app la prima volta non ha novità da scoprire */, a = PREFERENZE.assistente; pref = { ...PREFERENZE, ...v, ...Object.fromEntries(GRUPPI.map((k) => [k, { ...PREFERENZE[k], ...v[k] }])), assistente: { ...a, ...v.assistente, permessi: { ...a.permessi, ...v.assistente?.permessi } }, vistaCollezione: vistaDi(v.vistaCollezione) }; } catch { /* archivio non disponibile: valori di partenza */ }
+  lette = true; mettiPorta(pref.diarioChiuso); for (const f of sentono) f();
   return pref;
 }
 export const preferenze = (): Preferenze => pref;
-export function cambiaPreferenze(x: Partial<Preferenze>): void { pref = { ...pref, ...x }; for (const f of sentono) f(); if (lette) void scriviValore('preferenze', pref).catch(() => { /* l'errore di spazio emerge salvando i progetti */ }); }
-export function usePreferenze(): Preferenze { return useSyncExternalStore((f) => { sentono.add(f); return () => { sentono.delete(f); }; }, preferenze); }
+export function cambiaPreferenze(x: Partial<Preferenze>): void { pref = { ...pref, ...x }; if ('diarioChiuso' in x) mettiPorta(pref.diarioChiuso); for (const f of sentono) f(); if (lette) void scriviValore('preferenze', pref).catch(() => { /* l'errore di spazio emerge salvando i progetti */ }); }
+export const quandoPreferenze = (f: () => void): (() => void) => { sentono.add(f); return () => { sentono.delete(f); }; };
+export function usePreferenze(): Preferenze { return useSyncExternalStore(quandoPreferenze, preferenze); }
 
 export const cambiaAssistente = (x: Partial<Preferenze['assistente']>): void => cambiaPreferenze({ assistente: { ...pref.assistente, ...x } });
 
@@ -63,7 +75,7 @@ export function useModale(r: RefObject<HTMLDialogElement | null>): void {
 }
 
 export const alternaPreferito = (k: string): void => cambiaPreferenze({ preferiti: pref.preferiti.includes(k) ? pref.preferiti.filter((x) => x !== k) : [k, ...pref.preferiti] });
-export const segnaRecente = (k: string): void => { if (pref.recenti[0] !== k) cambiaPreferenze({ recenti: [k, ...pref.recenti.filter((x) => x !== k)].slice(0, 24) }); };
+export const segnaRecente = (k: string): void => { if (pref.recenti[0] !== k) cambiaPreferenze({ recenti: [k, ...pref.recenti.filter((x) => x !== k)].slice(0, 80) }); };
 export const segnaColore = (c: string): void => { if (!pref.coloriRecenti.includes(c)) cambiaPreferenze({ coloriRecenti: [c, ...pref.coloriRecenti].slice(0, 8) }); };
 
 export const useLink = (): Links => useSyncExternalStore(quandoCambianoLink, linkOra);
@@ -106,7 +118,11 @@ export function useIndirizzo(id: Id | null | undefined, intera = false): string 
 export const corpo = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 
 export function useSchermo(domanda: string): boolean { return useSyncExternalStore((f) => { const m = matchMedia(domanda); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia(domanda).matches); }
-export const useTelefono = (): boolean => useSchermo('(max-width: 820px)');
+/** Schermo stretto, o telefono di lato: largo ma basso, dove i pannelli fissi del computer non lascerebbero posto alla foto. */
+export const TELEFONO = '(max-width: 820px), (max-height: 520px) and (max-width: 1100px) and (pointer: coarse)';
+export const useTelefono = (): boolean => useSchermo(TELEFONO);
+/** Il telefono è di lato: i pannelli stanno a fianco della scena, non sotto. */
+export const useDiLato = (): boolean => useSchermo('(max-height: 520px) and (max-width: 1100px) and (orientation: landscape)');
 
 /** Quante colonne ha adesso una griglia. Se le schede cambiano misura senza che cambi la griglia, «misura» fa ricontare. */
 export function useColonne(r: RefObject<HTMLElement | null>, misura = 0): number {

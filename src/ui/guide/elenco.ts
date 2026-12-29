@@ -20,7 +20,10 @@ export interface Guida { chiave: string; titolo: string; descrizione: string; di
 const pagina = (): Pagina | null => editoreAperto()?.pagina ?? null, cassetto = (v: string) => (): boolean => editoreAperto()?.stato.cassetto === v, ha = (tipo: string, quanti = 1) => (): boolean => (pagina()?.elementi.filter((e) => e.tipo === tipo).length ?? 0) >= quanti, finestra = (nome: string) => (): boolean => !!document.querySelector(`dialog[open][data-nome="${nome}"]`), aperto = (): boolean => !!editoreAperto(), qui = (r: RegExp) => (): boolean => r.test(leggi());
 const fotoSola = (): Promise<unknown> => crea('scena', [paginaDaFoto({ id: 'demo:procione', w: 1024, h: 768 })], { titolo: t('Prova') }), conSoggetto = (): Promise<unknown> => apriEsempio('procione');
 /** Il contorno del primo soggetto com'era all'inizio della lezione. */
-let contornoPrima = ''; const contorno = (): string => { const s = pagina() && soggetti(pagina()!)[0]; return s ? JSON.stringify(s.contorno) : ''; };
+let contornoPrima = '';
+/** «Con le dita»: quanti elementi c'erano, a che ingrandimento, e se l'originale si è visto. */
+const dita = { elementi: 0, zoom: 0, visto: false }; const elementi = (): number => pagina()?.elementi.length ?? 0;
+const contorno = (): string => { const s = pagina() && soggetti(pagina()!)[0]; return s ? JSON.stringify(s.contorno) : ''; };
 
 export const GUIDE: readonly Guida[] = [
   { chiave: 'importare', titolo: 'Portare dentro una foto', descrizione: 'Da dove si comincia, e dove finisce la foto.', disegno: 'istantanea', passi: [
@@ -35,6 +38,12 @@ export const GUIDE: readonly Guida[] = [
     { dove: '.tela-pagina', testo: 'Tocca il procione: compaiono le sue proprietà.', quando: () => { const e = editoreAperto(), si = !!e && e.sceltiEl.some((x) => x.tipo === 'soggetto'); if (si) contornoPrima ||= contorno(); return si; } },
     { dove: '.proprieta, .foglio-basso', testo: 'Qui cambi tratto, spessore, colore e bagliore. Provane uno.', quando: () => !!contornoPrima && contorno() !== contornoPrima },
     { dove: '[data-guida="annulla"], .stato-salva', testo: 'Non ti piace? Si torna indietro quanto vuoi. La foto sotto non è mai cambiata.' } ] },
+  { chiave: 'dita', titolo: 'Con le dita', descrizione: 'Tenere premuto, due dita, tre dita: i gesti che fanno risparmiare tempo. Sul telefono o sul tablet.', disegno: 'mano', prova: () => conSoggetto().then(() => { dita.elementi = 0; dita.zoom = 0; dita.visto = false; }), passi: [
+    { dove: '.tela-pagina', testo: 'Tieni premuto sullo sfondo della foto: si vede l’originale, finché non alzi il dito.', quando: () => { const s = editoreAperto()?.stato; if (s?.confronto) dita.visto = true; return dita.visto && !s?.confronto; } },
+    { dove: '.tela-pagina', testo: 'Adesso tieni premuto sul procione. Si apre il suo menu: tocca «Elimina».', quando: () => { dita.elementi ||= elementi(); return elementi() > 0 && elementi() < dita.elementi; } },
+    { dove: '.tela-pagina', testo: 'Un colpetto con due dita, e torna. Con tre dita si rifà quello che hai annullato.', quando: () => elementi() >= dita.elementi },
+    { dove: '.tela-pagina', testo: 'Allarga due dita per avvicinarti. Due tocchi veloci rimettono la scena intera.', quando: () => { const z = editoreAperto()?.stato.vista.zoom ?? 0; dita.zoom ||= z; return !!z && Math.abs(z / dita.zoom - 1) > 0.12; } },
+    { testo: 'Tutti i gesti, con il loro disegno, stanno in Impostazioni › Con le dita. Lì si spengono, e si sceglie quanto tenere premuto.' } ] },
   { chiave: 'hud', titolo: 'Aggiungere un pezzo di gioco', descrizione: 'Un obiettivo, un messaggio, l’ora: l’interfaccia sopra la foto.', disegno: 'joypad', prova: conSoggetto, passi: [
     { dove: '[data-cassetto="interfaccia"]', testo: 'Apri «Interfaccia».', quando: cassetto('interfaccia') },
     { dove: '.cassetto .pezzi, .cassetto', testo: 'Tocca un pezzo per metterlo sulla scena. L’obiettivo è quello che funziona quasi sempre.', quando: ha('hud') },

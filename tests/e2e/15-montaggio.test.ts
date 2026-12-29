@@ -34,7 +34,7 @@ describe('montaggio', () => {
 
   it('chi elimina la scena non lascia suoni e salti che puntano nel vuoto', async () => {
     const s = await scheda(v), { p } = s; await storia(p); await montaggio(p); await p.locator('.scena-tempo').nth(1).click(); await suona(p, wav(0.5, 660, 'passo.wav')); await finche(() => progetto(p), (x) => x.audio?.length === 1, 'un effetto'); const id = (await progetto(p)).pagine[1]!.id; assert.equal((await progetto(p)).audio![0]!.scena, id); await p.keyboard.press('Escape');
-    await p.locator('.striscia li').nth(1).locator('button').first().click(); await p.locator('.striscia li').nth(1).getByRole('button', { name: /Azioni|Altro|Opzioni/ }).first().click(); await p.getByRole('menuitem', { name: /Elimina/ }).click(); await p.locator('dialog[open]').getByRole('button', { name: 'Elimina', exact: true }).click(); await p.waitForTimeout(400); const x = await progetto(p); assert.equal(x.pagine.length, 3); assert.ok(!(x.audio ?? []).some((a) => a.scena === id)); assert.ok(!JSON.stringify(x.pagine).includes(id)); pulita(s); await s.c.close();
+    await p.locator('.striscia li').nth(1).locator('button').first().click(); await p.locator('.striscia li').nth(1).getByRole('button', { name: /Azioni|Altro|Opzioni/ }).first().click(); await p.getByRole('menuitem', { name: /Elimina/ }).click(); await p.waitForTimeout(400); const x = await progetto(p); assert.equal(x.pagine.length, 3); assert.ok(!(x.audio ?? []).some((a) => a.scena === id)); assert.ok(!JSON.stringify(x.pagine).includes(id)); pulita(s); await s.c.close();
   });
 
   it('GIF, video con il suono e fotogrammi: file veri, con le misure e la durata promesse', async () => {

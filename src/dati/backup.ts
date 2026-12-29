@@ -3,6 +3,7 @@ import type { Progetto, Risorsa } from '../nucleo/tipi.ts';
 import { nuovoId } from '../nucleo/id.ts';
 import { prendi, scorri, scrivi, TABELLE, tutti, type Modifica, type NomeTabella, type Tabelle } from './db.ts';
 import { progettoValido, righeValide, risorsaValida } from './convalida.ts';
+import { CESTINO } from './cestino.ts';
 import { CRONOLOGIA } from './cronologia.ts';
 import { citate, migra, notificaProgetti, risorseDi, trattieniFoto } from './progetti.ts';
 import { misureScritte } from '../immagini/controllo.ts';
@@ -46,12 +47,12 @@ async function impacchetta(tipo: Manifesto['tipo'], versione: string, dati: Dati
   return new Blob(creaZip([{ nome: 'manifesto.json', dati: testo({ ...manifesto(tipo, versione, dati, risorse), ...(pacchetto ? { pacchetto } : {}) }) }, { nome: 'dati.json', dati: testo(dati) }, ...file]) as BlobPart[], { type: 'application/zip' });
 }
 
-/** Appunti che valgono solo su questo dispositivo: ciò che l'assistente ha fatto, quanto lo si è usato, dove sono finiti i file esportati. */
+/** Appunti che valgono solo su questo dispositivo: gli eliminati di recente, ciò che l'assistente ha fatto, quanto lo si è usato, dove sono finiti i file esportati. */
 const SOLO_QUI = new Set(['assistente-storia', 'assistente-consumi', 'ultimo-giorno', 'esportazioni', 'cartella', 'cartella-stato']);
 /** Tutte le righe dell'archivio e le immagini che citano. */
 export async function raccogli(senza: readonly NomeTabella[] = [], tenute = true): Promise<{ dati: DatiArchivio; ids: string[] }> {
   const dati: DatiArchivio = {}, ids = new Set<string>();
-  for (const t of TUTTI_I_DATI) if (!senza.includes(t)) { const v = t === 'valori' ? (await tutti('valori')).filter((x) => !SOLO_QUI.has(x.id) && !x.id.startsWith(CRONOLOGIA)) : await tutti(t); (dati as Record<string, unknown>)[t] = v; citate(v, ids); }
+  for (const t of TUTTI_I_DATI) if (!senza.includes(t)) { const v = t === 'valori' ? (await tutti('valori')).filter((x) => !SOLO_QUI.has(x.id) && !x.id.startsWith(CRONOLOGIA) && !x.id.startsWith(CESTINO)) : await tutti(t); (dati as Record<string, unknown>)[t] = v; citate(v, ids); }
   if (tenute) await scorri('risorse', (r) => { if (r.tieni) ids.add(r.id); }); // le foto tenute nella Libreria, anche se nessuno le usa
   return { dati, ids: [...ids] };
 }

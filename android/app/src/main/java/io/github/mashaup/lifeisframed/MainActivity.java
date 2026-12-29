@@ -7,7 +7,10 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        registerPlugin(CondivisePlugin.class); // va registrato prima che parta la pagina
+        // Vanno registrati prima che parta la pagina
+        registerPlugin(CondivisePlugin.class);
+        registerPlugin(TelefonoPlugin.class);
+        registerPlugin(AggiornaPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

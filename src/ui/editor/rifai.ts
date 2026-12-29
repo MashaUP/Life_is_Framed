@@ -2,7 +2,7 @@
 import type { Id, ProfiloEsportazione } from '../../nucleo/tipi.ts';
 
 /** Che cosa si può esportare. */
-export const CHE = ['pagina', 'tutte', 'pdf', 'foglio', 'pannelli', 'video', 'gif', 'fotogrammi'] as const;
+export const CHE = ['pagina', 'tutte', 'formati', 'pdf', 'foglio', 'pannelli', 'video', 'gif', 'fotogrammi', 'nascita', 'interattiva'] as const;
 export type Cosa = (typeof CHE)[number];
 export interface Rifai { cosa: Cosa; prof: ProfiloEsportazione | null }
 

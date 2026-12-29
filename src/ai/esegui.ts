@@ -1,4 +1,5 @@
 // Esegue i passi su una bozza, uno dopo l'altro. Se uno non riesce lo dice e va avanti con gli altri; se si interrompe si ferma tutto e la bozza si butta.
+import { serrato } from '../servizi/serratura.ts';
 import { sullaPagina } from '../disegno/misure.ts';
 import { disegno } from '../modelli/disegni.ts';
 import { conCornice } from '../modelli/cornici.ts';
@@ -186,7 +187,7 @@ const FARE: Record<string, Fare> = {
   camera: async (v, b, c) => { const come = v['come'] as unknown as MossaCamera, quanto = (v['quanto'] as unknown as number | undefined) ?? 14; await suOgni(b, c, (p) => { const { camera: prima, ...resto } = p; return come === 'ferma' ? (prima ? resto : p) : { ...p, camera: { come, quanto } }; }); if (come !== 'ferma') b.note.push({ testo: t('Il movimento si vede guardando la storia, e nei video. Lo regoli nel Montaggio.') }); },
   comparse: async (_, b, c) => { const mosso = await suOgni(b, c, (p) => (comparse(p).length ? unaAllaVolta(p, programma([p]).durata) : p)); b.note.push({ testo: mosso ? t('Si vede guardando la storia, e nei video. I tempi li regoli nel Montaggio.') : t('In questa scena non c’è niente da far comparire: aggiungi prima nomi, testi o dialoghi.') }); },
   disponi: async (_, b, c) => { await suOgni(b, c, (p, m) => mosse.disponi(p, m)); },
-  togli: async (v, b, c) => { const x = v as unknown as { che: Parameters<typeof mosse.pulisci>[1]; cosa?: string; disegni?: string[]; effetti?: string[] }; if (!(await suOgni(b, c, (p) => mosse.pulisci(p, x.che, { nomi: x.cosa ? nomiDi(x.cosa) : null, disegni: x.disegni, effetti: x.effetti })))) b.note.push({ testo: t('Non c’era niente da togliere.') }); },
+  togli: async (v, b, c) => { const x = v as unknown as { che: Parameters<typeof mosse.pulisci>[1]; cosa?: string; disegni?: string[]; effetti?: string[] }, scelti = x.che.includes('scelto') && b.come === 'aperta' ? c.aperta!.scelti : []; if (x.che.every((k) => k === 'scelto') && !scelti.length) throw new Impossibile(t('Tocca prima ciò che vuoi togliere, poi dimmelo.')); if (!(await suOgni(b, c, (p) => mosse.pulisci(p, x.che, { nomi: x.cosa ? nomiDi(x.cosa) : null, disegni: x.disegni, effetti: x.effetti, scelti })))) b.note.push({ testo: t('Non c’era niente da togliere.') }); },
   ritocca: async (v, b, c) => {
     const x = v as unknown as { che: mosse.Ritoccabile; cosa?: string; dove?: 'alto'; misura?: number; colore?: string; testo?: string }, nomi = x.cosa ? nomiDi(x.cosa) : null; let trovati = 0;
     await suOgni(b, c, (p) => { const l = mosse.daRitoccare(p, x.che, b.come === 'aperta' ? c.aperta!.scelti : [], nomi); trovati += l.length; return l.length ? mosse.ritocca(p, l.map((e) => e.id), x) : p; });
@@ -266,7 +267,7 @@ const FARE: Record<string, Fare> = {
   },
   'pagina-gioco': async (v, b, c) => {
     const nome = v['nome'] as unknown as string | undefined, g = nome ? await archivio.giocoDetto(nome) : c.giocoId ? await prendi('giochi', c.giocoId) : undefined; if (!g) throw new Impossibile(nome ? t('Nella Collezione non trovo «{1}».', nome) : t('Di quale gioco? Apri la sua scheda, oppure scrivine il titolo tra virgolette.'));
-    const rg = (await tutti('ricordiGioco')).filter((r) => r.giocoId === g.id), foto = await archivio.immagini([...(g.copertina ? [g.copertina] : []), ...g.schermate, ...rg.flatMap((r) => r.foto), ...g.foto]), k = paginaGioco(g, { copie: await tutti('copie'), ricordi: rg, foto }, c.tema);
+    const rg = serrato() ? [] : (await tutti('ricordiGioco')).filter((r) => r.giocoId === g.id), foto = await archivio.immagini([...(g.copertina ? [g.copertina] : []), ...g.schermate, ...rg.flatMap((r) => r.foto), ...g.foto]), k = paginaGioco(g, { copie: await tutti('copie'), ricordi: rg, foto }, c.tema);
     b.come = 'nuovo'; b.pagine = k.pagine; b.nuovo = { tipo: k.tipo, dati: k.dati }; b.note.push(...k.note);
   },
   scheda: async (v, b) => { const e = await archivio.scheda(v as unknown as Parameters<typeof archivio.scheda>[0]); unisci(b, e); if (e.cambi[0]) b.dopo = `/collezione/gioco/${e.cambi[0].id}`; },

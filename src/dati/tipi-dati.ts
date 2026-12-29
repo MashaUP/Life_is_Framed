@@ -85,6 +85,17 @@ export interface PreferenzeAssistente {
   /** Usa il motore anche per capire le richieste, non solo quando le parole chiave non bastano. */ capisce: boolean; /** Con un motore esterno mostra il testo e chiede, ogni volta. */ chiede: boolean; /** Richieste al giorno, al massimo. */ tetto: number; /** Tiene l'elenco di ciò che ha fatto. */ ricorda: boolean;
 }
 
+/** Che cosa fanno le dita. Ogni gesto ha un pulsante che fa la stessa cosa: spegnerli non toglie niente. */
+export interface PreferenzeGesti {
+  /** Un colpetto con due dita annulla, con tre ripete. */ dita: boolean; /** Tenere premuto: menu, foto originale, scelta multipla, nomi delle icone. */ lungo: boolean; /** Scorrere una riga per scoprirne i pulsanti. */ scorri: boolean;
+  /** Due tocchi sulla foto la avvicinano, invece di aprirne le proprietà. */ ingrandisci: boolean; /** Quanto dura una pressione lunga, in millisecondi. */ attesa: number;
+}
+export type AltezzaFoglio = 'bassa' | 'mezza' | 'alta';
+/** Diario e ricordi dietro una porta: un codice scritto da chi usa l'app, o lo sblocco del telefono. Non è una cifratura. */
+export interface DiarioChiuso { modo: 'codice' | 'telefono'; /** Del codice si tiene solo l'impronta. */ sale: string; impronta: string; /** Quando si è detto «l'ho dimenticato»: un giorno dopo si può togliere. */ dimenticato?: number }
+/** Dove i social coprono una storia verticale con nomi e pulsanti, in percentuale della pagina. */
+export interface ZoneCoperte { accese: boolean; su: number; giu: number; sx: number; dx: number }
+
 export interface Preferenze {
   tema: Id; lingua: Lingua; /** Preferiti della libreria: «tipo:chiave». */ preferiti: string[]; recenti: string[]; coloriRecenti: string[];
   scorciatoie: Record<string, string>; aggancia: boolean; guide: boolean; righelli: boolean; ai: boolean; /** Tiene a mente i nomi corretti a mano, per ritrovarli in altre foto. */ nomiMiei: boolean; rete: boolean; /** Solo nell'app Android: una copia dei dati fuori dalla WebView. */ secondaCopia: boolean; animazioni: boolean; manoSinistra: boolean;
@@ -93,4 +104,18 @@ export interface Preferenze {
   /** I riquadri della Home: in che ordine, e quali non si mostrano. */ home: { ordine: string[]; spenti: string[] };
   /** Le lezioni finite, le spiegazioni già viste, e se non se ne vogliono più. */ impara: { fatti: string[]; visti: string[]; spento: boolean };
   /** Copertine, libreria con la scheda accanto, scaffale, catalogo. */ vistaCollezione: 'griglia' | 'libreria' | 'scaffale' | 'catalogo'; gruppiCollezione: 'serie' | 'stato' | 'piattaforma' | 'niente'; /** Larghezza delle copertine in pixel; 0 = la decide lo schermo. */ latoCopertine: number; /** Come si compone da sola una scena: quanti soggetti, nomi, azioni. */ scena: { quanti: number; nomi: boolean; azioni: number }; assistente: PreferenzeAssistente; ordineCollezione: { per: 'titolo' | 'uscita' | 'acquisto' | 'completamento' | 'voto' | 'modifica'; crescente: boolean };
+  gesti: PreferenzeGesti; /** Gradi e percentuali accanto al dito mentre si gira o si ingrandisce. */ misure: boolean; /** Una lente mostra il punto coperto dal dito. */ lente: boolean; /** Un colpetto del telefono quando qualcosa si aggancia, parte o si elimina. */ tatto: boolean; /** Piccoli suoni di matita e di carta. */ suoni: boolean;
+  /** I colori dell'app; «sistema» segue il telefono o il computer. */ aspetto: 'scuro' | 'chiaro' | 'contrasto' | 'sistema'; /** Grandezza delle sole scritte, in percentuale. */ testo: 100 | 125 | 150;
+  /** I cassetti dell'editor: in che ordine, quali non si mostrano, quali raccolte della Libreria ne sono diventate uno. */ cassetti: { ordine: string[]; spenti: string[]; raccolte: Id[] };
+  /** Le azioni sotto il pollice per ogni tipo di elemento. Dove manca vale l'elenco di partenza. */ barraRapida: Record<string, string[]>;
+  /** Sezioni dei pannelli lasciate aperte o chiuse, per nome. */ sezioni: Record<string, boolean>; /** Meno cassetti e meno sezioni, finché non si tocca «Mostra tutto». */ essenziale: boolean;
+  /** Altezza del pannello in basso, per cassetto. */ fogli: Record<string, AltezzaFoglio>; /** Come si guardano gli elenchi: colonne scelte con due dita, righe compatte. */ elenchi: Record<string, { colonne?: number; compatto?: boolean }>;
+  /** Dove sta il pulsante dell'assistente, in frazioni dello schermo; null = al suo posto. */ postoAssistente: { x: number; y: number } | null; /** L'ultima versione di cui si sono viste le novità. */ versioneVista: string;
+  /** Contatori tenuti solo qui: quante volte si apre un cassetto, quante si annulla. Numeri, mai testi. */ usi: { conta: boolean; cassetti: Record<string, number>; azioni: Record<string, number> };
+  /** I consigli nella barra: dopo tre rifiuti smettono da soli. */ consigli: { accesi: boolean; rifiuti: number }; zone: ZoneCoperte; /** La cornice digitale: quali progetti gira, ogni quanti secondi, e se li mescola. */ cornice: { progetti: Id[]; secondi: number; mescola: boolean };
+  /** La copertina scelta per ogni cartella di progetti: nome → progetto. Dove manca si usa l'ultimo modificato. */ copertineCartelle: Record<string, Id>;
+  /** Che cosa si è fatto l'ultima volta con le foto condivise. */ condivise: string; /** Il nome con cui ci si firma nelle sfide in due: resta qui, e va solo nei file che si mandano. */ firma: string; /** Nella Home, le istantanee sulla scrivania sono le proprie scene. */ stanzaMia: boolean; promemoria: boolean; widget: boolean; diarioChiuso: DiarioChiuso | null;
+  /** L'incertezza della propria mano, ricavata da tre linee; null = quella del tema. */ tratto: { tremolio: number; leviga: number } | null; /** Inclinando il telefono il soggetto si stacca dallo sfondo. */ profondita: boolean; /** Quali formati si esportano insieme. */ formati: string[];
+  /** Le versioni nuove dell'app Android: se guardare da sola una volta al giorno, quando ha guardato l'ultima volta, qual è la più recente che ha visto e di quale ha già avvisato. */ aggiornamenti: { auto: boolean; quando: number; trovata: string; detta: string };
+  /** Le scelte dell'ultima esportazione: «Esporta» tenuto premuto le ripete. */ esporta: { cosa: string; prof: ProfiloEsportazione; trasparente: boolean; lati: { video: number; gif: number; fotogrammi: number }; ritmi: { gif: number; fotogrammi: number }; tipoFoto: 'jpeg' | 'png' } | null;
 }

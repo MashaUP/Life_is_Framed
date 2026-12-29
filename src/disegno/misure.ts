@@ -60,6 +60,8 @@ export function azioneSotto(e: ElPrompt, q: Punto, aria = 12): number {
 }
 /** Quale opzione di una scelta sta sotto un punto della pagina; -1 se nessuna. */
 export function opzioneSotto(e: ElScelta, q: Punto, aria = 14): number { const l = applica(inversa(matriceDi(e)), q); return misuraScelta(e).voci.find((v) => contiene(allarga(v.r, aria), l))?.i ?? -1; }
+/** Dove sta ogni opzione sulla pagina. */
+export const postiOpzioni = (e: ElScelta): { i: number; r: Rett }[] => { const m = matriceDi(e); return misuraScelta(e).voci.map((v) => ({ i: v.i, r: riquadroDi(angoliDi(allarga(v.r, 10)).map((q) => applica(m, q))) })); };
 /** Tra i riquadri che il punto tocca, il più vicino: con un dito se ne prendono due insieme. */
 const ilPiuVicino = (l: readonly { i: number; r: Rett }[], q: Punto, aria: number): number => l.filter((x) => contiene(allarga(x.r, aria), q)).map((x) => ({ i: x.i, d: Math.hypot(q.x - x.r.x - x.r.w / 2, q.y - x.r.y - x.r.h / 2) })).sort((a, b) => a.d - b.d)[0]?.i ?? -1;
 /** Quale spunta o x sta sotto un punto della pagina: toccandola si cambia com'è andata. -1 se nessuna. */

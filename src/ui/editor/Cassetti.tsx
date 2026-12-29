@@ -1,6 +1,6 @@
 // I cassetti dell'editor: uno per ogni tipo di cosa che si può aggiungere o cambiare.
 import { segnala } from '../assistente/eventi.ts';
-import { useState, type ReactElement } from 'react';
+import { lazy, Suspense, useState, type ReactElement } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Aperture, BookHeart, Gamepad2, Image as Foto1, ImagePlus, Lasso, LayoutPanelTop, MessageCircle, PanelTop, PencilLine, Plus, Shapes, Sparkles, Sticker, StickyNote, Trash2, Type } from 'lucide-react';
 import { sullaPagina } from '../../disegno/misure.ts';
 import { fotoLibera, istantanea, paginaDaFoto, riempiPosti, FORMATI, cambiaFormato, conFoto } from '../../modelli/pagine.ts';
@@ -15,7 +15,9 @@ import { cambiaPreferenze, useLibreria, usePreferenze } from '../usa.ts';
 import { Anteprima, paginaTema } from './anteprime.tsx';
 import { PanAtmosfera } from './Atmosfera.tsx';
 import { Cerchia } from './Cerchia.tsx';
-import { ComeNelGioco, PanComponenti, PanLibreria, PezziMiei, PezzoMio, postoLibero, usaVoce } from './Componenti.tsx';
+import { ComeNelGioco, DaTrascinare, PanCerca, PanComponenti, PanLibreria, PanRaccolta, PezziMiei, PezzoMio, postoLibero, usaVoce } from './Componenti.tsx';
+import { Ovunque } from './Produzione.tsx';
+import { RegolaZone } from './Zone.tsx';
 import { FrecciaEditor, Sezione } from './controlli.tsx';
 import { PanInterazioni } from './Interazioni.tsx';
 import { PanSelezione } from './Selezione.tsx';
@@ -23,29 +25,36 @@ import { Aggiungi, TRANSIZIONI } from './Pagine.tsx';
 import { Prospettiva } from './Prospettiva.tsx';
 import { DaiRicordi } from './Ricordi.tsx';
 import { aggiungiIstantanea } from './istantanea.ts';
+import { NOMI_CASSETTI } from './nomi-cassetti.ts';
 import { useEditore, usePagina, useStato, type Editore, type NomeCassetto } from './stato.ts';
 import { eNomeDato } from '../../nucleo/lingue.ts';
 
 export const CASSETTI: readonly { v: NomeCassetto; nome: string; icona: ReactElement; titolo: string }[] = [
-  { v: 'soggetti', nome: 'Seleziona', icona: <Lasso size={21} />, titolo: 'Scegli il soggetto' },
-  { v: 'interazioni', nome: 'Azioni', icona: <Gamepad2 size={21} />, titolo: 'Soggetti e azioni' },
-  { v: 'testo', nome: 'Testo', icona: <Type size={21} />, titolo: 'Testi e titoli' },
-  { v: 'dialogo', nome: 'Dialoghi', icona: <MessageCircle size={21} />, titolo: 'Dialoghi e scelte' },
-  { v: 'adesivi', nome: 'Adesivi', icona: <Sticker size={21} />, titolo: 'Adesivi' },
-  { v: 'disegna', nome: 'Disegna', icona: <PencilLine size={21} />, titolo: 'Disegna e indica' },
-  { v: 'carta', nome: 'Carta', icona: <StickyNote size={21} />, titolo: 'Carta e nastro' },
-  { v: 'interfaccia', nome: 'Interfaccia', icona: <PanelTop size={21} />, titolo: 'Interfaccia di gioco' },
-  { v: 'foto', nome: 'Foto', icona: <Foto1 size={21} />, titolo: 'Foto e cornici' },
-  { v: 'atmosfera', nome: 'Atmosfera', icona: <Aperture size={21} />, titolo: 'Luce, colore e atmosfera' },
-  { v: 'effetti', nome: 'Effetti', icona: <Sparkles size={21} />, titolo: 'Effetti sopra la scena' },
-  { v: 'pagina', nome: 'Pagina', icona: <LayoutPanelTop size={21} />, titolo: 'Pagina, tema e formato' },
-  { v: 'libreria', nome: 'I miei', icona: <Shapes size={21} />, titolo: 'Preferiti e recenti' },
+  { v: 'soggetti', nome: NOMI_CASSETTI['soggetti']!, icona: <Lasso size={21} />, titolo: 'Scegli il soggetto' },
+  { v: 'interazioni', nome: NOMI_CASSETTI['interazioni']!, icona: <Gamepad2 size={21} />, titolo: 'Soggetti e azioni' },
+  { v: 'testo', nome: NOMI_CASSETTI['testo']!, icona: <Type size={21} />, titolo: 'Testi e titoli' },
+  { v: 'dialogo', nome: NOMI_CASSETTI['dialogo']!, icona: <MessageCircle size={21} />, titolo: 'Dialoghi e scelte' },
+  { v: 'adesivi', nome: NOMI_CASSETTI['adesivi']!, icona: <Sticker size={21} />, titolo: 'Adesivi' },
+  { v: 'disegna', nome: NOMI_CASSETTI['disegna']!, icona: <PencilLine size={21} />, titolo: 'Disegna e indica' },
+  { v: 'carta', nome: NOMI_CASSETTI['carta']!, icona: <StickyNote size={21} />, titolo: 'Carta e nastro' },
+  { v: 'interfaccia', nome: NOMI_CASSETTI['interfaccia']!, icona: <PanelTop size={21} />, titolo: 'Interfaccia di gioco' },
+  { v: 'foto', nome: NOMI_CASSETTI['foto']!, icona: <Foto1 size={21} />, titolo: 'Foto e cornici' },
+  { v: 'atmosfera', nome: NOMI_CASSETTI['atmosfera']!, icona: <Aperture size={21} />, titolo: 'Luce, colore e atmosfera' },
+  { v: 'effetti', nome: NOMI_CASSETTI['effetti']!, icona: <Sparkles size={21} />, titolo: 'Effetti sopra la scena' },
+  { v: 'pagina', nome: NOMI_CASSETTI['pagina']!, icona: <LayoutPanelTop size={21} />, titolo: 'Pagina, tema e formato' },
+  { v: 'libreria', nome: NOMI_CASSETTI['libreria']!, icona: <Shapes size={21} />, titolo: 'Preferiti e recenti' },
 ];
 
 const TESTO = ['etichette', 'testi', 'capitoli'] as const, DIALOGO = ['dialoghi', 'scelte', 'fumetti'] as const, INTERFACCIA = ['hud', 'tasti', 'azioni'] as const, ADESIVI = ['adesivi'] as const, CARTA = ['carta'] as const, EFFETTI = ['effetti'] as const, FRECCE = ['frecce'] as const, CORNICI = ['cornici'] as const;
 
-export function Contenuto({ c }: { c: NomeCassetto }): ReactElement {
+/** Il riconoscimento si carica solo se serve. */
+const PerQuestaFoto = lazy(() => import('./PerQuestaFoto.tsx'));
+
+export const Contenuto = ({ c }: { c: NomeCassetto }): ReactElement => <DaTrascinare><Dentro c={c} /></DaTrascinare>;
+function Dentro({ c }: { c: NomeCassetto }): ReactElement {
+  if (c.startsWith('raccolta-')) return <PanRaccolta id={c.slice(9)} />;
   switch (c) {
+    case 'cerca': return <PanCerca />;
     case 'soggetti': return <PanSelezione />;
     case 'interazioni': return <PanInterazioni />;
     case 'testo': return <PanComponenti gruppi={TESTO} sopra={<PezziMiei di={['testo', 'etichetta', 'capitolo']} />} />;
@@ -58,13 +67,14 @@ export function Contenuto({ c }: { c: NomeCassetto }): ReactElement {
     case 'atmosfera': return <PanAtmosfera />;
     case 'effetti': return <PanEffetti />;
     case 'pagina': return <PanPagina />;
-    case 'libreria': return <PanLibreria />;
+    default: return <PanLibreria />;
   }
 }
 
 function PanAdesivi(): ReactElement {
-  const ed = useEditore(), miei = useLibreria('adesivo');
+  const ed = useEditore(), miei = useLibreria('adesivo'), { ai } = usePreferenze();
   return <PanComponenti gruppi={ADESIVI} sopra={<>
+    {ai && <Suspense fallback={<section className="gruppo-pezzi per-questa-foto" />}><PerQuestaFoto /></Suspense>}
     <ScegliFoto piu tipo="adesivo" className="p" dopo={(v) => importaAdesivi(v, (l) => {
       // Uno solo va subito sulla foto; se sono tanti si scelgono poi dall'elenco
       if (l.length === 1) usaVoce(ed, l[0]!);
@@ -108,7 +118,7 @@ function PanFoto(): ReactElement {
     <button type="button" className="p" onClick={() => setRicordi(true)}><BookHeart size={17} />Dai tuoi ricordi…</button>{ricordi && <DaiRicordi chiudi={() => setRicordi(false)} />}
     {ed.fotoAttiva?.risorsa && <button type="button" className="p" title="Il primo piano del soggetto, su un’istantanea appoggiata in un angolo" onClick={() => void aggiungiIstantanea(ed, ed.fotoAttiva)}><StickyNote size={17} />Istantanea accanto</button>}
     {l.length > 0 && <div className="foto-pagina">{l.map((f) => <button key={f.id} type="button" aria-pressed={scelti.includes(f.id)} aria-label={f.nome} title={f.nome} onClick={() => ed.scegli([f.id])}>{f.risorsa ? <Foto id={f.risorsa} alt="" /> : <span className="senza-foto"><Plus size={18} /></span>}</button>)}</div>}
-    <Strumentini /><h3 className="titoletto">Cornici</h3></>} />;
+    <Strumentini /><header className="titolo-e-comando"><h3 className="titoletto">Cornici</h3>{ed.fotoAttiva && ed.fotoAttiva.cornice.tipo !== 'nessuna' && <Ovunque che="cornice" />}</header></>} />;
 }
 function Strumentini(): ReactElement | null {
   const ed = useEditore(), [storta, setStorta] = useState<ElFoto | null>(null); useStato((s) => s.scelti); const f = ed.fotoAttiva; if (!f) return null;
@@ -118,7 +128,7 @@ function Strumentini(): ReactElement | null {
 function PanEffetti(): ReactElement {
   const ed = useEditore(), l = usePagina().elementi.filter((e) => e.tipo === 'overlay').reverse(), anima = useStato((s) => s.anima);
   return <PanComponenti gruppi={EFFETTI} sopra={<>
-    {l.length > 0 && <section className="effetti-messi" aria-label="Effetti sulla scena"><header><h3>Sulla scena</h3>{l.length > 1 && <button type="button" className="p piccolo vuoto" onClick={() => ed.elimina(l.map((e) => e.id))}>Togli tutti</button>}</header>{l.map((e) => (e.tipo === 'overlay' ? <div key={e.id} className="messo"><Cursore nome={e.nome} valore={e.intensita} min={0} max={100} cambia={(intensita) => ed.cambia<typeof e>(`Intensità di «${e.nome}»`, (q) => ({ ...q, intensita }), 'intensita', [e.id])} /><button type="button" className="pi mini via" aria-label={`Togli «${e.nome}»`} title={`Togli «${e.nome}»`} onClick={() => ed.elimina([e.id])}><Trash2 size={17} /></button></div> : null))}</section>}
+    {l.length > 0 && <section className="effetti-messi" aria-label="Effetti sulla scena"><header><h3>Sulla scena</h3>{l.length > 1 && <button type="button" className="p piccolo vuoto" onClick={() => ed.elimina(l.map((e) => e.id))}>Togli tutti</button>}<Ovunque che="effetti" /></header>{l.map((e) => (e.tipo === 'overlay' ? <div key={e.id} className="messo"><Cursore nome={e.nome} valore={e.intensita} min={0} max={100} cambia={(intensita) => ed.cambia<typeof e>(`Intensità di «${e.nome}»`, (q) => ({ ...q, intensita }), 'intensita', [e.id])} /><button type="button" className="pi mini via" aria-label={`Togli «${e.nome}»`} title={`Togli «${e.nome}»`} onClick={() => ed.elimina([e.id])}><Trash2 size={17} /></button></div> : null))}</section>}
     <Levetta nome="Vedi le animazioni mentre lavori" spiega="Scie, pulviscolo, contorni e adesivi animati" attiva={anima} cambia={(v) => ed.imposta({ anima: v })} /></>} />;
 }
 
@@ -153,7 +163,7 @@ export function PanPagina(): ReactElement {
       <Sezione titolo="Questa pagina" chiusa={pr.pagine.length < 2}><Campo nome="Nome"><Testo value={p.nome} maxLength={80} onChange={(e) => ed.modifica('Nome della pagina', (q) => ({ ...q, nome: e.target.value }), 'nomepag')} /></Campo><Campo nome="Note"><Area value={p.note} placeholder="Non si vedono nella scena, solo nello Storyboard" onChange={(e) => ed.modifica('Note', (q) => ({ ...q, note: e.target.value }), 'notepag')} /></Campo>
         <Cursore nome="Durata in anteprima" valore={p.durata} min={1} max={20} passo={0.5} base={4} unita=" s" cambia={(durata) => ed.modifica('Durata', (q) => ({ ...q, durata }), 'durata')} /><Campo nome="Passaggio alla prossima"><Tendina valore={p.transizione} voci={TRANSIZIONI} cambia={(transizione) => ed.modifica('Transizione', (q) => ({ ...q, transizione }))} /></Campo></Sezione>
       <Sezione titolo="Aiuti sul foglio" chiusa><Levetta nome="Aggancia agli altri elementi" attiva={pref.aggancia} cambia={(aggancia) => cambiaPreferenze({ aggancia })} /><Levetta nome="Guide" attiva={pref.guide} cambia={(guide) => { cambiaPreferenze({ guide }); ed.imposta({}); }} /><Levetta nome="Righelli" spiega="Trascina dal righello per creare una guida" attiva={pref.righelli} cambia={(righelli) => { cambiaPreferenze({ righelli }); ed.tavolo?.adatta(); }} />
-        <div className="riga capo"><button type="button" className="p piccolo" onClick={() => ed.modifica('Guida verticale', (q) => ({ ...q, guide: [...q.guide, { asse: 'x', pos: Math.round(q.w / 2) }] }))}>Guida verticale</button><button type="button" className="p piccolo" onClick={() => ed.modifica('Guida orizzontale', (q) => ({ ...q, guide: [...q.guide, { asse: 'y', pos: Math.round(q.h / 2) }] }))}>Guida orizzontale</button>{p.guide.length > 0 && <button type="button" className="p piccolo" onClick={() => ed.modifica('Togli le guide', (q) => ({ ...q, guide: [] }))}>Togli tutte</button>}</div></Sezione>
+        <div className="riga capo"><button type="button" className="p piccolo" onClick={() => ed.modifica('Guida verticale', (q) => ({ ...q, guide: [...q.guide, { asse: 'x', pos: Math.round(q.w / 2) }] }))}>Guida verticale</button><button type="button" className="p piccolo" onClick={() => ed.modifica('Guida orizzontale', (q) => ({ ...q, guide: [...q.guide, { asse: 'y', pos: Math.round(q.h / 2) }] }))}>Guida orizzontale</button>{p.guide.length > 0 && <button type="button" className="p piccolo" onClick={() => ed.modifica('Togli le guide', (q) => ({ ...q, guide: [] }))}>Togli tutte</button>}</div><RegolaZone /></Sezione>
       <a className="p vuoto" href="#/libreria/temi">Crea un tema tuo<ArrowUpRight size={16} /></a>
     </div>
   );

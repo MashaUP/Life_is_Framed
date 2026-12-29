@@ -59,13 +59,19 @@ Un solo codice per sito, app installata e APK. Tutto gira sul dispositivo. L'uni
 
 **…si sposta un elemento.** Il tavolo ridisegna la pagina riusando i pezzi già pronti (foto regolata, contorni, carte). Al rilascio nasce un passo di cronologia e parte il salvataggio, 0,7 secondi dopo l'ultima modifica.
 
+**…si tocca la scena.** `tavolo.ts` riceve tutte le dita. Un tocco sceglie, due di fila aprono, tenere premuto apre il menu o mostra l'originale; con due dita si ingrandisce la vista o l'elemento, e un colpetto fermo annulla. Le soglie stanno in `src/ui/gesti.ts`, con gli stessi numeri per tutta l'app, e l'elenco che si legge nelle Impostazioni in `modelli/gesti.ts`. Due cose del browser vanno sapute: dopo un gesto manda anche i finti eventi del mouse, che chiuderebbero ciò che si è appena aperto; e dopo un colpo veloce crede che la pagina scorra ancora e butta via il tocco dopo. `ditaMie`, `ditaLibere` e `zittisciClic` servono a questo.
+
+**…si elimina qualcosa.** `dati/cestino.ts` toglie le righe e nella stessa transazione ne mette una copia in `valori`. L'avviso con «Annulla» e la pagina «Eliminati di recente» rimettono la stessa copia. La domanda prima di eliminare resta solo dove una copia non c'è.
+
 **…si porta un ricordo sul foglio.** Una pagina di diario, un ricordo o un altro progetto diventano istantanee e un biglietto (`Ricordi.tsx`). Le foto sono le stesse dell'archivio, non copie; di un progetto si stampa la prima scena com'è in quel momento. L'originale non cambia più insieme alla copia, e le note private non escono dal diario.
 
 **…si chiede qualcosa all'assistente.** La frase diventa un elenco di passi (sotto, [Assistente](#assistente)). I passi lavorano su una copia della scena, la bozza. «Applica» la mette al posto dell'originale in un solo passo di cronologia; se nel frattempo la scena è cambiata, la bozza si rifà.
 
 **…si guarda una storia.** `cinema.ts` tiene il tempo: scena, camera, comparse, passaggi, scelte e suoni. Lo usano Montaggio, Anteprima e video, quindi ciò che si vede montando è ciò che esce. Quando la scena scorre i disegni sono *vivi*: ogni segno a mano alterna quattro versioni di sé, sei volte al secondo. «Si disegna» scopre un elemento lungo il suo stesso tracciato. `perFilmato` applica le scelte della finestra «Esporta» a una copia delle pagine: il progetto non cambia.
 
-**…si esporta.** `rendi.ts` apre le foto originali, crea una tela della misura chiesta e ridisegna tutto. Se il dispositivo non regge quella misura, si riduce e lo dice. Non si fotografa mai lo schermo, quindi maniglie, guide e pannelli non possono finirci dentro. Chi disegna segna ogni file che ha chiesto e non ha trovato: se ne manca uno, l'app lo dice prima di salvare.
+**…si aggiorna l'app Android.** `servizi/aggiorna-apk.ts` legge `version.json` e passa il numero a `AggiornaPlugin.java`, che scarica l'APK di quella release, controlla impronta, nome, versione e firma e lo consegna all'installatore di Android.
+
+**…si esporta.** Il lavoro entra in una coda (`ui/lavori.ts`): la finestra si può chiudere, si continua altrove e alla fine arriva il file. `rendi.ts` apre le foto originali, crea una tela della misura chiesta e ridisegna tutto. Se il dispositivo non regge quella misura, si riduce e lo dice. Non si fotografa mai lo schermo, quindi maniglie, guide e pannelli non possono finirci dentro. Chi disegna segna ogni file che ha chiesto e non ha trovato: se ne manca uno, l'app lo dice prima di salvare.
 
 ## Esportazione
 

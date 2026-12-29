@@ -1,0 +1,6 @@
+/* Il foglio di adesivi: a sinistra la carta com'è, a destra le scelte. */
+.foglio-adesivi { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(260px, 1fr); gap: 28px; align-items: start; }
+.anteprima-foglio { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 260px; padding: 18px; border-radius: var(--r2); background: var(--notte-giu); }
+.anteprima-foglio canvas { max-width: 100%; max-height: 62dvh; box-shadow: 0 8px 30px #0008; background: #fff; }
+.pezzi-foglio { display: grid; gap: 2px; max-height: 220px; margin: 0; padding: 8px 12px; overflow: auto; border: 1.5px solid var(--bruma); border-radius: var(--r2); } .pezzi-foglio legend { padding: 0 6px; color: var(--gesso-2); font-size: var(--t-1); font-weight: 600; } .pezzi-foglio label { display: flex; align-items: center; gap: 10px; min-height: 36px; cursor: pointer; } .pezzi-foglio input { flex: none; width: 19px; height: 19px; accent-color: var(--lavanda); }
+@media (max-width: 760px) { .foglio-adesivi { grid-template-columns: minmax(0, 1fr); } .anteprima-foglio { min-height: 200px; padding: 12px; } .anteprima-foglio canvas { max-height: 40dvh; } }

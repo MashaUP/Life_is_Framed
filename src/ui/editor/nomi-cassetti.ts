@@ -1,0 +1,2 @@
+// I nomi dei cassetti, da soli: servono anche dove l'editor non c'è, come nelle Impostazioni.
+export const NOMI_CASSETTI: Readonly<Record<string, string>> = { cerca: 'Cerca', soggetti: 'Seleziona', interazioni: 'Azioni', testo: 'Testo', dialogo: 'Dialoghi', adesivi: 'Adesivi', disegna: 'Disegna', carta: 'Carta', interfaccia: 'Interfaccia', foto: 'Foto', atmosfera: 'Atmosfera', effetti: 'Effetti', pagina: 'Pagina', libreria: 'I miei' };

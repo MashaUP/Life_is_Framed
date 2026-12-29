@@ -85,7 +85,7 @@ describe('organizzare una scena', { concurrency: false }, () => {
   });
 
   it('da una scena sola si continua una storia, e si incolla da una scena all’altra', async () => {
-    const tipo = async (): Promise<string> => (await st()).tipo, livello = async (n: string): Promise<void> => { await scheda3('Livelli'); await pannello().locator('li', { hasText: n }).locator('.nome-livello').last().click(); }; assert.equal(await tipo(), 'scena'); assert.equal(await P().locator('.striscia').count(), 0);
+    const tipo = async (): Promise<string> => (await st()).tipo, livello = async (n: string): Promise<void> => { await scheda3('Livelli'); await pannello().locator('.nome-livello', { hasText: new RegExp(`^${n}`) }).first().click(); }; assert.equal(await tipo(), 'scena'); assert.equal(await P().locator('.striscia').count(), 0);
     await livello('Stella'); await P().keyboard.press('Control+c'); await cassetto('Pagina'); await P().locator('.cassetto').getByRole('button', { name: 'Aggiungi una scena' }).click(); await P().getByRole('menuitem', { name: 'Vuota, come questa' }).click(); await finche(st, (x) => x.pagine === 2 && x.indice === 1 && x.tipo === 'storia', 'seconda scena'); await P().locator('.striscia').waitFor();
     await P().keyboard.press('Control+v'); await finche(st, (x) => x.elementi.some((e) => e.nome === 'Stella'), 'stella nella seconda scena');
     // Un soggetto è una parte della sua foto: da solo in un'altra scena non può stare, e lo dice

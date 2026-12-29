@@ -1,6 +1,6 @@
 // Impostazioni: preferenze, scorciatoie, dati e backup, informazioni. Ogni voce ha effetto subito.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from 'react';
-import { ClipboardCopy, Download, FileUp, FolderSync, HardDriveDownload, ListChecks, RefreshCw, RotateCcw, ShieldCheck, Trash2, X } from 'lucide-react';
+import { ClipboardCopy, Download, FileUp, FolderSync, HardDriveDownload, ListChecks, RefreshCw, RotateCcw, ShieldCheck, Smartphone, Trash2, X } from 'lucide-react';
 import { controllaArchivio, leggiBackup, NOMI_DATI, type Anteprima, type Controllo, type Parte } from '../dati/backup.ts';
 import { ascolta, rendiPersistente, spazio, svuotaTutto, togli, type NomeTabella, type Spazio } from '../dati/db.ts';
 import { dimentica, dimenticaTutto, leggiNomi, type NomeImparato } from '../ai/impara.ts';
@@ -8,31 +8,37 @@ import { eliminaInsieme, pulisciRisorse } from '../dati/progetti.ts';
 import { fornitori } from '../ai/fornitori.ts';
 import { NOMI_LINGUE } from '../modelli/azioni.ts';
 import { TEMI } from '../modelli/temi.ts';
-import { APK, VERSIONE } from '../servizi/aggiornamenti.ts';
+import { VERSIONE } from '../servizi/aggiornamenti.ts';
 import { cartellaPossibile, chiamaDispositivo, collega, nonPiu, quandoCambiaCartella, riprendi, scegliCartella, scollega, sincronizza, statoCartella, tieniLo, togliDispositivo, type Eliminata } from '../servizi/cartella.ts';
 import { report } from '../servizi/diagnostica.ts';
 import { installa, quandoCambiaInstalla, siPuoInstallare } from '../servizi/installa.ts';
-import { apriLink, installata, nativo } from '../servizi/piattaforma.ts';
+import { installata, nativo } from '../servizi/piattaforma.ts';
 import { programmaCopia, quandoCambiaCopia, statoCopia, togliSecondaCopia } from '../servizi/seconda-copia.ts';
-import { lasciaArrivo, useArrivo } from './arrivi.ts';
-import { avvisa, chiediTesto, conferma, segnalaErrore } from './avvisi.tsx';
+import { lasciaArrivo, seSfida, useArrivo } from './arrivi.ts';
+import { avvisa, chiediTesto, conferma, segnalaErrore, useMessaggi } from './avvisi.tsx';
 import { Campo, fa, Finestra, Levetta, peso, Scelte, Schede, Tendina } from './comuni.tsx';
 import { faiBackup } from './copie.ts';
 import { COMANDI, combinazione, scritti, tastiDi, type Comando } from './editor/scorciatoie.ts';
 import { usePercorso, vai } from './percorso.ts';
 import { Aggiornamento, Sostegno } from './pezzi.tsx';
 import { cambiaPreferenze, caricaLibreria, caricaPreferenze, useLibreria, useLink, usePreferenze, useTelefono } from './usa.ts';
-import { linguaApp, t, tn } from '../nucleo/lingue.ts';
+import { linguaApp, ora, t, tn } from '../nucleo/lingue.ts';
+import { ChiudiDiario } from './diario/Chiuso.tsx';
+import { Aggiornamenti } from './impostazioni/Aggiornamenti.tsx';
+import { Dita } from './impostazioni/Dita.tsx';
+import { EliminatiDiRecente } from './impostazioni/Eliminati.tsx';
+import { RicordiFuori } from './impostazioni/RicordiFuori.tsx';
+import { togliRicordi } from './ricordi-fuori.ts';
 import { SceltaLingua } from './lingua.tsx';
 
-const SCHEDE = [['', 'Generali'], ['scorciatoie', 'Scorciatoie'], ['dati', 'Dati e backup'], ['informazioni', 'Informazioni']] as const;
+const SCHEDE: readonly (readonly [string, string])[] = [['', 'Generali'], ['gesti', 'Con le dita'], ['scorciatoie', 'Scorciatoie'], ['dati', 'Dati e backup'], ['eliminati', 'Eliminati'], ...(nativo ? [['aggiornamenti', 'Aggiornamenti'] as const] : []), ['informazioni', 'Informazioni']];
 export function Impostazioni(): ReactElement {
   const s = usePercorso()[1] ?? '';
   return (
     <div className="pagina-area impostazioni">
       <header className="testata"><h1>Impostazioni</h1></header>
       <Schede etichetta="Sezioni delle impostazioni" base="impostazioni" voci={SCHEDE} attiva={s} />
-      {s === 'scorciatoie' ? <Scorciatoie /> : s === 'dati' ? <Dati /> : s === 'informazioni' ? <Informazioni /> : <Generali />}
+      {s === 'gesti' ? <Dita /> : s === 'scorciatoie' ? <Scorciatoie /> : s === 'dati' ? <Dati /> : s === 'eliminati' ? <EliminatiDiRecente /> : s === 'aggiornamenti' && nativo ? <Aggiornamenti /> : s === 'informazioni' ? <Informazioni /> : <Generali />}
     </div>
   );
 }
@@ -50,10 +56,15 @@ function Generali(): ReactElement {
   return (
     <div className="gruppi-impostazioni">
       <section><h2>Lingua</h2><Campo nome="Lingua dell’app"><SceltaLingua /></Campo><p className="tenue">Cambiandola l’app si ricarica. I testi che hai scritto tu restano come sono.</p></section>
-      <section><h2>Aspetto</h2><div className="campo"><span className="nome">Densità</span><Scelte etichetta="Densità" valore={p.densita} voci={[{ v: 'compatta', nome: 'Compatta' }, { v: 'standard', nome: 'Standard' }, { v: 'spaziosa', nome: 'Spaziosa' }]} cambia={(densita) => cambiaPreferenze({ densita })} /></div><p className="tenue">Stringe o allarga tutto insieme: testi, comandi e schede.</p>{!telefono && <Levetta nome="Barra laterale stretta" spiega="Solo le icone: i nomi compaiono passandoci sopra" attiva={p.barraStretta} cambia={(barraStretta) => cambiaPreferenze({ barraStretta })} />}</section>
+      <section><h2>Aspetto</h2><div className="campo"><span className="nome">Colori</span><Scelte capo etichetta="Colori" valore={p.aspetto} voci={[{ v: 'scuro', nome: 'Scuri' }, { v: 'chiaro', nome: 'Chiari' }, { v: 'contrasto', nome: 'Alto contrasto' }, { v: 'sistema', nome: 'Come il dispositivo' }]} cambia={(aspetto) => cambiaPreferenze({ aspetto })} /></div><p className="tenue">Le scene e il quaderno restano come sono: cambia solo l’app intorno.</p>
+        <div className="campo"><span className="nome">Grandezza delle scritte</span><Scelte etichetta="Grandezza delle scritte" valore={String(p.testo) as '100' | '125' | '150'} voci={[{ v: '100', nome: 'Normali' }, { v: '125', nome: 'Grandi' }, { v: '150', nome: 'Molto grandi' }]} cambia={(v) => cambiaPreferenze({ testo: Number(v) as 100 | 125 | 150 })} /></div>
+        <div className="campo"><span className="nome">Densità</span><Scelte etichetta="Densità" valore={p.densita} voci={[{ v: 'compatta', nome: 'Compatta' }, { v: 'standard', nome: 'Standard' }, { v: 'spaziosa', nome: 'Spaziosa' }]} cambia={(densita) => cambiaPreferenze({ densita })} /></div><p className="tenue">Stringe o allarga tutto insieme: testi, comandi e schede.</p>{!telefono && <Levetta nome="Barra laterale stretta" spiega="Solo le icone: i nomi compaiono passandoci sopra" attiva={p.barraStretta} cambia={(barraStretta) => cambiaPreferenze({ barraStretta })} />}</section>
       <section><h2>I progetti nuovi</h2><div className="due"><Campo nome="Tema"><Tendina valore={p.tema} voci={[...TEMI.map((t) => ({ v: t.id, nome: t.nome })), ...miei.map((v) => ({ v: v.dati.id, nome: v.nome, }))]} cambia={(tema) => cambiaPreferenze({ tema })} /></Campo><Campo nome="Lingua delle azioni"><Tendina valore={p.lingua} voci={NOMI_LINGUE} cambia={(lingua) => cambiaPreferenze({ lingua })} /></Campo></div><p className="tenue">I progetti già iniziati non cambiano. I temi si vedono e si creano nella <a href="#/libreria/temi">Libreria</a>.</p></section>
       <section><h2>Sul foglio</h2><Levetta nome="Aggancia agli altri elementi" spiega="Mentre trascini, bordi e centri si allineano da soli" attiva={p.aggancia} cambia={(aggancia) => cambiaPreferenze({ aggancia })} /><Levetta nome="Mostra le guide" attiva={p.guide} cambia={(guide) => cambiaPreferenze({ guide })} /><Levetta nome="Mostra i righelli" attiva={p.righelli} cambia={(righelli) => cambiaPreferenze({ righelli })} /></section>
-      <section><h2>Movimento</h2><Levetta nome="Animazioni" spiega="Contorni che tremano, transizioni e luci nella Home" attiva={p.animazioni} cambia={(animazioni) => cambiaPreferenze({ animazioni })} /></section>
+      <section><h2>Nell’editor</h2><Levetta nome="Modalità essenziale" spiega="Meno cassetti e meno sezioni. Il resto torna con «Mostra tutto»" attiva={p.essenziale} cambia={(essenziale) => cambiaPreferenze({ essenziale })} /><Levetta nome="Consigli nella barra" spiega="Un suggerimento alla volta, dopo ciò che hai appena fatto" attiva={p.consigli.accesi} cambia={(accesi) => cambiaPreferenze({ consigli: { accesi, rifiuti: 0 } })} /></section>
+      <ChiudiDiario />
+      {nativo && <RicordiFuori />}
+      <section><h2>Movimento</h2><Levetta nome="Animazioni" spiega="Contorni che tremano, transizioni e luci nella Home" attiva={p.animazioni} cambia={(animazioni) => cambiaPreferenze({ animazioni })} /><Levetta nome="Profondità" spiega="Guardando una scena, inclini il telefono e il soggetto si stacca appena dallo sfondo. Con il mouse basta muoverlo" attiva={p.profondita} spenta={!p.animazioni} cambia={(profondita) => cambiaPreferenze({ profondita })} /></section>
       {ai && <section><h2>Riconoscimento automatico</h2><Levetta nome="Riconosci soggetti e cose nelle foto" spiega={<>{ai.descrizione} La prima volta scarica {peso(ai.scarica)}, poi funziona anche senza rete. Senza, restano tutti gli altri strumenti di selezione.</>} attiva={p.ai} cambia={(v) => cambiaPreferenze({ ai: v })} />{!p.ai && scaricato && <button type="button" className="p piccolo" onClick={() => void caches.delete('lif-ai-1').then(() => { setScaricato(false); avvisa('Dati del riconoscimento tolti dal dispositivo'); }).catch((e: unknown) => segnalaErrore(e))}>Togli i dati scaricati</button>}{p.ai && <NomiImparati attivo={p.nomiMiei} />}</section>}
       <section><h2>Rete</h2><Levetta nome="Controlla novità e collegamenti" spiega="Legge due piccoli file pubblici da GitHub: la versione più recente e gli indirizzi di Ko-fi e Discord. Non invia niente di tuo." attiva={p.rete} cambia={(rete) => cambiaPreferenze({ rete })} /></section>
       <section><h2>Spiegazioni</h2><Levetta nome="Spiega gli strumenti la prima volta" spiega="Due righe quando apri qualcosa di nuovo" attiva={!p.impara.spento} cambia={(si) => cambiaPreferenze({ impara: { ...p.impara, spento: !si } })} /><p><a href="#/impara">Le lezioni</a> si possono rifare quando vuoi.</p></section>
@@ -96,9 +107,9 @@ function Dati(): ReactElement {
   const apri = async (f: File): Promise<void> => { setLavora('Controllo il file…'); try { const x = await leggiBackup(f); if (x.tipo === 'libreria') { lasciaArrivo(x); vai('/libreria/pacchetti'); } else setA(x); } catch (e) { segnalaErrore(e, 'Non riesco a leggere il backup.'); } finally { setLavora(''); } };
   const applica = async (come: 'unisci' | 'sostituisci'): Promise<void> => {
     if (come === 'sostituisci' && !(await conferma({ titolo: 'Sostituire tutto quello che c’è adesso?', testo: 'Progetti, diario, collezione e preferenze di questo dispositivo vengono cancellati e rimpiazzati con il contenuto del backup.', si: 'Sostituisci tutto', pericolo: true }))) return;
-    const b = a!; setA(null); setLavora('Ripristino…'); try { const n = await b.applica(come); await caricaPreferenze(); await caricaLibreria(); conta(); avvisa(n.scritti ? 'Ripristino completato' : 'Avevi già tutto quello che c’è nel backup'); } catch (e) { segnalaErrore(e, 'Il ripristino non è riuscito: i dati di prima sono ancora al loro posto.'); } finally { setLavora(''); }
+    const b = a!; setA(null); setLavora('Ripristino…'); try { const n = await b.applica(come); await caricaPreferenze(); await caricaLibreria(); conta(); if (b.tipo === 'progetto' && await seSfida(n.progettoId)) return; avvisa(n.scritti ? 'Ripristino completato' : 'Avevi già tutto quello che c’è nel backup'); } catch (e) { segnalaErrore(e, 'Il ripristino non è riuscito: i dati di prima sono ancora al loro posto.'); } finally { setLavora(''); }
   };
-  const cancella = async (): Promise<void> => { const parola = t('CANCELLA'), scritto = await chiediTesto('Cancellare tutti i dati?', '', { nome: `Scrivi ${parola} per confermare`, si: 'Cancella tutto', testo: 'Progetti, foto importate, diario, collezione e preferenze spariscono da questo dispositivo, senza possibilità di recupero. Fai prima un backup.' }); if (scritto?.trim().toUpperCase() !== parola.toUpperCase()) { if (scritto) avvisa('Non ho cancellato niente.'); return; } try { if (nativo) await togliSecondaCopia(); await svuotaTutto(); await caches.delete('lif-condivisi').catch(() => false); location.hash = '/'; location.reload(); } catch (e) { segnalaErrore(e); } };
+  const cancella = async (): Promise<void> => { const parola = t('CANCELLA'), scritto = await chiediTesto('Cancellare tutti i dati?', '', { nome: `Scrivi ${parola} per confermare`, si: 'Cancella tutto', testo: 'Progetti, foto importate, diario, collezione e preferenze spariscono da questo dispositivo, senza possibilità di recupero. Fai prima un backup.' }); if (scritto?.trim().toUpperCase() !== parola.toUpperCase()) { if (scritto) avvisa('Non ho cancellato niente.'); return; } try { if (nativo) { await togliSecondaCopia(); await togliRicordi(); } await svuotaTutto(); await caches.delete('lif-condivisi').catch(() => false); location.hash = '/'; location.reload(); } catch (e) { segnalaErrore(e); } };
   const q = s && s.totale ? Math.min(100, (s.usato / s.totale) * 100) : 0, cartella = useSyncExternalStore(quandoCambiaCartella, () => statoCartella().collegata);
   return (
     <div className="gruppi-impostazioni">
@@ -174,13 +185,21 @@ function Licenze({ chiudi }: { chiudi: () => void }): ReactElement {
   return <Finestra titolo="Licenze" ampia chiudi={chiudi}><pre className="licenze">{t || 'Un attimo…'}</pre></Finestra>;
 }
 
+/** Gli avvisi già spariti, con l'ora: per esempio dove è finito un file. Restano solo finché l'app è aperta, e nel report non ci vanno. */
+function UltimiMessaggi(): ReactElement | null {
+  const l = useMessaggi(); if (!l.length) return null;
+  return <section><h2>Gli ultimi messaggi</h2><ul className="lista-semplice ultimi-messaggi">{l.map((x, i) => <li key={i} className={x.errore ? 'errore' : undefined}><span>{x.testo}</span><time className="minuto">{ora(x.quando)}</time></li>)}</ul><p className="tenue">Gli ultimi dieci, finché l’app resta aperta.</p></section>;
+}
+
 function Informazioni(): ReactElement {
-  const [licenze, setLicenze] = useState(false), { links } = useLink(), pronta = useSyncExternalStore(quandoCambiaInstalla, siPuoInstallare), android = /Android/i.test(navigator.userAgent), ios = /iPhone|iPad/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const [licenze, setLicenze] = useState(false), { links } = useLink(), pronta = useSyncExternalStore(quandoCambiaInstalla, siPuoInstallare), ios = /iPhone|iPad/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const copia = async (): Promise<void> => { try { await navigator.clipboard.writeText(await report()); avvisa('Report copiato: incollalo nella segnalazione'); } catch (e) { segnalaErrore(e, 'Non riesco a copiare.'); } }, L = ({ v, testo }: { v: (typeof links)['kofi']; testo: string }): ReactElement | null => (v.enabled ? <a href={v.url} target="_blank" rel="noopener noreferrer">{testo}</a> : null);
   return (
     <div className="gruppi-impostazioni">
-      <section><h2>Life is Framed {VERSIONE}</h2><p>Trasforma le tue foto in scene di un’avventura narrativa: contorni disegnati a mano, nomi, azioni, dialoghi, pagine di diario. Più uno scaffale per i giochi che hai amato.</p><div className="riga capo"><Aggiornamento className="p primo" /><button type="button" className="p" onClick={() => void copia()}><ClipboardCopy size={17} />Copia il report diagnostico</button></div><p className="tenue">Il report contiene versione, browser, spazio e ultimi errori. Niente titoli, testi, foto o luoghi.</p></section>
-      {!installata() && <section><h2>Sul tuo dispositivo</h2>{pronta ? <><p>Installata, l’app si apre da sola in una finestra e funziona anche senza rete.</p><button type="button" className="p primo" style={{ justifySelf: 'start' }} onClick={() => void installa().then((si) => { if (si) avvisa('Installata'); })}><Download size={17} />Installa l’app</button></> : ios ? <p>Su iPhone e iPad: apri il menu Condividi di Safari e scegli «Aggiungi alla schermata Home».</p> : <p>Dal menu del browser scegli «Installa app» o «Aggiungi a schermata Home»: funziona anche senza rete.</p>}{android && <p className="tenue">C’è anche il <button type="button" className="link" onClick={() => apriLink(APK)}>pacchetto APK</button>, da installare a mano.</p>}</section>}
+      <section><h2>Life is Framed {VERSIONE}</h2><p>Trasforma le tue foto in scene di un’avventura narrativa: contorni disegnati a mano, nomi, azioni, dialoghi, pagine di diario. Più uno scaffale per i giochi che hai amato.</p><div className="riga capo">{nativo ? <a className="p primo" href="#/impostazioni/aggiornamenti">Aggiornamenti</a> : <Aggiornamento className="p primo" />}<button type="button" className="p" onClick={() => void copia()}><ClipboardCopy size={17} />Copia il report diagnostico</button></div><p className="tenue">Il report contiene versione, browser, spazio e ultimi errori. Niente titoli, testi, foto o luoghi.</p></section>
+      {!installata() && <section><h2>Sul tuo dispositivo</h2>{pronta ? <><p>Installata, l’app si apre da sola in una finestra e funziona anche senza rete.</p><button type="button" className="p primo" style={{ justifySelf: 'start' }} onClick={() => void installa().then((si) => { if (si) avvisa('Installata'); })}><Download size={17} />Installa l’app</button></> : ios ? <p>Su iPhone e iPad: apri il menu Condividi di Safari e scegli «Aggiungi alla schermata Home».</p> : <p>Dal menu del browser scegli «Installa app» o «Aggiungi a schermata Home»: funziona anche senza rete.</p>}</section>}
+      {!nativo && <section><h2>L’app per Android</h2><p>La stessa app in un file APK: salva le foto nella galleria e compare nel menu «Condividi» del telefono.</p><p><a className="p" href="#/scarica"><Smartphone size={17} />Scarica l’APK</a></p></section>}
+      <UltimiMessaggi />
       <Sostegno />
       <section><h2>Collegamenti</h2><p className="collegamenti"><L v={links.discord} testo="Discord" /><L v={links.github} testo="Codice sorgente" /><L v={links.changelog} testo="Novità delle versioni" /><L v={links.documentation} testo="Guida" /><L v={links.bugs} testo="Segnala un problema" /><L v={links.ideas} testo="Proponi un’idea" /></p></section>
       <section><h2>Chiarezza</h2><p>Life is Framed è un progetto gratuito fatto da appassionati, ispirato alle avventure narrative e in particolare a Life is Strange. Non è affiliato, sponsorizzato o approvato da Square Enix, Dontnod Entertainment o Deck Nine. Life is Strange è un marchio di Square Enix.</p><p>Contorni, tasti, adesivi, carte, modelli e scena iniziale sono originali: l’app non contiene immagini, loghi, musiche o testi presi dai giochi. Le copertine della Collezione le aggiungi tu.</p></section>

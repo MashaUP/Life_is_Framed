@@ -311,4 +311,4 @@ const MOSSI: ReadonlySet<string> = new Set(['grana', 'luce', 'nebbia', 'scie', '
 /** C'è qualcosa di disegnato a mano, che animandosi si ridisegna di continuo. */
 export const haMano = (p: Pagina): boolean => p.elementi.some((e) => e.visibile && ((e.tipo === 'soggetto' && e.contorno.visibile) || e.tipo === 'freccia' || e.tipo === 'prompt' || e.tipo === 'glifo' || (e.tipo === 'adesivo' && !!e.disegno) || e.tipo === 'hud' || (e.tipo === 'etichetta' && e.frecciaVisibile)));
 /** C'è qualcosa che si muove, nell'anteprima e nei video? */
-export const siMuove = (p: Pagina): boolean => (!p.fermi && haMano(p)) || animati(p).length > 0 || p.elementi.some((e) => e.visibile && ((e.tipo === 'overlay' && MOSSI.has(e.effetto)) || (e.tipo === 'hud' && e.componente === 'spirale') || (e.tipo === 'mirino' && e.registra)));
+export const siMuove = (p: Pagina): boolean => (!p.fermi && haMano(p)) || animati(p).length > 0 || p.elementi.some((e) => e.visibile && ((e.tipo === 'overlay' && MOSSI.has(e.effetto)) || (e.tipo === 'hud' && e.componente === 'spirale') || (e.tipo === 'mirino' && e.registra) || (e.tipo === 'confronto' && !!e.scorre)));

@@ -1,6 +1,6 @@
 // Controllo dei dati che arrivano da fuori (backup, progetti condivisi, pacchetti della Libreria). Ciò che manca prende il valore di partenza,
 // ciò che ha un tipo sbagliato viene scartato: un file rovinato non deve mai rompere l'app né sostituire dati buoni.
-import type { Elemento, Entrata, Foglio, MossaCamera, Pagina, ProfiloEsportazione, Progetto, Punto, Risorsa, TipoElemento, TipoProgetto, TipoRisorsa, TracciaAudio, Tratto } from '../nucleo/tipi.ts';
+import type { Elemento, Entrata, Foglio, MossaCamera, Pagina, ProfiloEsportazione, Progetto, Punto, Risorsa, Sfida, TipoElemento, TipoProgetto, TipoRisorsa, TracciaAudio, Tratto } from '../nucleo/tipi.ts';
 import { SCHEMA_PROGETTO } from '../nucleo/tipi.ts';
 import { creaAdesivo, creaCapitolo, creaConfronto, creaDialogo, creaDisegno, creaEtichetta, creaFoto, creaFreccia, creaFumetto, creaGlifo, creaHud, creaMirino, creaNota, creaOverlay, creaPagina, creaProgetto, creaPrompt, creaScelta, creaSoggetto, creaTesto, frecciaTasti, NOMI_EFFETTI, NOMI_HUD, NOMI_TIPO, regolazioniBase, temaDi } from '../nucleo/valori.ts';
 import { trattiValidi } from '../nucleo/tratti.ts';
@@ -55,6 +55,7 @@ export function elementoValido(x: unknown): Elemento | null {
   if (e.tipo === 'foto') { const q = x.prospettiva; delete e.prospettiva; if (eOggetto(q) && typeof q.per === 'string' && typeof q.da === 'string' && Array.isArray(q.angoli) && q.angoli.length === 4 && q.angoli.every((a) => eOggetto(a) && Number.isFinite(a.x) && Number.isFinite(a.y))) e.prospettiva = { per: q.per, da: q.da, w: fra(q.w, 1, 100_000, 1), h: fra(q.h, 1, 100_000, 1), stira: fra(q.stira, -1, 1, 0), angoli: (q.angoli as { x: number; y: number }[]).map((a) => ({ x: fra(a.x, 0, 1, 0), y: fra(a.y, 0, 1, 0) })) as [Punto, Punto, Punto, Punto] }; }
   if (e.tipo === 'foto') { const q = x.cambio; delete e.cambio; if (eOggetto(q) && eOggetto(q.verso)) e.cambio = { verso: completa(regolazioniBase(), q.verso), dopo: fra(q.dopo, 0, 3600, 1), durata: fra(q.durata, 0.05, 600, 3) }; }
   if (e.tipo === 'soggetto') e.contorno.tratti = trattiValidi(e.contorno.tratti);
+  if (e.tipo === 'confronto' && e.scorre !== true) delete e.scorre;
   if (e.tipo === 'adesivo' && !coloreBuono(e.tinta)) delete e.tinta;
   if (e.tipo === 'prompt') { const v = x.punta; delete e.punta; if (eOggetto(x.freccia)) e.freccia = completa(frecciaTasti(t), x.freccia); else delete e.freccia; if (e.freccia && eOggetto(v) && Number.isFinite(v.x) && Number.isFinite(v.y)) e.punta = { x: v.x as number, y: v.y as number }; const q = una(['nessuno', 'spenti', 'chiari'] as const, e.altriTasti); if (q) e.altriTasti = q; else delete e.altriTasti; }
   // Un'opzione può non avere un tasto: senza tasto resta senza tasto, invece di prendere quello di partenza
@@ -92,11 +93,12 @@ export function paginaValida(x: unknown): Pagina | null {
   return { ...p, w: Math.min(20000, Math.max(40, p.w)), h: Math.min(20000, Math.max(40, p.h)), elementi: el.map((e) => ({ ...e, soggetto: e.soggetto && ids.has(e.soggetto) ? e.soggetto : null, dietro: e.dietro && ids.has(e.dietro) ? e.dietro : null })) };
 }
 
+function sfidaValida(x: unknown): Sfida | null { return eOggetto(x) && typeof x.id === 'string' && x.id && (x.ruolo === 'mia' || x.ruolo === 'ricevuta' || x.ruolo === 'risposta') ? { id: x.id.slice(0, 60), ruolo: x.ruolo, chi: parole(x.chi, 40).trim(), ...(typeof x.da === 'string' && x.da.trim() ? { da: parole(x.da, 40).trim() } : {}), messaggio: parole(x.messaggio, 200).trim() } : null; }
 export function progettoValido(x: unknown): Progetto | null {
   if (!eOggetto(x) || typeof x.id !== 'string' || !x.id) return null;
   if (typeof x.schema === 'number' && x.schema > SCHEMA_PROGETTO) throw new Error('Questo progetto è stato creato con una versione più recente di Life is Framed: aggiorna l’app per aprirlo.');
   const p = completa(creaProgetto('scena'), { ...x, pagine: [] }), pagine = Array.isArray(x.pagine) ? x.pagine.map(paginaValida).filter((q): q is Pagina => !!q) : [];
-  const scene = new Set(pagine.map((q) => q.id)), suoni = Array.isArray(x.audio) ? x.audio.map((a) => traccia(a, scene)).filter((a): a is TracciaAudio => !!a).slice(0, 200) : []; delete p.audio; if (suoni.length) p.audio = suoni;
+  const scene = new Set(pagine.map((q) => q.id)), suoni = Array.isArray(x.audio) ? x.audio.map((a) => traccia(a, scene)).filter((a): a is TracciaAudio => !!a).slice(0, 200) : []; delete p.audio; if (suoni.length) p.audio = suoni; const cartella = parole(x.cartella, 60).trim(); if (cartella) p.cartella = cartella; else delete p.cartella; const sfida = sfidaValida(x.sfida); if (sfida) p.sfida = sfida; else delete p.sfida;
   // Una scelta porta solo a scene che esistono
   const unite = pagine.map(({ poi, ...q }) => ({ ...q, ...(typeof poi === 'string' && (poi === 'fine' || (scene.has(poi) && poi !== q.id)) ? { poi } : {}), elementi: q.elementi.map((e) => (e.tipo === 'scelta' && e.opzioni.some((o) => o.vai && !scene.has(o.vai)) ? { ...e, opzioni: e.opzioni.map((o) => (o.vai && !scene.has(o.vai) ? { ...o, vai: null } : o)) } : e)) }));
   return { ...p, schema: SCHEMA_PROGETTO, tipo: Object.hasOwn(NOMI_TIPO, p.tipo) ? p.tipo : ('scena' as TipoProgetto), pagine: unite.length ? unite : [creaPagina()] };

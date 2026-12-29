@@ -500,6 +500,8 @@ function mirino(c: Contesto, e: ElMirino): void {
   if (e.mostra.esposizione) { const L = Math.min(e.h * 0.34, 300), ex = x - m * 0.9; for (let i = -6; i <= 6; i++) { const yy = (-i * L) / 12, q = i % 3 === 0; linea([{ x: ex - (q ? 16 : 9), y: yy }, { x: ex, y: yy }], q ? 2.6 : 1.6, 0.9); } const yy = (-limita(e.esposizione, -2, 2) / 2) * (L / 2); g.fillStyle = '#ffb27a'; g.beginPath(); g.moveTo(ex + 5, yy); g.lineTo(ex + 18, yy - 8); g.lineTo(ex + 18, yy + 8); g.closePath(); g.fill(); testo('+', ex - 8, -L / 2 - st.corpo * 0.8, 'centro'); testo('−', ex - 8, L / 2 + st.corpo * 0.8, 'centro'); }
 }
 
+/** La linea parte dal bordo destro, dove si vede solo la prima foto, e arriva a scoprire tutta la seconda. In un video lo fa una volta sola, lasciando il tempo di guardare all'inizio e alla fine. */
+function passaDaSola(c: Contesto): number { const u = c.scena ? limita((c.scena.t / c.scena.durata - 0.14) / 0.6, 0, 1) : limita(((c.tempo % 6) - 0.8) / 3, 0, 1), q = u * u * (3 - 2 * u); return 1.12 - 1.24 * q; }
 function confronto(c: Contesto, e: ElConfronto): void {
   const { g } = c, A = c.risorse.immagine(e.prima), B = c.risorse.immagine(e.dopo), x = e.w / 2, y = e.h / 2;
   const posa = (img: ReturnType<typeof c.risorse.immagine>, r: Rett, nome: string): void => {
@@ -507,7 +509,7 @@ function confronto(c: Contesto, e: ElConfronto): void {
     const k = Math.max(r.w / img.width, r.h / img.height), w = img.width * k, h = img.height * k;
     g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(img, r.x + (r.w - w) / 2, r.y + (r.h - h) / 2, w, h); g.restore();
   };
-  const tutto = centrato(e.w, e.h), taglio = c.animato && e.anima !== 'nessuna' ? 0.5 + 0.42 * Math.sin(c.tempo * 1.1) : e.taglio;
+  const tutto = centrato(e.w, e.h), taglio = c.animato && e.scorre && e.disposizione === 'divisa' ? passaDaSola(c) : c.animato && e.anima !== 'nessuna' ? 0.5 + 0.42 * Math.sin(c.tempo * 1.1) : e.taglio;
   let eti: [Punto, Punto] = [{ x: -x + 34, y: -y + 26 }, { x: x - 34, y: -y + 26 }];
   if (e.disposizione === 'affiancata') {
     const o = e.orientamento === 'orizzontale', s = 7;

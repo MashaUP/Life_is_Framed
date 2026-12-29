@@ -58,6 +58,18 @@ describe('assistente: dalle parole ai passi', () => {
   it('ciò che non capisce non diventa un passo', () => { for (const f of ['asdf qwerty', '', '???', 'il sole è una stella e domani piove']) assert.equal(capisci(f, { ...SCENA, area: '', aperto: false }).filter((p) => p.strumento !== 'cerca').length, 0, f); });
 });
 
+describe('assistente: su ciò che è scelto nella scena', () => {
+  const CON: Momento = { ...SCENA, scelti: 1, scelto: 'testo' } as Momento, SOGG: Momento = { ...SCENA, scelti: 1, scelto: 'soggetto' } as Momento;
+  const FRASI: [string, string, Momento?][] = [
+    ['più grande', 'ritocca{"che":"scelto","misura":30}'], ['molto più piccolo', 'ritocca{"che":"scelto","misura":-50}'], ['rosso', 'ritocca{"che":"scelto","colore":"#e0474f"}'], ['spostalo in alto', 'ritocca{"che":"scelto","dove":"alto"}'], ['toglilo', 'togli{"che":["scelto"]}'],
+    ['bigger', 'ritocca{"che":"scelto","misura":30}'], ['plus petit', 'ritocca{"che":"scelto","misura":-25}'], ['nach oben', 'ritocca{"che":"scelto","dove":"alto"}'], ['rojo', 'ritocca{"che":"scelto","colore":"#e0474f"}'], ['cambialo in «Ciao»', 'ritocca{"che":"scelto","testo":"Ciao"}'],
+    ['rosso e più spesso', 'contorno{"colore":"#e0474f","spessore":"spesso"}', SOGG],
+  ];
+  for (const [f, atteso, m] of FRASI) it(f, () => { assert.equal(passi(f, m ?? CON), atteso); });
+  it('se si nomina altro, vale la frase intera e non la cosa scelta', () => { for (const f of ['aggiungi la pioggia', 'contorno bianco al gatto', 'togli gli adesivi', 'formato quadrato', 'esporta in pdf']) { assert.equal(passi(f, CON), passi(f), f); assert.ok(!passi(f, CON).includes('scelto'), f); } });
+  it('senza niente di scelto le stesse due parole non toccano la scena a caso', () => { assert.ok(!passi('più grande').includes('scelto')); assert.ok(!passi('toglilo').includes('scelto')); });
+});
+
 describe('assistente: solo strumenti previsti', () => {
   it('scarta strumenti inventati, valori fuori elenco e passi senza il necessario', () => {
     assert.deepEqual(controlla([{ strumento: 'cancellaTutto', valori: {} }, { strumento: 'atmosfera', valori: { quale: 'inventata' } }, { strumento: 'atmosfera', valori: { quale: 'dorata', forza: 900, codice: 'alert(1)' } }, { strumento: 'contorno', valori: { colore: 'red; background:url(x)', stile: 'gesso' } }, null, 'testo', { strumento: 'testo', valori: { testo: '   ' } }]), [{ strumento: 'atmosfera', valori: { quale: 'dorata', forza: 100 } }, { strumento: 'contorno', valori: { stile: 'gesso' } }]);

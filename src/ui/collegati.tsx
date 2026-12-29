@@ -7,7 +7,7 @@ import { Foto } from './comuni.tsx';
 import { Disegno } from './disegno.tsx';
 import { useTavole } from './libreria/tavole.ts';
 import { usePersonaggi } from './personaggi.ts';
-import { useTabella } from './usa.ts';
+import { useDelDiario, useTabella } from './usa.ts';
 
 const NOMI: Record<Genere, string> = { progetto: 'Progetto', diario: 'Pagina di diario', ricordo: 'Ricordo', 'ricordo-gioco': 'Ricordo di gioco', gioco: 'Gioco', luogo: 'Luogo', moodboard: 'Moodboard', personaggio: 'Personaggio' };
 const SEGNI: Record<Genere, string> = { progetto: 'istantanea', diario: 'quaderno', ricordo: 'cuore', 'ricordo-gioco': 'joypad', gioco: 'joypad', luogo: 'segnaposto', moodboard: 'graffetta', personaggio: 'persona' };
@@ -15,7 +15,7 @@ const PERCHE: Record<Legame['perche'], string> = { scelto: '', foto: 'stessa fot
 
 /** I collegamenti di una scheda, sempre aggiornati. */
 export function useLegami(genere: Genere, id: Id): Legame[] | undefined {
-  const progetti = useTabella('progetti'), diario = useTabella('diario'), ricordi = useTabella('ricordi'), ricordiGioco = useTabella('ricordiGioco'), giochi = useTabella('giochi'), luoghi = useTabella('luoghi'), tavole = useTavole(), personaggi = usePersonaggi();
+  const progetti = useTabella('progetti'), diario = useDelDiario('diario'), ricordi = useDelDiario('ricordi'), ricordiGioco = useDelDiario('ricordiGioco'), giochi = useTabella('giochi'), luoghi = useDelDiario('luoghi'), tavole = useTavole(), personaggi = usePersonaggi();
   const m = useMemo(() => (progetti && diario && ricordi && ricordiGioco && giochi && luoghi && tavole && personaggi ? indice({ progetti, diario, ricordi, ricordiGioco, giochi, luoghi, tavole, personaggi }) : undefined), [progetti, diario, ricordi, ricordiGioco, giochi, luoghi, tavole, personaggi]);
   return useMemo(() => (m ? legami(m, genere, id) : undefined), [m, genere, id]);
 }

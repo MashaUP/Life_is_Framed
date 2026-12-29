@@ -5,7 +5,7 @@ import type { Locator, Page } from 'playwright-core';
 import { avvia, finche, foglio, FOTO, importa, pulita, ripristina, scheda, stato, trova, vai, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova, s: Scheda;
-const P = (): Page => s.p, bott = (n: string | RegExp): Locator => P().getByRole('button', typeof n === 'string' ? { name: n, exact: true } : { name: n }), conferma = (): Promise<void> => P().locator('dialog[open]').getByRole('button', { name: 'Elimina', exact: true }).click(), annulla = (): Promise<void> => P().locator('.avviso').getByRole('button', { name: 'Annulla' }).last().click();
+const P = (): Page => s.p, bott = (n: string | RegExp): Locator => P().getByRole('button', typeof n === 'string' ? { name: n, exact: true } : { name: n }), annulla = (): Promise<void> => P().locator('.avviso').getByRole('button', { name: 'Annulla' }).last().click();
 before(async () => { v = await avvia(); });
 after(async () => { await v.chiudi(); });
 
@@ -28,7 +28,7 @@ describe('nell’editor', { concurrency: false }, () => {
     await P().keyboard.press('Escape'); await P().getByRole('tab', { name: 'Livelli' }).or(bott('Livelli')).first().click(); await P().locator('.livelli').getByRole('button', { name: 'Elimina «Cuore»' }).click(); await finche(() => stato(P()), (x) => trova(x, 'adesivo').length === 0, 'eliminato dai livelli'); await annulla(); await finche(() => stato(P()), (x) => trova(x, 'adesivo').length === 1, 'rimesso');
   });
   it('dal menu si elimina il progetto aperto, e «Annulla» lo rimette com’era', async () => {
-    await P().getByLabel('Titolo del progetto').fill('Da buttare'); await P().keyboard.press('Enter'); await P().locator('.barra').getByRole('button', { name: /^Altro|menu|Menu/ }).last().click(); await P().getByRole('menuitem', { name: 'Elimina il progetto' }).click(); await conferma(); await finche(() => P().evaluate(() => location.hash), (h) => h === '#/editor', 'si torna ai progetti');
+    await P().getByLabel('Titolo del progetto').fill('Da buttare'); await P().keyboard.press('Enter'); await P().locator('.barra').getByRole('button', { name: /^Altro|menu|Menu/ }).last().click(); await P().getByRole('menuitem', { name: 'Elimina il progetto' }).click(); await finche(() => P().evaluate(() => location.hash), (h) => h === '#/editor', 'si torna ai progetti');
     await P().waitForTimeout(500); assert.equal(await bott('Elimina «Da buttare»').count(), 0); await annulla(); await bott('Elimina «Da buttare»').waitFor(); await P().getByRole('link', { name: 'Apri «Da buttare»' }).click(); await P().waitForSelector('.tela-pagina'); assert.equal(trova(await stato(P()), 'adesivo').length, 1, 'con tutto quello che c’era sopra'); pulita(s);
   });
 });
@@ -39,16 +39,16 @@ describe('progetti e linea del tempo', { concurrency: false }, () => {
   const quanti = (): Promise<number> => P().locator('.stampa').count();
 
   it('ogni progetto ha il suo cestino', async () => {
-    await vai(P(), '/editor'); await P().locator('.stampa').first().waitFor(); const n = await quanti(); await bott('Elimina «Pausa caffè»').click(); await conferma(); await finche(quanti, (x) => x === n - 1, 'uno in meno'); await annulla(); await finche(quanti, (x) => x === n, 'di nuovo tutti');
+    await vai(P(), '/editor'); await P().locator('.stampa').first().waitFor(); const n = await quanti(); await bott('Elimina «Pausa caffè»').click(); await finche(quanti, (x) => x === n - 1, 'uno in meno'); await annulla(); await finche(quanti, (x) => x === n, 'di nuovo tutti');
   });
   it('se ne scelgono più di uno: si eliminano o si archiviano insieme', async () => {
-    const n = await quanti(); await bott('Seleziona').click(); await bott('Scegli «Pausa caffè»').click(); await bott('Scegli «La parete»').click(); await P().getByRole('toolbar', { name: 'Azioni su ciò che hai scelto' }).getByText('2 scelti').waitFor(); await P().locator('.barra-scelta').getByRole('button', { name: 'Elimina' }).click(); await conferma(); await finche(quanti, (x) => x === n - 2, 'due in meno'); await annulla(); await finche(quanti, (x) => x === n, 'di nuovo tutti');
+    const n = await quanti(); await bott('Seleziona').click(); await bott('Scegli «Pausa caffè»').click(); await bott('Scegli «La parete»').click(); await P().getByRole('toolbar', { name: 'Azioni su ciò che hai scelto' }).getByText('2 scelti').waitFor(); await P().locator('.barra-scelta').getByRole('button', { name: 'Elimina' }).click(); await finche(quanti, (x) => x === n - 2, 'due in meno'); await annulla(); await finche(quanti, (x) => x === n, 'di nuovo tutti');
     await bott('Seleziona').click(); await bott('Scegli «Pausa caffè»').click(); await bott('Metti in archivio').click(); await finche(quanti, (x) => x === n - 1, 'archiviato'); await vai(P(), '/'); await P().locator('.stampa').first().waitFor(); assert.equal(await P().getByText('Pausa caffè', { exact: true }).count(), 0, 'la Home non mostra gli archiviati');
     await vai(P(), '/editor'); await bott('In archivio').click(); await finche(quanti, (x) => x === 1, 'solo l’archiviato'); await bott('Azioni su «Pausa caffè»').click(); await P().getByRole('menuitem', { name: 'Togli dall’archivio' }).click(); await bott('Tutti').click(); await finche(quanti, (x) => x === n, 'tornato');
   });
   it('dalla linea del tempo si elimina una voce, o tante insieme', async () => {
-    await vai(P(), '/diario/linea'); const voci = (): Promise<number> => P().locator('.voce-linea').count(); await P().locator('.voce-linea').first().waitFor(); const n = await voci(); await bott('Elimina «Concerto in piazza»').click(); await conferma(); await finche(voci, (x) => x === n - 1, 'una in meno'); await annulla(); await finche(voci, (x) => x === n, 'di nuovo');
-    await bott('Seleziona').click(); await P().locator('.voce-linea').filter({ hasText: 'Concerto in piazza' }).getByRole('button').first().click(); await P().locator('.voce-linea').filter({ hasText: 'Un incontro' }).getByRole('button').first().click(); await P().locator('.barra-scelta').getByRole('button', { name: 'Elimina' }).click(); await P().locator('dialog[open]').getByText('c’è un progetto').waitFor(); await conferma(); await finche(voci, (x) => x === n - 2, 'due in meno');
+    await vai(P(), '/diario/linea'); const voci = (): Promise<number> => P().locator('.voce-linea').count(); await P().locator('.voce-linea').first().waitFor(); const n = await voci(); await bott('Elimina «Concerto in piazza»').click(); await finche(voci, (x) => x === n - 1, 'una in meno'); await annulla(); await finche(voci, (x) => x === n, 'di nuovo');
+    await bott('Seleziona').click(); await P().locator('.voce-linea').filter({ hasText: 'Concerto in piazza' }).getByRole('button').first().click(); await P().locator('.voce-linea').filter({ hasText: 'Un incontro' }).getByRole('button').first().click(); await P().locator('.barra-scelta').getByRole('button', { name: 'Elimina' }).click(); await P().locator('.avviso', { hasText: 'tra cui un progetto' }).waitFor(); await finche(voci, (x) => x === n - 2, 'due in meno');
     await vai(P(), '/editor'); await P().locator('.stampa').first().waitFor(); assert.equal(await bott('Elimina «Un incontro»').count(), 0, 'il progetto non c’è più nemmeno in Editor'); await annulla(); await bott('Elimina «Un incontro»').waitFor();
   });
   it('anche le pagine del diario hanno titolo e descrizione', async () => { await vai(P(), '/diario/pagine'); await P().getByRole('heading', { level: 1, name: 'Pagine' }).waitFor(); assert.ok(((await P().locator('.testata p').textContent()) ?? '').length > 20); pulita(s); });

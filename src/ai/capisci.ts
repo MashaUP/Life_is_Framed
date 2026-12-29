@@ -14,7 +14,7 @@ export { semplice } from './testo.ts';
 
 export interface Passo { strumento: string; valori: Record<string, unknown> }
 /** Ciò che si sa del momento in cui arriva la richiesta. */
-export interface Momento { /** Area dell'app: «editor» vale solo con un progetto aperto. */ area: string; aperto: boolean; /** Foto allegate alla richiesta. */ foto: number; soggetti: number; /** C'è un gioco davanti. */ gioco: boolean; /** Quante scene ha il progetto aperto. */ scene?: number; /** Quante cose sono selezionate nella scena. */ scelti?: number; /** Che cosa c'è già nella scena, con i nomi di «ritocca». */ ha?: readonly string[]; /** Nomi dati dalla persona ai soggetti, qui o in altre foto. */ nomi?: readonly string[]; /** I passi dell'ultima richiesta riuscita: serve a «ancora» e «troppo». */ ultimi?: readonly Passo[] }
+export interface Momento { /** Area dell'app: «editor» vale solo con un progetto aperto. */ area: string; aperto: boolean; /** Foto allegate alla richiesta. */ foto: number; soggetti: number; /** C'è un gioco davanti. */ gioco: boolean; /** Quante scene ha il progetto aperto. */ scene?: number; /** Quante cose sono selezionate nella scena. */ scelti?: number; /** Di che tipo è, se è una sola. */ scelto?: string | undefined; /** Che cosa c'è già nella scena, con i nomi di «ritocca». */ ha?: readonly string[]; /** Nomi dati dalla persona ai soggetti, qui o in altre foto. */ nomi?: readonly string[]; /** I passi dell'ultima richiesta riuscita: serve a «ancora» e «troppo». */ ultimi?: readonly Passo[] }
 
 // ── Parole ──────────────────────────────────────────────────────────────────────────────────────────────────
 // Gli errori di battitura: una parola che non si conosce diventa quella più vicina che si conosce, se differisce di una lettera sola (due nelle parole lunghe) e comincia uguale
@@ -389,7 +389,18 @@ function nomina(f: Frase, m: Momento): Frase {
   return { ...pezzo(testo, f.citati, f.chi), grezza: f.grezza, pezzi, formato: f.formato, ovunque: f.ovunque };
 }
 
+const DELLA_SCELTA = [LESSICO.ingrandisci, LESSICO.rimpicciolisci, LESSICO.sposta, LESSICO.cambia, LESSICO.togli, LESSICO.scelto, LESSICO.alto, LESSICO.basso, LESSICO.sinistra, LESSICO.destra, LESSICO.centro, LESSICO.poco, LESSICO.molto, LESSICO.meno, LESSICO.troppo, LESSICO.spesso, LESSICO.sottile, ...COLORI_DETTI.map(([v]) => v), FRASI.misure, FRASI.generiche, 'scriv*|write|ecri*|schreib*|escrib*|fallo|falla|make|mach|rends|haz*|piu|more|plus|mehr|mas|colore|color|colour|couleur|farbe|cento|percent|pour|cent|prozent|ciento|verso|towards|vers|nach|hacia', FRASI.servizio];
+/** Con una cosa scelta nella scena bastano due parole: «più grande», «rosso», «in alto», «togli». Vale solo se nella frase non si nomina altro. */
+function sullaScelta(f: Frase, m: Momento): Passo | null {
+  if (!m.aperto || m.foto || !m.scelti || f.ovunque || f.citati.length > 1 || f.testo.split(' ').length > 9 || DELLA_SCELTA.reduce(togliVoci, f.testo.replace(/(?:^| )\d{1,3}(?:dd\d+)?(?= |$)/g, ' ')).trim()) return null;
+  if (f.pezzi.some((p) => p.via)) return passo('togli', { che: ['scelto'] });
+  const colore = coloreIn(f.testo), spessore = f.ha('sottile') ? 'sottile' : f.ha('spesso') ? 'spesso' : null; if (m.scelto === 'soggetto') return colore || spessore ? passo('contorno', { colore, spessore }) : null; // un soggetto fa parte della foto: se ne cambia il contorno
+  const dove = f.ha('alto') ? 'alto' : f.ha('basso') ? 'basso' : f.ha('sinistra') ? 'sinistra' : f.ha('destra') ? 'destra' : f.ha('centro') ? 'centro' : null, piccolo = f.ha('rimpicciolisci') || dentro('piccol*|small|petit*|klein*|pequen*', f.testo), grande1 = !piccolo && (f.ha('ingrandisci') || dentro('grand*|big|large|gros|gross*', f.testo)), verso = (piccolo ? -1 : grande1 ? 1 : 0) * (f.ha('troppo') ? -1 : 1);
+  const percento = f.numero && f.numero <= 150 && /%|per ?cento|percent|prozent|pour ?cent|por ?ciento/i.test(f.grezza) ? f.numero : null, misura = verso ? verso * (verso < 0 ? Math.min(80, percento ?? (f.ha('molto') ? 50 : f.ha('poco') ? 12 : 25)) : percento ?? (f.ha('molto') ? 60 : f.ha('poco') ? 14 : 30)) : null, testo = f.citati[0] ?? null;
+  return dove || misura || colore || testo ? passo('ritocca', { che: 'scelto', dove, misura, colore, testo }) : null;
+}
 function interpreta(f: Frase, m: Momento): Passo[] {
+  const suLei = sullaScelta(f, m); if (suLei) return [suLei];
   const una = singola(f, m); if (una) return una;
   // «Marta: «Ci sei?» Leo: «Arrivo.»»: quando di ogni frase si sa chi la dice, è un dialogo solo
   if (f.citati.length && f.chi.every(Boolean) && (m.aperto || m.foto)) { const altri = f.pezzi.filter((p) => !p.citati.length && !f.chi.some((c) => p.testo === semplice(c))), g = { ...pezzo(altri.map((p) => p.testo).join(' '), []), grezza: f.grezza, pezzi: altri, formato: f.formato, ovunque: f.ovunque }; return [passo('dialogo', { battute: f.citati.map((testo, i) => ({ chi: f.chi[i]!, testo })), aspetto: f.ha('cinema') ? 'cinema' : f.ha('messaggio') ? 'messaggi' : null }), ...(altri.length ? interpreta(g, m) : [])]; }

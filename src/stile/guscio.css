@@ -1,6 +1,9 @@
 /* Guscio: colonna di navigazione sul computer, barra in basso sul telefono. Tutto il resto è della pagina, e scorre solo lei. */
-.guscio { display: grid; grid-template-columns: var(--nav) minmax(0, 1fr); height: 100dvh; }
-.guscio > main { min-width: 0; height: 100dvh; overflow: auto; overscroll-behavior: contain; }
+.guscio { --nav-giu: 0px; position: relative; display: grid; grid-template-columns: var(--nav) minmax(0, 1fr); height: 100dvh; }
+/* Ognuno ha il suo posto scritto: gli avvisi stanno nella stessa casella della pagina, e senza dirlo la spingerebbero via */
+.guscio > .nav { grid-area: 1 / 1; } .guscio > .assistente { grid-area: 1 / 3; }
+.guscio > main { grid-area: 1 / 2; min-width: 0; height: 100dvh; overflow: auto; overscroll-behavior: contain; }
+.guscio.senza-barra > main { grid-column: 1; }
 .guscio.con-barra > main { display: flex; flex-direction: column; }
 .guscio.con-barra > main > * { flex: none; }
 .guscio.con-barra > main > .pagina-area { flex: 1 0 auto; }
@@ -76,6 +79,9 @@
 .schede [aria-current="page"], .schede [aria-selected="true"] { color: var(--gesso); border-bottom-color: var(--lavanda); }
 
 .attrezzi { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; } @media (max-width: 820px) { .attrezzi > .spinge:empty { display: none; } }
+.attrezzi-aperti { align-items: stretch; } .attrezzi-aperti .ordine { width: 100% !important; } .attrezzi-aperti .scelte { width: 100%; } .attrezzi-aperti .scelte button { flex: 1; justify-content: center; }
+/* Nel pannello dal basso: ordine e verso in una riga, la divisione accanto, le viste sotto con il nome intero */
+.attrezzi-aperti > .riga { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; margin: 0; } .attrezzi-aperti > .riga > .scelte { grid-column: 1 / -1; } .attrezzi-aperti .scelte button:has(.nome-vista) { flex-direction: column; gap: 3px; min-height: 54px; padding: 6px 2px; } .attrezzi-aperti .nome-vista { margin: 0 !important; } .attrezzi-aperti > .filtri { margin: 0; padding: 0; background: none; }
 .cerca { position: relative; flex: 1 1 220px; max-width: 380px; }
 .colonna > .cerca { flex: none; max-width: none; }
 .cerca .testo { padding-left: 38px; }
@@ -90,18 +96,27 @@
   .nav a .giro { top: 0; height: 34px; }
 }
 @media (max-width: 820px) {
-  .guscio { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  .guscio > main { height: auto; grid-row: 1; }
-  .nav { grid-row: 2; flex-direction: row; justify-content: space-around; gap: 0; padding: 4px max(4px, var(--sicuro-dx)) calc(4px + var(--sicuro-giu)) max(4px, var(--sicuro-sx)); }
+  .guscio { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .guscio.con-barra { --nav-giu: calc(62px + var(--sicuro-giu)); } .guscio.con-barra[data-barra="via"], .guscio.con-barra:has(input:not([type="range"], [type="checkbox"], [type="color"], [type="radio"], [type="file"]):focus, textarea:focus) { --nav-giu: var(--sicuro-giu); }
+  .guscio > main { height: 100dvh; grid-column: 1; scroll-padding-bottom: calc(76px + var(--sicuro-giu)); }
+  /* La barra sta sopra la pagina: scorrendo in giù esce, e l'elenco si prende il suo posto senza che niente si sposti */
+  .nav { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; flex-direction: row; justify-content: space-around; gap: 0; transition: transform 0.22s ease-out; box-shadow: 0 -1px 0 var(--bruma); padding: 4px max(4px, var(--sicuro-dx)) calc(4px + var(--sicuro-giu)) max(4px, var(--sicuro-sx)); }
+  .guscio[data-barra="via"] .nav:not(:focus-within), .guscio:has(input:not([type="range"], [type="checkbox"], [type="color"], [type="radio"], [type="file"]):focus, textarea:focus) .nav { transform: translateY(110%); }
   .nav .marchio, .nav .fondo, .nav .ultima { display: none; }
   .guscio.stretta .nav a > span { position: static; width: auto; height: auto; clip-path: none; } .guscio.stretta .nav a:not(.marchio) { width: auto; min-height: 54px; }
   .nav a { flex: 1 1 auto; width: auto; min-width: 0; min-height: 54px; font-size: 0.68rem; } /* «auto»: i nomi lunghi prendono più posto di quelli corti */
   .nav a .giro { top: -1px; width: 44px; height: 38px; }
   .guscio.senza-barra { grid-template-rows: minmax(0, 1fr); }
   .guscio.senza-barra .nav { display: none; }
-  .pagina-area { padding-bottom: 40px; }
-  .testata .azioni { margin-left: 0; width: 100%; }
+  .con-barra .pagina-area { padding-top: calc(14px + var(--sicuro-su)); padding-bottom: calc(40px + 62px + var(--sicuro-giu)); }
+  .testata { gap: 10px 14px; margin-bottom: 14px; } .testata > div:first-child { flex: 1 1 100%; padding-right: 96px; min-height: 44px; } /* a destra stanno la lente e le Impostazioni */
+  .testata .azioni { flex-wrap: nowrap; margin-left: 0; width: 100%; overflow-x: auto; scrollbar-width: none; } .testata .azioni::-webkit-scrollbar { display: none; } .testata .azioni > * { flex: none; } .testata .azioni > .primo { order: -1; } /* se la riga scorre, quello che conta si vede intero */
+  .pagina-area:has(> .attrezzi) > .testata p { display: none; } /* con qualcosa da guardare la presentazione non serve più */
+  .schede { margin-bottom: 14px; } .attrezzi { margin-bottom: 16px; } /* la ricerca cede il posto ai pulsanti; se non basta, si va a capo */ .attrezzi > .cerca { flex: 1 1 138px; min-width: 0; max-width: none; } .attrezzi > .p { flex: none; } .attrezzi + p { margin: -6px 0 16px; }
+  .con-barra .banda { padding-right: 104px; flex-wrap: wrap; }
 }
+/* Sui telefoni stretti la ricerca ha bisogno di posto: di «Seleziona» resta il disegno, e il nome per chi ascolta */
+@media (max-width: 400px) { .attrezzi .sceglie { padding: 0 13px; } .attrezzi .sceglie > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .guscio.senza-barra { grid-template-columns: minmax(0, 1fr); }
 .guscio.senza-barra .nav { display: none; }
 .banda { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 10px clamp(12px, 3vw, 24px); background: var(--lavanda-giu); color: var(--gesso); font-weight: 550; }
@@ -116,10 +131,12 @@
 .veduta > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stanza-voci { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Il titolo sta sulla parete vuota a sinistra della lampada */
-.benvenuto { position: absolute; left: clamp(20px, 3.6cqw, 60px); top: 13%; width: 27%; min-width: 250px; pointer-events: none; }
+.benvenuto { position: absolute; left: clamp(20px, 3.6cqw, 60px); top: 13%; width: 27%; min-width: 250px; pointer-events: none; } /* su un tablet, chi ha qualcosa da riprendere ha un pulsante in più: la frase gli lascia il posto */ @container home (max-width: 1040px) { .benvenuto.riprende p { display: none; } .benvenuto.riprende h1 { margin-bottom: 14px; } }
 .benvenuto h1 { font: 400 clamp(2.5rem, 5.4cqw, 5.2rem)/1.02 var(--mano); -webkit-text-stroke: 0.7px currentColor; text-wrap: balance; }
 .benvenuto p { margin: 14px 0 22px; font-size: clamp(1rem, 1.44cqw, 1.25rem); color: #dfe4f7; }
 .benvenuto .p { pointer-events: auto; }
+/* Telefono di lato: la scrivania è bassa. Il titolo sta su una riga e i pulsanti ci entrano tutti */
+@media (min-width: 821px) and (max-height: 520px) { .benvenuto { top: 7%; width: 36%; } .benvenuto h1 { font-size: 2.2rem; white-space: nowrap; } .benvenuto p { display: none; } .benvenuto h1 { margin-bottom: 14px; } }
 .benvenuto .p:not(.primo) { background: rgba(9, 13, 28, 0.62); } .benvenuto .p:not(.primo):hover { background: rgba(9, 13, 28, 0.85); }
 .home .pagina-area { padding-top: 30px; }
 .sezione.prima { margin-top: 6px; }
@@ -157,7 +174,7 @@ button.riga-vuota { width: 100%; border: 0; background: none; color: inherit; fo
 .scelta-modello { display: grid; gap: 14px; }
 .scelta-modello .anteprima { min-height: 200px; }
 .scelta-modello .anteprima img { max-height: 46dvh; border-radius: 8px; }
-.testatina { margin-bottom: 16px; }
+.testatina { margin-bottom: 16px; } .testatina:has(> button) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .testatina h2 { font: 400 1.5rem/1.2 var(--mano); -webkit-text-stroke: 0.4px currentColor; }
 .stampa .quante { position: absolute; right: 12px; bottom: 12px; min-width: 24px; padding: 2px 7px; border-radius: 12px; background: rgba(9, 13, 28, 0.82); color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; }
 .ordine { width: auto !important; }
@@ -172,6 +189,7 @@ button.riga-vuota { width: 100%; border: 0; background: none; color: inherit; fo
 .lingua-in-fondo { display: inline-flex; align-items: center; gap: 6px; color: var(--gesso-2); } .lingua-in-fondo select { padding: 4px 2px; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; } .lingua-in-fondo option { background: var(--indaco); color: var(--gesso); }
 .piede a:hover, .piede .link:hover { color: var(--gesso); text-decoration: underline; }
 .piede p { flex-basis: 100%; }
+.link svg { display: inline-block; vertical-align: -2px; }
 .link { padding: 0; border: 0; background: none; color: var(--lavanda-su); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .note-versione { display: grid; gap: 7px; padding-left: 20px; list-style: "–  "; }
 @media (max-width: 700px) {
@@ -189,7 +207,9 @@ button.riga-vuota { width: 100%; border: 0; background: none; color: inherit; fo
   .stanza { display: flex; flex-direction: column; height: auto; min-height: 0; padding-top: var(--sicuro-su); background: var(--notte); }
   .veduta { position: relative; inset: auto; order: 3; height: min(118vw, 62dvh); }
   .benvenuto { display: contents; }
-  .benvenuto h1 { order: 1; padding: 18px 18px 0; font-size: 2.5rem; } .benvenuto p { order: 2; margin: 4px 0 14px; padding: 0 18px; } .benvenuto .inizio { order: 4; padding: 14px 16px 0; } .benvenuto .inizio > *, .benvenuto .inizio > span > * { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; }
+  /* Sul telefono i pulsanti stanno sotto la scrivania, non sopra il disegno: hanno il fondo di tutti gli altri */
+  .benvenuto .p:not(.primo) { background: var(--indaco-su); } .benvenuto .p:not(.primo):hover { background: var(--bruma); }
+  .benvenuto h1 { order: 1; padding: 18px 18px 0; font-size: 2.5rem; } .benvenuto p { order: 2; color: var(--gesso-2); margin: 4px 0 14px; padding: 0 18px; } .benvenuto .inizio { order: 4; padding: 14px 16px 0; } .benvenuto .inizio > *, .benvenuto .inizio > span > * { flex: 1 1 auto; padding-inline: 10px; white-space: nowrap; }
 }
 .licenze { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 0.8rem/1.55 ui-monospace, Consolas, monospace; color: var(--gesso-2); }
 
@@ -200,11 +220,11 @@ button.riga-vuota { width: 100%; border: 0; background: none; color: inherit; fo
 @media (max-width: 1100px) { .guscio.con-assistente { grid-template-columns: var(--nav) minmax(0, 1fr); } }
 @media (max-width: 820px) { .guscio.con-assistente, .guscio.senza-barra.con-assistente { grid-template-columns: minmax(0, 1fr); } }
 /* Il pulsante sul telefono: sopra la barra, a portata di pollice */
-.apri-ai { position: fixed; z-index: 14; right: calc(16px + var(--sicuro-dx)); bottom: calc(76px + var(--sicuro-giu)); display: none; place-items: center; width: 54px; height: 54px; border: 0; border-radius: 50%; background: var(--lavanda); color: var(--su-lavanda); box-shadow: 0 8px 26px #000a; cursor: pointer; }
+.apri-ai { position: fixed; z-index: 14; right: calc(16px + var(--sicuro-dx)); bottom: calc(14px + var(--nav-giu)); display: none; place-items: center; width: 54px; height: 54px; border: 0; border-radius: 50%; background: var(--lavanda); color: var(--su-lavanda); box-shadow: 0 8px 26px var(--ombra); cursor: pointer; touch-action: none; transition: bottom 0.22s ease-out; }
 /* In fondo alla pagina resta il suo posto. Su una pagina vuota, finché ce n'è, lo stesso spazio va anche sopra: così l'invito sta al centro. */
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-height: 520px) and (max-width: 1100px) and (pointer: coarse) {
   .apri-ai { display: grid; }
-  .guscio:has(> .apri-ai) .pagina-area { padding-bottom: 96px; }
+  .guscio:has(> .apri-ai) .pagina-area { padding-bottom: calc(96px + 62px + var(--sicuro-giu)); }
   .guscio:has(> .apri-ai) .pagina-area > .invito { display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .guscio:has(> .apri-ai) .pagina-area > .invito::before { content: ''; flex: 1 0 0; max-height: 56px; margin-bottom: -16px; }
 }
@@ -214,3 +234,58 @@ button.riga-vuota { width: 100%; border: 0; background: none; color: inherit; fo
 .stretta .nav .apri { width: 48px; min-height: 48px; } .stretta .nav .apri > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (min-width: 821px) and (max-height: 640px) { .nav .apri { flex: 1 1 0; min-height: 46px; max-height: 60px; } }
 @media (max-width: 820px) { .nav .apri { display: none; } }
+
+/* ── Il «+» ── */
+.nav .piu { display: grid; place-items: center; flex: none; width: 50px; height: 46px; margin-bottom: 6px; padding: 0; border: 0; border-radius: 16px; background: var(--lavanda); color: var(--su-lavanda); cursor: pointer; } .nav .piu:hover { background: var(--lavanda-su); }
+.stretta .nav .piu { width: 44px; height: 42px; }
+@media (max-width: 820px) { .nav .piu { align-self: center; width: 54px; height: 46px; margin: 0 2px; } }
+@media (min-width: 821px) and (max-height: 640px) { .nav .piu { height: 38px; margin-bottom: 0; } }
+@media (min-width: 821px) and (max-height: 430px) { .nav .piu { flex: none; height: 32px; } .nav a, .nav .apri { min-height: 40px; } }
+.comincia.nuovo { flex-direction: column; } .comincia.nuovo .passo-rapido { flex: none; width: 100%; background: var(--indaco-su); } .comincia.nuovo .passo-rapido:hover { background: var(--bruma); }
+.comincia.nuovo .passo-rapido.solo-camera { width: auto; }
+
+/* ── In alto sul telefono: cercare, le Impostazioni e, scorrendo, titolo e filtri ── */
+.barra-alta { position: absolute; left: 0; right: 0; top: 0; z-index: 21; display: flex; align-items: center; gap: 2px; height: calc(54px + var(--sicuro-su)); padding: var(--sicuro-su) calc(6px + var(--sicuro-dx)) 0 calc(var(--lato) + var(--sicuro-sx)); pointer-events: none; transition: background-color 0.16s; }
+.barra-alta .pi { position: relative; pointer-events: auto; background: color-mix(in srgb, var(--notte) 62%, transparent); color: var(--gesso); }
+.barra-alta .titolo-alto, .barra-alta .posto-filtri { visibility: hidden; opacity: 0; transition: opacity 0.16s; }
+.barra-alta .titolo-alto { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--gesso); font: 400 1.32rem/1.2 var(--mano); text-align: left; }
+.barra-alta .titolo-alto .taglia { display: block; }
+.barra-alta.stretta-testata { background: var(--notte-giu); box-shadow: 0 1px 0 var(--bruma); pointer-events: auto; } .barra-alta.stretta-testata .pi { background: none; } .barra-alta.stretta-testata :is(.titolo-alto, .posto-filtri) { visibility: visible; opacity: 1; }
+/* Dove la pagina comincia dalle schede, le ultime non finiscono sotto la lente */
+.guscio:has(> .barra-alta) .pagina-area > .schede:first-child { margin-right: 92px; }
+@media (max-width: 820px) { html:is([data-testo="125"], [data-testo="150"]) .attrezzi:has(> .cerca) { flex-wrap: wrap; } html:is([data-testo="125"], [data-testo="150"]) .attrezzi > .cerca { flex: 1 1 100%; } html[data-testo="150"] .due { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 821px) { .barra-alta { left: var(--nav); } .guscio.con-barra:has(> .barra-alta) .testata > div:first-child { padding-right: 96px; } }
+
+/* ── Novità dopo un aggiornamento ── */
+.novita { position: relative; display: grid; gap: 10px; margin: calc(12px + var(--sicuro-su)) var(--lato) 0; padding: 12px 12px 14px 16px; border-radius: var(--r3); background: var(--lavanda-giu); color: var(--gesso); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.novita header { display: flex; align-items: center; gap: 10px; } .novita h2 { font: 400 1.35rem/1.2 var(--mano); } .novita .minuto { color: var(--gesso-2); } .novita ul { display: grid; gap: 10px; list-style: none; } .novita li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; } .novita li > span { flex: 1 1 240px; line-height: 1.4; } .novita .p { flex: none; }
+@media (max-width: 820px) { .con-barra .novita { margin-top: calc(60px + var(--sicuro-su)); } }
+
+/* ── Cartelle e righe ── */
+.cartelle { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 16px 14px; margin-bottom: 26px; list-style: none; }
+.cartelle button { display: grid; gap: 2px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.copertina-cartella { position: relative; display: block; aspect-ratio: 4 / 3; margin-bottom: 7px; border-radius: 4px 14px 12px 12px; background: var(--bruma); overflow: hidden; box-shadow: 0 -7px 0 -1px var(--bruma), 0 8px 20px var(--ombra); } .copertina-cartella :is(img, .anteprima, .senza) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cartelle button:hover .copertina-cartella, .cartelle button:focus-visible .copertina-cartella { outline: 2.5px solid var(--lavanda); outline-offset: 2px; }
+@media (max-width: 820px) { .cartelle { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 124px; overflow-x: auto; margin-inline: calc(-1 * var(--lato)); padding: 8px var(--lato) 4px; margin-bottom: 16px; scrollbar-width: none; } }
+.testa-cartella { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; } .testa-cartella h2 { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; font: 400 1.5rem/1.2 var(--mano); }
+.scegli-cartella .p { width: 100%; justify-content: flex-start; }
+.righe-progetti { display: grid; gap: 4px; list-style: none; } .righe-progetti li { border-radius: 12px; } .righe-progetti .riga-scorre { border-radius: 12px; }
+.riga-progetto { display: flex; align-items: center; background: var(--indaco); border-radius: 12px; } .righe-progetti li.presa .riga-progetto { background: var(--lavanda-giu); }
+.riga-progetto .apre { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 58px; padding: 5px 4px 5px 6px; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; cursor: pointer; } .riga-progetto .testi { display: grid; gap: 1px; min-width: 0; flex: 1; } .riga-progetto .testi strong { font-weight: 600; }
+.mini-riga { flex: none; width: 64px; height: 48px; border-radius: 7px; overflow: hidden; background: var(--indaco-su); } .mini-riga :is(img, .anteprima, .senza) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.riga-progetto .spunta { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 2px solid var(--gesso-3); border-radius: 50%; } .presa .riga-progetto .spunta { border-color: var(--lavanda); background: var(--lavanda); color: var(--su-lavanda); }
+@media (min-width: 1100px) { .righe-progetti { grid-template-columns: 1fr 1fr; gap: 6px 14px; } }
+
+/* ── Quanto sono grandi le schede: due dita sul telefono, tre misure ovunque ── */
+[data-colonne="2"]:is(.stampe, .galleria, .griglia-giochi) { --col: calc(var(--scheda) * 1.35); } [data-colonne="3"]:is(.stampe, .galleria, .griglia-giochi) { --col: var(--scheda); } [data-colonne="5"]:is(.stampe, .galleria, .griglia-giochi) { --col: calc(var(--scheda) * 0.62); --tra: 14px; --righe: 18px; }
+@media (max-width: 820px) {
+  [data-colonne]:is(.stampe, .galleria, .griglia-giochi) { grid-template-columns: repeat(var(--quante, 2), minmax(0, 1fr)); touch-action: pan-y; } [data-colonne="3"] { --quante: 3; --tra: 10px; --righe: 16px; } [data-colonne="5"] { --quante: 5; --tra: 6px; --righe: 8px; }
+  .stampe[data-colonne="3"] .sotto :is(.pi, svg), .stampe[data-colonne="5"] .sotto { display: none; } .stampe[data-colonne="5"] .foglio { padding: 3px; } .stampe[data-colonne="3"] .foglio { padding: 5px; } .stampe[data-colonne="5"] .quante { right: 4px; bottom: 4px; min-width: 18px; padding: 0 4px; }
+}
+[data-colonne].galleria { grid-template-columns: repeat(auto-fill, minmax(var(--col), 1fr)); }
+@media (max-width: 820px) { [data-colonne].galleria { grid-template-columns: repeat(var(--quante, 2), minmax(0, 1fr)); gap: 5px; } }
+
+/* «Riprendi» è la prima cosa che si vede: la miniatura, il titolo e la scena in cui si era */
+.riprendi-ora { min-width: 0; max-width: 100%; min-height: 58px; padding: 5px 16px 5px 6px; gap: 11px; text-align: left; } .riprendi-ora .testi { display: grid; min-width: 0; line-height: 1.25; } .riprendi-ora .testi .taglia { max-width: 230px; font-weight: 500; font-size: 0.86rem; opacity: 0.86; }
+.benvenuto > .riprendi-ora { display: inline-flex; margin-bottom: 12px; }
+@media (max-width: 820px) { .benvenuto > .riprendi-ora { order: 2; display: flex; margin: 0 16px 12px; max-width: none; } .riprendi-ora .testi { flex: 1; } .riprendi-ora .testi .taglia { max-width: none; } .con-barra .home .pagina-area { padding-top: 24px; } .home .benvenuto h1 { padding-right: 104px; } .benvenuto.riprende p { display: none; } .benvenuto.riprende h1 { padding-bottom: 10px; } }

@@ -8,6 +8,8 @@ import { avvia, finche, FOTO, guai, pulita, scegliFile, scheda, spazio, tabella,
 let v: Prova; before(async () => { v = await avvia(); }); after(() => v?.chiudi());
 const bott = (p: Page, n: string | RegExp): Locator => p.getByRole('button', typeof n === 'string' ? { name: n, exact: true } : { name: n });
 const finestra = (p: Page): Locator => p.locator('dialog[open]').last();
+/** Sceglie una vista: sul telefono sta con i filtri e l’ordine, dietro un pulsante solo. */
+const vista = async (p: Page, x: string): Promise<void> => { const dietro = !(await bott(p, x).count()); if (dietro) await bott(p, /^Filtri/).first().click(); await bott(p, x).click(); if (dietro) { await bott(finestra(p) as unknown as Page, 'Fatto').click(); await finestra(p).waitFor({ state: 'detached' }); } };
 interface Gioco { id: string; titolo: string; copertina: string | null; voto: number; desiderato: boolean; progresso: { stato: string } }
 const giochi = (p: Page): Promise<Gioco[]> => tabella<Gioco>(p, 'giochi'), gioco = async (p: Page, id: string): Promise<Gioco> => (await giochi(p)).find((x) => x.id === id)!;
 const immagine = (nome: string, foto = 'gatto'): { name: string; mimeType: string; buffer: Buffer } => ({ name: nome, mimeType: 'image/jpeg', buffer: readFileSync(FOTO(foto)) });
@@ -65,7 +67,7 @@ describe('quattro viste', () => {
   });
 
   it('ogni vista sta nello schermo, dal telefono al monitor largo', async () => {
-    for (const o of [{ w: 360, h: 760, tocco: true }, { w: 820, h: 1100, tocco: true }, { w: 1024, h: 768 }, { w: 1440, h: 900 }, { w: 2560, h: 1300 }]) { const { s, p } = await apri(o); for (const x of ['Copertine', 'Libreria', 'Scaffale', 'Catalogo']) { await bott(p, x).click(); await p.waitForTimeout(350); assert.deepEqual([...await guai(p), ...await spazio(p)], [], `${x} a ${o.w}`); } if (o.w === 360) { await bott(p, 'Libreria').click(); await p.locator('.voce-gioco').first().click(); await p.locator('.scheda-gioco').waitFor(); } pulita(s); await s.c.close(); }
+    for (const o of [{ w: 360, h: 760, tocco: true }, { w: 820, h: 1100, tocco: true }, { w: 1024, h: 768 }, { w: 1440, h: 900 }, { w: 2560, h: 1300 }]) { const { s, p } = await apri(o); for (const x of ['Copertine', 'Libreria', 'Scaffale', 'Catalogo']) { await vista(p, x); await p.waitForTimeout(350); assert.deepEqual([...await guai(p), ...await spazio(p)], [], `${x} a ${o.w}`); } if (o.w === 360) { await vista(p, 'Libreria'); await p.locator('.voce-gioco').first().click(); await p.locator('.scheda-gioco').waitFor(); } pulita(s); await s.c.close(); }
   });
 });
 

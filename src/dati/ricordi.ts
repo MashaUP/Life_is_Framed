@@ -1,6 +1,7 @@
 // Linea del tempo: mette in fila progetti, pagine di diario, ricordi e giochi senza copiarne i dati.
 import type { Id, Progetto } from '../nucleo/tipi.ts';
 import { nuovoId } from '../nucleo/id.ts';
+import { aggiorna, metti, tutti } from './db.ts';
 import type { Gioco, Luogo, Ricordo, RicordoGioco, VoceDiario } from './tipi-dati.ts';
 import { data, linguaApp } from '../nucleo/lingue.ts';
 
@@ -47,6 +48,13 @@ export const titoliGiochi = (g: readonly Gioco[]): Map<Id, string> => new Map(g.
 // ── Schede nuove ────────────────────────────────────────────────────────────────────────────────────────────
 
 export const nuovaVoce = (x: Partial<VoceDiario> = {}): VoceDiario => { const ora = Date.now(); return { id: nuovoId('diario'), titolo: '', data: oggi(), fogli: [{ id: nuovoId(), testo: '', foto: [] }], luogo: '', luogoId: null, tag: [], umore: '', decoro: 'rondine', giocoId: null, progettoId: null, preferito: false, creato: ora, modificato: ora, ...x }; };
+/** «Una riga al volo»: finisce in fondo alla pagina di quel giorno, la più recente se ce n'è più d'una. Se non c'è, nasce adesso. Restituisce quale pagina è. */
+export async function scriviAlVolo(testo: string, foto: readonly Id[], giorno: string): Promise<Id> {
+  const v = (await tutti('diario')).filter((x) => x.data === giorno).sort((a, b) => b.modificato - a.modificato)[0];
+  if (!v) { const n = nuovaVoce({ data: giorno, fogli: [{ id: nuovoId(), testo, foto: [...foto] }] }); await metti('diario', n); return n.id; }
+  await aggiorna('diario', v.id, (x) => { if (!x) return undefined; const ultimo = x.fogli.at(-1) ?? { id: nuovoId(), testo: '', foto: [] }, sotto = { ...ultimo, testo: [ultimo.testo.trimEnd(), testo].filter(Boolean).join('\n\n'), foto: [...ultimo.foto, ...foto.filter((f) => !ultimo.foto.includes(f))] }; return { ...x, fogli: [...x.fogli.slice(0, -1), sotto], modificato: Date.now() }; });
+  return v.id;
+}
 export const nuovoRicordo = (x: Partial<Ricordo> = {}): Ricordo => { const ora = Date.now(); return { id: nuovoId('ricordo'), titolo: '', data: oggi(), luogo: '', luogoId: null, descrizione: '', foto: [], note: '', tag: [], giocoId: null, umore: '', progettoId: null, creato: ora, modificato: ora, ...x }; };
 export const nuovoLuogo = (x: Partial<Luogo> = {}): Luogo => { const ora = Date.now(); return { id: nuovoId('luogo'), nome: '', descrizione: '', paese: '', citta: '', lat: null, lon: null, foto: [], visitato: '', note: '', tag: [], preferito: false, raccolta: '', visite: [], creato: ora, modificato: ora, ...x }; };
 /** Le volte in cui si è stati in un posto, dalla prima all'ultima. Le schede di prima avevano una data sola. */

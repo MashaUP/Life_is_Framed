@@ -506,6 +506,8 @@ export interface ElConfronto extends Base {
   mostraEtichette: boolean;
   linea: 'sottile' | 'mano' | 'strappo' | 'riavvolgi';
   segni: boolean;
+  /** Nei video e nell'anteprima la linea passa da sola dalla prima foto alla seconda. */
+  scorre?: boolean;
 }
 
 export type Elemento =
@@ -587,10 +589,16 @@ export interface Progetto {
   profilo: string;
   /** Messo da parte: non compare più tra i progetti, ma resta nella linea del tempo e nel backup. */
   archiviato?: boolean;
+  /** Il nome della cartella in cui sta. Le cartelle non sono una tabella a parte: esistono finché un progetto le nomina. */
+  cartella?: string;
   /** Vuoto: in corso. */
   stato?: 'finito' | '';
   audio?: TracciaAudio[];
+  /** La stessa foto, due scene: a quale sfida appartiene questo progetto. */
+  sfida?: Sfida;
 }
+/** «mia»: la foto l'ho mandata io. «ricevuta»: qualcuno me l'ha mandata, e la scena tocca a me. «risposta»: la scena di un'altra persona, arrivata con un file. */
+export interface Sfida { id: Id; ruolo: 'mia' | 'ricevuta' | 'risposta'; /** Di chi è la scena di questo progetto; vuoto finché non si è firmata. */ chi: string; /** Chi ha lanciato la sfida, se l'ho ricevuta. */ da?: string; messaggio: string }
 
 // ── Risorse ─────────────────────────────────────────────────────────────────────────────────────────────────
 

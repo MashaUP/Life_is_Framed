@@ -18,5 +18,5 @@ export async function faiBackup(avanti: (s: string) => void, parti: readonly Par
   try {
     const passo = (n: number, tot: number): void => avanti(`Preparo il backup: ${n} di ${tot} immagini`), b = parti ? await backupParziale(parti, VERSIONE, passo) : await backupCompleto(VERSIONE, passo), r = await salvaFile(b, `Life_is_Framed_${parti ? `${parti.join('_')}_` : ''}${oggi()}.lifeframed`);
     if (!parti) cambiaPreferenze({ ultimoBackup: Date.now() }); avvisa(t('Backup di {1} salvato in {2}', peso(b.size), r.dove)); return true;
-  } catch (e) { segnalaErrore(e, 'Non sono riuscito a fare il backup.'); return false; } finally { avanti(''); }
+  } catch (e) { segnalaErrore(e, 'Non sono riuscito a fare il backup.', () => void faiBackup(avanti, parti)); return false; } finally { avanti(''); }
 }

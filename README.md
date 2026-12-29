@@ -2,7 +2,7 @@
 
 Le tue foto, come scene di un'avventura narrativa: il contorno bianco disegnato a mano intorno a chi ami, il suo nome, le azioni da scegliere, i dialoghi, le pagine di diario. In più, uno scaffale per i giochi che hai amato.
 
-**Nel browser:** https://mashaup.github.io/Life_is_Framed/ · **Android:** [ultima release](https://github.com/MashaUP/Life_is_Framed/releases/latest) · [Discord](https://discord.gg/EPsbQCuAkx) · [Ko-fi](https://ko-fi.com/mashaup)
+**Nel browser:** https://mashaup.github.io/Life_is_Framed/ · **Android:** [scarica l'APK](https://mashaup.github.io/Life_is_Framed/#/scarica) · [Discord](https://discord.gg/EPsbQCuAkx) · [Ko-fi](https://ko-fi.com/mashaup)
 
 Gratis, senza account, senza pubblicità. Le foto restano sul tuo dispositivo.
 
@@ -25,6 +25,8 @@ Tutte le schermate: [docs/SCHERMATE.md](docs/SCHERMATE.md).
 - **Diario.** Cartoline, album, scrapbook, pagine personali, linea del tempo, luoghi su una mappa, muri di foto, ricordi di gioco, sfide senza scadenze.
 - **Libreria.** Più di 400 pezzi disegnati per l'app, contorni, atmosfere, temi, font, 22 suoni composti dall'app, le tue foto, i tuoi suoni, moodboard, e pacchetti da scambiare. Elenco completo: [docs/LIBRERIA.md](docs/LIBRERIA.md).
 - **Collezione.** I giochi che possiedi e quelli che hai giocato, segnati separatamente. Quattro viste: copertine, libreria, scaffale, catalogo. Parte dalla serie Life is Strange, ma accetta qualsiasi gioco, anche da una tabella CSV. Le copertine le metti tu, incollandole o trascinandole; i dati che mancano si possono cercare su Wikidata.
+- **Con le dita.** Sul telefono si annulla con due dita, si riavvolge la scena, si buttano via gli avvisi, si portano i pezzi dal cassetto alla foto. Ogni gesto ha un pulsante che fa la stessa cosa e si può spegnere: l'elenco è in Impostazioni › Con le dita.
+- **Come ti serve.** Tema chiaro, alto contrasto, scritte grandi, mano sinistra, una modalità essenziale con meno comandi.
 - **Cinque lingue.** Italiano, inglese, francese, tedesco e spagnolo.
 
 ## La prima scena, in un minuto
@@ -35,13 +37,13 @@ Tutte le schermate: [docs/SCHERMATE.md](docs/SCHERMATE.md).
 4. Aggiungi un dialogo, un adesivo, un'atmosfera. Un effetto si mette con un tocco e si toglie con un altro. Tutto si sposta e si annulla.
 5. **Esporta** in PNG o JPEG, alla risoluzione della foto o in centimetri per la stampa. Le storie anche in PDF, in un unico foglio, in video con l'audio o in GIF.
 
-Si salva da solo mentre lavori. Per vedere il resto: Home › **Impara facendo**, dieci lezioni da un minuto.
+Si salva da solo mentre lavori. Per vedere il resto: Home › **Impara facendo**, undici lezioni da un minuto.
 
 ## Installarla
 
 **Computer e telefono, dal browser.** Apri il sito e scegli «Installa app» o «Aggiungi alla schermata Home» dal menu del browser. Su iPhone: Safari, menu Condividi, «Aggiungi alla schermata Home». Dopo il primo avvio funziona anche senza rete. Servono Chrome o Edge 111, Firefox 115, Safari 16.4 o versioni più recenti.
 
-**Android, con l'APK.** Dalla pagina delle [release](https://github.com/MashaUP/Life_is_Framed/releases/latest) scarica `Life_is_Framed.apk` e aprilo. La prima volta Android chiede di permettere l'installazione dal browser: è normale per le app fuori dal Play Store. Serve Android 7 o più recente. Dettagli in [docs/ANDROID.md](docs/ANDROID.md).
+**Android, con l'APK.** Apri dal telefono la pagina [L'app per Android](https://mashaup.github.io/Life_is_Framed/#/scarica) e tocca «Scarica l'APK»: è sempre quello dell'ultima [release](https://github.com/MashaUP/Life_is_Framed/releases/latest). La prima volta Android chiede di permettere l'installazione dal browser: è normale per le app fuori dal Play Store. Serve Android 7 o più recente. Dettagli in [docs/ANDROID.md](docs/ANDROID.md).
 
 Sito e APK hanno archivi separati: per passare dall'uno all'altro usa il backup.
 
@@ -51,7 +53,8 @@ Sito e APK hanno archivi separati: per passare dall'uno all'altro usa il backup.
 - **Solo una parte:** lì accanto, per esempio per portare la sola collezione su un altro dispositivo.
 - **Più computer:** con Chrome o Edge, «Scegli la cartella» li tiene uguali attraverso una cartella tua, anche di Drive o Dropbox. Senza account.
 - **Un solo progetto:** nel menu del progetto, «Salva come file».
-- **Aggiornamento:** «Cerca aggiornamento», in fondo alla Home o in Impostazioni › Informazioni. Il sito si ricarica con la versione nuova; l'APK si scarica e si installa sopra a quello vecchio. Progetti e collezione restano.
+- **Eliminati di recente:** ciò che elimini resta trenta giorni in Impostazioni › Eliminati, e si rimette con un tocco. Il backup non lo comprende.
+- **Aggiornamento:** «Cerca aggiornamento», in fondo alla Home o in Impostazioni › Informazioni. Il sito si ricarica con la versione nuova. L'app Android la scarica e la installa da Impostazioni › Aggiornamenti, sopra a quella vecchia. Progetti e collezione restano.
 
 Il browser può cancellare i dati dei siti se il dispositivo è pieno o se svuoti i dati di navigazione. Se ci tieni, fai un backup ogni tanto.
 
@@ -65,7 +68,9 @@ L'app non ha un server: foto, testi e collezione stanno solo sul dispositivo. Le
 | --- | --- |
 | «Lo spazio del browser è finito» | Fai un backup, poi in Impostazioni › Dati e backup libera spazio o elimina progetti vecchi |
 | Una foto HEIC non si apre | La prima volta serve la rete, per scaricare il lettore. Se non basta, esportala in JPEG dalla galleria |
-| L'app non si aggiorna | Impostazioni › Informazioni › «Cerca aggiornamento», poi «Ricarica e aggiorna» |
+| L'app non si aggiorna | Nel browser: Impostazioni › Informazioni › «Cerca aggiornamento», poi «Ricarica e aggiorna». Su Android: Impostazioni › Aggiornamenti |
+| Ho eliminato una cosa per sbaglio | «Annulla» nell'avviso, oppure Impostazioni › Eliminati, per trenta giorni |
+| Un gesto dà fastidio | Impostazioni › Con le dita: si spegne, e si sceglie quanto dura la pressione lunga |
 | Android dice che l'app non è installata | Hai ancora la versione di prova, che aveva un'altra firma. Una volta sola: backup, disinstalla, installa, ripristina ([perché](docs/ANDROID.md#firma)) |
 | Il video non compare tra le esportazioni | Il browser non sa farlo: prova con Chrome o Edge, oppure esporta una GIF |
 | Il video non si sente su un vecchio lettore | Nella finestra «Esporta» scegli «MP4, si apre ovunque», se c'è; altrimenti aprilo nel browser o con VLC |

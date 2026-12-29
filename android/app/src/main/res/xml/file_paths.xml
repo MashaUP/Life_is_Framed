@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Le altre app possono leggere solo i file che si stanno condividendo: nient'altro della memoria dell'app. -->
+<!-- Le altre app possono leggere solo i file che si stanno condividendo, lo scatto appena chiesto alla fotocamera e l'APK da installare: nient'altro della memoria dell'app. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="condivisi" path="condivisi/" />
+    <cache-path name="aggiornamento" path="aggiornamento/" />
+    <external-files-path name="scatti" path="Pictures/" />
 </paths>

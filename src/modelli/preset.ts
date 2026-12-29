@@ -44,3 +44,13 @@ export function conPreset(r: Regolazioni, v: Partial<Regolazioni>, forza = 100):
   for (const [q, x] of Object.entries(v)) if (q !== 'fuocoSoggetti') n[q] = typeof x === 'number' && !/^(fuoco|quadro.)/.test(q) ? Math.round(x * k) : x;
   return n as unknown as Regolazioni;
 }
+/** Quale atmosfera pronta c'è sotto queste regolazioni, e con quanta forza. Si riconosce anche se poi si è ritoccato qualcosa: basta che ne resti la parte più grossa. */
+export function presetDi(r: Regolazioni): { id: string; forza: number; valori: (da: Regolazioni) => Regolazioni } | null {
+  let meglio: { id: string; forza: number; punti: number; v: Partial<Regolazioni> } | null = null;
+  for (const p of PRESET) {
+    const numeri = Object.entries(p.valori).filter((x): x is [string, number] => typeof x[1] === 'number' && x[1] !== 0 && !/^(fuoco|quadro.|filtroForza)/.test(x[0])), filtro = p.valori.filtro ?? null; if (numeri.length + (filtro ? 1 : 0) < 2 || (filtro && r.filtro !== filtro)) continue;
+    const [guida, quanto] = numeri.reduce((a, b) => (Math.abs(b[1]) > Math.abs(a[1]) ? b : a), numeri[0] ?? ['', 1]), stimata = guida ? Math.round(((r[guida as keyof Regolazioni] as number) / quanto) * 100) : 100;
+    for (const forza of new Set([100, Math.max(0, Math.min(100, stimata))])) { if (forza < 10) continue; const n = conPreset(r, p.valori, forza), giusti = numeri.filter(([k]) => Math.abs((n[k as keyof Regolazioni] as number) - (r[k as keyof Regolazioni] as number)) <= 1).length, punti = giusti + (filtro ? 1 : 0); if (punti / (numeri.length + (filtro ? 1 : 0)) >= 0.7 && (!meglio || punti > meglio.punti)) meglio = { id: p.id, forza, punti, v: p.valori }; }
+  }
+  if (!meglio) return null; const { id, forza, v } = meglio; return { id, forza, valori: (da) => conPreset(da, v, forza) };
+}

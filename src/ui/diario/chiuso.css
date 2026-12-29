@@ -1,0 +1,2 @@
+/* Il diario chiuso: la porta con il codice, uguale nel Diario e dove servono le sue cose. */
+.soglia { display: grid; justify-items: center; gap: 14px; max-width: 420px; margin: min(12vh, 110px) auto 0; text-align: center; } .soglia > svg { color: var(--lavanda-su); } .soglia h2 { font: 400 2rem/1.2 var(--mano); -webkit-text-stroke: 0.4px currentColor; } .soglia form { display: flex; gap: 8px; width: 100%; } .soglia form .testo { flex: 1; min-width: 0; font-size: 1.15rem; letter-spacing: 0.1em; } .soglia > p:empty { display: none; }

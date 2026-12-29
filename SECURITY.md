@@ -9,6 +9,7 @@ Tutto resta sul dispositivo, nell'archivio del browser o nella memoria privata d
 | Che cosa | Verso chi | Perché | Si può spegnere |
 | --- | --- | --- | --- |
 | La lettura di `version.json` e `links.json` | GitHub (`raw.githubusercontent.com`) | Sapere se c'è una versione nuova e avere i link aggiornati | Sì: Impostazioni › Generali › Rete |
+| La richiesta dell'APK nuovo | GitHub (`github.com`) | Aggiornare l'app Android, o scaricarla dal sito | Parte solo premendo «Scarica e installa», o «Scarica l'APK» sul sito |
 | Il titolo di un gioco | Wikidata (`www.wikidata.org`), un archivio libero | Completare una scheda della Collezione | Parte solo premendo «Cerca» in «Cerca online» |
 | Foto, testi e collezione, se colleghi una cartella | La cartella che scegli tu. Se è di Drive, Dropbox o simili, quel servizio la copia sui suoi server | Avere gli stessi dati su più computer | È spento finché non la scegli, e l'app te lo dice prima |
 | Il testo di una richiesta all'assistente | Il server che hai installato tu ([server/](server/LEGGIMI.md)) | Capire frasi libere, scrivere testi su misura | È spento finché non lo scegli. Prima di ogni invio mostra il testo e chiede |
@@ -61,11 +62,19 @@ La pagina ha una regola (Content Security Policy) che impedisce al codice di par
 ## App Android
 
 - **La firma da sola non dice chi ha fatto l'APK.** La chiave che firma l'app è pubblica e sta in questo repository ([perché](docs/ANDROID.md#firma)). Chiunque può usarla per un APK che Android accetta come aggiornamento, e che poi potrebbe leggere i dati dell'app. Prendila solo dalle [release](https://github.com/MashaUP/Life_is_Framed/releases) di questo repository: accanto c'è il suo SHA-256.
-- Permessi: rete; microfono, chiesto solo premendo «Registra»; la scrittura dei file solo fino ad Android 10.
+- Permessi: rete; microfono, chiesto solo premendo «Registra»; la scrittura dei file solo fino ad Android 10; vibrazione; notifiche, chieste solo accendendo il promemoria; avvio del telefono, per rimettere quel promemoria dopo un riavvio; installare un pacchetto, per l'aggiornamento.
+- **L'aggiornamento non può installare altro.** L'indirizzo della release è scritto nel codice Java, e dalla pagina arriva solo un numero di versione. Il file si butta se non viene da GitHub, se l'impronta SHA-256 non è quella pubblicata accanto, o se nome, versione e firma non sono quelli di questa app. L'ultima parola è di Android, che chiede conferma.
+- **Widget e promemoria** mostrano foto e titoli fuori dall'app: per questo sono spenti. Accendendoli, i pochi ricordi scelti si copiano nei file privati dell'app; spegnendoli, chiudendo il diario o cancellando tutti i dati, si cancellano subito.
 - Le copie automatiche nel cloud di Google sono disattivate.
 - La seconda copia dei dati resta nei file privati dell'app: nessun'altra app può leggerla.
-- Le foto ricevute dal menu «Condividi» passano da una cartella temporanea che si svuota subito dopo.
+- Le foto ricevute dal menu «Condividi» e i file `.lifeframed` aperti da un'altra app passano da una cartella temporanea che si svuota subito dopo.
 - Le altre app possono leggere soltanto il file che stai condividendo in quel momento.
+
+## Diario chiuso
+
+Ferma chi prende in mano il dispositivo per un momento. Con il diario chiuso le sue pagine non compaiono nelle ricerche, nella Home, nelle foto della Libreria, nel widget e tra le app recenti. Il codice non è scritto da nessuna parte, se ne conserva solo un'impronta; uno corto però si può indovinare provandoli tutti.
+
+**Non è una cassaforte:** i dati non sono cifrati. Chi sa usare gli strumenti del browser, o ha un backup, li legge senza codice. Cartoline e album restano visibili tra i progetti.
 
 ## Report diagnostico
 

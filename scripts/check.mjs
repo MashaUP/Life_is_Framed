@@ -56,7 +56,7 @@ const provenienza = existsSync(join(RADICE, 'docs/LICENZE.md')) ? legge('docs/LI
 for (const f of file) { if (/^public\/font\/.+\.woff2$/.test(f) && !font.includes(basename(f))) guaio(`${f}: manca in public/font/LICENZE.txt`); if (/^public\/(demo|ai)\//.test(f) && !provenienza.includes(basename(f).replace(/^(maschera-)[osv]-.*/, '$1'))) guaio(`${f}: manca in docs/LICENZE.md da dove viene`); }
 
 // ── Android ──
-const manifesto = legge('android/app/src/main/AndroidManifest.xml'), PERMESSI = ['INTERNET', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'];
+const manifesto = legge('android/app/src/main/AndroidManifest.xml'), PERMESSI = ['INTERNET', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'VIBRATE', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'REQUEST_INSTALL_PACKAGES'];
 if (!manifesto.includes('android:allowBackup="false"')) guaio('AndroidManifest.xml: allowBackup deve restare false, altrimenti Android copia foto e diario nel cloud');
 for (const m of manifesto.matchAll(/uses-permission android:name="android\.permission\.(\w+)"/g)) if (!PERMESSI.includes(m[1])) guaio(`AndroidManifest.xml: permesso nuovo ${m[1]}. Va spiegato nel CHANGELOG e aggiunto qui.`);
 for (const m of legge('android/app/build.gradle').matchAll(/(?:store|key)Password\s+['"]([^'"]*)/g)) if (m[1] !== PUBBLICA.password) guaio('android/app/build.gradle: c’è una password scritta nel file, e non è quella della chiave pubblica');
