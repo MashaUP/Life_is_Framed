@@ -40,7 +40,7 @@ Elementi: foto, soggetto, azioni, nome, testo, dialogo, scelta, tasto, adesivo, 
 ## Salvataggio sicuro
 
 - Si salva da solo 0,7 secondi dopo l'ultima modifica, quando si cambia scheda e quando si chiude.
-- Ogni scrittura è una transazione: se si interrompe, resta la versione di prima. Gli elenchi in `valori` e le note di foto e suoni si leggono e riscrivono nella stessa transazione (`aggiorna`): due modifiche ravvicinate non si cancellano a vicenda.
+- Ogni scrittura è una transazione: se si interrompe, resta la versione di prima. Finisce con `commit()`, così la conferma parte insieme ai dati e la pagina può chiudersi anche subito dopo. Gli elenchi in `valori` e le note di foto e suoni si leggono e riscrivono nella stessa transazione (`aggiorna`): due modifiche ravvicinate non si cancellano a vicenda.
 - Il progetto ha un numero di revisione. Se è aperto in due schede, la seconda se ne accorge e propone di salvare una copia: nessuna sovrascrive l'altra.
 - Gli ultimi 40 passi di «Annulla» restano nella riga `cronologia-…` del progetto. Valgono solo se da allora il progetto non è cambiato altrove; si tengono quelli degli ultimi otto progetti, per un mese (`src/dati/cronologia.ts`).
 - Ogni 4 minuti di lavoro si conserva una versione precedente (menu dell'editor › Versioni precedenti; se ne tengono dieci).

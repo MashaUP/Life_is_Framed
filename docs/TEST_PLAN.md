@@ -13,9 +13,9 @@ BROWSER=firefox node --test tests/e2e/1-editor.test.ts   # altro browser: firefo
 
 Serve un Chromium: quello di sistema, Chrome, oppure `npx playwright-core install chromium`. Le prove nel browser usano il sito finito, servito sotto `/Life_is_Framed/` come su GitHub Pages, e passano dall'interfaccia: clic, trascinamenti, tasti, file scelti e scaricati. La rete verso l'esterno è bloccata.
 
-## Risultati della 1.6.0
+## Risultati della 1.6.1
 
-Ultima esecuzione completa: 29 dicembre 2026, Linux, Chromium senza finestra. **1033 prove superate su 1033.** 645 di unità e 388 nel browser, queste in un giro solo di 44 minuti, sul codice che sta in questo repository. Dopo è cambiato solo l'elenco delle parole che l'assistente non corregge, che si rigenera dai documenti: rifatte le prove di unità e i gruppi 12, 14 e 19.
+Ultima esecuzione completa: 30 dicembre 2026, Linux, Chromium senza finestra. **1036 prove superate su 1036.** 645 di unità e 391 nel browser, queste in 19 minuti: tre gruppi alla volta su quattro processori, e le prestazioni da sole alla fine. Nel giro è fallita una prova di `15-montaggio`, per colpa sua e non dell'app: lasciava aperto un fotogramma, e dopo dieci secondi il browser può segnalarlo come errore. Corretta, il gruppo è stato rifatto. Dopo è cambiato solo l'elenco delle parole che l'assistente non corregge, che si rigenera dai documenti: rifatte le prove di unità e i gruppi 12, 14 e 19.
 
 | Gruppo | Superate | Che cosa copre |
 | --- | ---: | --- |
@@ -23,7 +23,7 @@ Ultima esecuzione completa: 29 dicembre 2026, Linux, Chromium senza finestra. **
 | `1-editor` | 14 / 14 | Importazione, tutti gli strumenti di selezione, annulla e ripeti, nome e azioni, contorno, modalità, trascinamento, salvataggio, PNG e JPEG a piena misura, poca memoria |
 | `2-studio` | 26 / 26 | Dialoghi, scelte, schermata completa, più soggetti, esplorazione fino a premere le azioni, storie, PDF, ZIP, storyboard, video, vignette, ordine e misure dei riquadri, esportazione interrotta, condivisione, confronto tra foto e scena, tutti gli effetti, animazioni, copia dello stile, disegno, ritaglio, pezzi propri, versioni |
 | `3-diario-collezione` | 16 / 16 | Pagine, linea del tempo, luoghi, sfide, moduli lasciati a metà, ricordi portati su un muro, copie, partite, recensioni, filtri, statistiche, file di scambio |
-| `4-dati` | 23 / 23 | File rovinati, backup completo confrontato riga per riga, due schede aperte, chiusura improvvisa, spazio finito, eliminare e ripensarci senza perdere le foto, eliminati di recente, temi, font, scorciatoie, link, report, backup della prima versione |
+| `4-dati` | 26 / 26 | File rovinati, backup completo confrontato riga per riga, due schede aperte, chiusura improvvisa, un'impostazione, un titolo e una riga di diario cambiati un attimo prima di chiudere, spazio finito, eliminare e ripensarci senza perdere le foto, eliminati di recente, temi, font, scorciatoie, link, report, backup della prima versione |
 | `5-installata` | 7 / 7 | Installazione, uso a server spento, aggiornamento senza perdere dati, foto condivise che chiedono dove andare, mancato avvio, nessun contatto con altri siti |
 | `6-schermi` | 31 / 31 | Undici misure da 320×568 a 2560×1440 su 45 schermate: niente fuori bordo, nome di ogni comando, larghezza usata, forma delle schede. Home a quindici misure, le sue azioni raggiunte col mouse, nomi delle icone, pagine vuote, foglio dell'editor, barra stretta, densità, finestra bassa, editor con le dita, una scena fatta con la sola tastiera, movimento ridotto |
 | `7-prestazioni` | 5 / 5 | Foto da 24 megapixel, 80 elementi, 300 modifiche di fila, 1010 giochi, 301 progetti |
@@ -71,7 +71,13 @@ Misurate su due processori e senza scheda grafica: un computer normale fa meglio
 
 ### Controlli fatti a parte
 
-Sulla 1.6.0:
+Sulla 1.6.1:
+
+- Una scelta fatta con l'archivio occupato e la pagina ricaricata subito: la 1.6.0 pubblicata la perde 17 volte su 24, questa nessuna.
+- La prova delle novità, fallita su GitHub con la 1.6.0, qui passa anche su quella versione se il computer è libero. Per vedere il difetto servono le tre prove nuove di `4-dati`: sulla 1.6.0 falliscono tutte.
+- Il passaggio dal sito online, la 1.6.0, alla 1.6.1, con il service worker vero e un archivio pieno, su computer e a misura di telefono: tutte le 72 righe identiche, preferenze comprese, e le novità già chiuse non tornano.
+
+Sulla 1.6.0, e non ripetuti:
 
 - I dieci difetti riprodotti sulla 1.5.0 pubblicata, con le stesse prove: falliscono tutti.
 - Il passaggio vero dalla 1.5.0 alla 1.6.0, con il service worker e un archivio pieno, su computer e su telefono: l'avviso, «Ricarica e aggiorna», dodici tabelle identiche a prima, nessuna preferenza cambiata, 45 pagine a posto, un progetto di prima che si apre.
@@ -110,14 +116,14 @@ Sulle versioni prima, e non ripetuti:
 
 | Che cosa | Perché |
 | --- | --- |
-| **L'APK della 1.6.0** | Qui l'SDK di Android non c'è: lo costruisce GitHub al prossimo push. Le cinque classi Java nuove non hanno mai visto l'SDK vero |
+| **L'APK della 1.6.1** | Qui l'SDK di Android non c'è: lo costruisce GitHub a ogni push. Se quello della 1.6.0, con cinque classi Java nuove, è riuscito, da qui non si legge |
 | **L'app su un telefono Android** | Non è ancora stata installata. Vale per aggiornamento, widget, promemoria, sblocco, scorciatoie, file ricevuti, fotocamera, vibrazione |
 | **L'APK nell'ultima release** | GitHub ha risposto «troppe richieste»: non è stato controllato che ci sia davvero. La pagina «Scarica» e gli aggiornamenti prendono quello |
 | **Un telefono vero**, anche nel browser | I gesti sono dita simulate: due, tre, ferme, trascinate. Non provati la velocità, i gesti di Android vicino ai bordi, la tastiera vera, la fotocamera, la memoria poca davvero |
 | **Un controller vero** | Provato uno finto, da PlayStation |
 | **Il telefono inclinato** (Profondità) | Serve il sensore |
 | **Firefox, Edge, Safari, Brave** | Non disponibili lì. C'è il lavoro «Altri browser» su GitHub |
-| **Due lavori di GitHub** | Release (con l'annuncio su Discord) e Altri browser non sono ancora partiti. Quello con le prove nel browser è riuscito il 28 dicembre 2026, con la 1.5.0 |
+| **Due lavori di GitHub** | Release (con l'annuncio su Discord) e Altri browser non sono ancora partiti. Quello con le prove nel browser è riuscito il 28 dicembre 2026, con la 1.5.0; con la 1.6.0 è fallita la prova delle novità, corretta nella 1.6.1 |
 | **Motori di testo veri** | Chrome, Ollama e il server sono provati con risposte finte |
 | **Un microfono vero** | Provato quello finto di Chromium |
 | **Video MP4 con audio AAC** | Il Chromium delle prove non comprime in AAC: lì l'MP4 esce con audio Opus. Chrome ed Edge di solito lo sanno fare |

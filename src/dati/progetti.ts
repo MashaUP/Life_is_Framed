@@ -23,7 +23,7 @@ export async function salvaProgetto(p: Progetto): Promise<Progetto> {
   await new Promise<void>((si, no) => {
     const t = db.transaction('progetti', 'readwrite'), s = t.objectStore('progetti'), r = s.get(p.id) as IDBRequest<Progetto | undefined>;
     let conflitto = false;
-    r.onsuccess = () => { if (r.result && r.result.revisione > p.revisione) { conflitto = true; t.abort(); return; } s.put(nuovo); };
+    r.onsuccess = () => { if (r.result && r.result.revisione > p.revisione) { conflitto = true; t.abort(); return; } s.put(nuovo); t.commit(); /* perché: db.ts, «Operazioni» */ };
     t.oncomplete = () => si();
     t.onabort = () => no(conflitto ? new ConflittoProgetto() : traduciErrore(t.error));
   });

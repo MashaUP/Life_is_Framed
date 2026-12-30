@@ -63,6 +63,8 @@ export const ascolta = (f: (e: Evento) => void): (() => void) => { ascoltatori.a
 function avvisa(e: Evento, fuori = false): void { for (const f of ascoltatori) f(e); if (fuori) canale?.postMessage(e); }
 
 // ── Operazioni ──────────────────────────────────────────────────────────────────────────────────────────────
+// Ogni scrittura finisce con «commit()». Senza, il browser conferma solo dopo che la pagina ha letto tutte le risposte: se prima si ricarica, si chiude o Android la ferma, la scrittura viene buttata.
+// Con «commit()» la conferma parte insieme ai dati, e la pagina può sparire anche subito dopo.
 
 const promessa = <T>(r: IDBRequest<T>): Promise<T> => new Promise((si, no) => { r.onsuccess = () => si(r.result); r.onerror = () => no(traduciErrore(r.error)); });
 
@@ -108,6 +110,7 @@ export async function scrivi(m: readonly Modifica[]): Promise<void> {
     try {
       t = db.transaction(quali, 'readwrite');
       for (const x of m) { const s = t.objectStore(x.t); if ('metti' in x) s.put(x.metti); else s.delete(x.togli); }
+      t.commit();
     } catch (e) { no(traduciErrore(e)); return; }
     t.oncomplete = () => si();
     t.onabort = () => no(traduciErrore(t.error));
@@ -125,7 +128,7 @@ export async function aggiorna<T extends NomeTabella>(t: T, id: string, f: (v: T
   await new Promise<void>((si, no) => {
     let x: IDBTransaction, guasto: unknown; try { x = db.transaction(t, 'readwrite'); } catch (e) { no(traduciErrore(e)); return; }
     const s = x.objectStore(t), r = s.get(id) as IDBRequest<Tabelle[T] | undefined>;
-    r.onsuccess = () => { try { const n = f(r.result); if (n !== undefined) { s.put(n); scritta = true; } } catch (e) { guasto = e; x.abort(); } };
+    r.onsuccess = () => { try { const n = f(r.result); if (n !== undefined) { s.put(n); x.commit(); scritta = true; } } catch (e) { guasto = e; x.abort(); } };
     x.oncomplete = () => si();
     x.onabort = () => no(guasto ?? traduciErrore(x.error));
   });
@@ -139,7 +142,7 @@ export const aggiornaValore = (id: string, f: (v: unknown) => unknown): Promise<
 /** Cancella tutto l'archivio (Impostazioni › Cancella tutti i dati). */
 export async function svuotaTutto(): Promise<void> {
   const db = await apri();
-  await new Promise<void>((si, no) => { const t = db.transaction([...TABELLE], 'readwrite'); for (const n of TABELLE) t.objectStore(n).clear(); t.oncomplete = () => si(); t.onabort = () => no(traduciErrore(t.error)); });
+  await new Promise<void>((si, no) => { const t = db.transaction([...TABELLE], 'readwrite'); for (const n of TABELLE) t.objectStore(n).clear(); t.commit(); t.oncomplete = () => si(); t.onabort = () => no(traduciErrore(t.error)); });
   for (const n of TABELLE) avvisa(n, true);
 }
 

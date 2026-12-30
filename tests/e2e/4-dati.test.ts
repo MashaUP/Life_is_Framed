@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { creaZip, leggiZip } from '../../src/dati/zip.ts';
-import { avvia, PIENO, finche, FOTO, importa, pulita, RADICE, ripristina, scarica, scegliFile, scheda, stato, sulla, trova, vai, type Prova, type Scheda } from './aiuti.ts';
+import { avvia, PIENO, finche, FOTO, importa, pulita, RADICE, ripristina, scarica, scegliFile, scheda, stato, sulla, tabella, trova, vai, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova, s: Scheda, copia = '';
 const P = (): Scheda['p'] => s.p, bott = (n: string | RegExp, p = P()): ReturnType<Scheda['p']['getByRole']> => p.getByRole('button', { name: n, exact: typeof n === 'string' }), dentro = (p = P()): ReturnType<Scheda['p']['locator']> => p.locator('dialog[open]');
@@ -62,6 +62,23 @@ describe('dati al sicuro', { concurrency: false }, () => {
   it('foto cancellata dall’archivio: la scena si apre lo stesso', async () => { await P().evaluate(() => new Promise<void>((si) => { const r = indexedDB.open('life-is-framed'); r.onsuccess = () => { const t = r.result.transaction('risorse', 'readwrite'), o = t.objectStore('risorse'), q = o.getAllKeys(); q.onsuccess = () => { for (const k of q.result as string[]) if (k.startsWith('foto-')) o.delete(k); }; t.oncomplete = () => si(); }; })); await P().reload(); await vai(P(), '/editor'); await P().locator('.foglio').first().click(); await P().waitForSelector('.tela-pagina'); await P().waitForTimeout(600); assert.ok((await stato(P())).elementi.length >= 4); });
 
   it('nessun errore nella console', () => { s.errori = s.errori.filter((e) => !/pieno|QuotaExceeded/.test(e)); pulita(s); });
+});
+
+// L'ultima cosa fatta un attimo prima di chiudere. Sulla 1.6.0 pubblicata si perdono tutte e tre: WWW=<la sua cartella www> node --test --test-name-pattern="chiusa un attimo dopo" tests/e2e/4-dati.test.ts
+describe('chiusa un attimo dopo', { concurrency: false }, () => {
+  before(async () => { v = await avvia(); s = await scheda(v); await ripristina(P()); });
+  after(async () => { await s.c.close(); await v.chiudi(); });
+  type Pagina = Scheda['p'];
+  /** Prepara, fa l'ultimo gesto e chiude: appena l'app scrive in quella tabella la pagina resta occupata e non legge più niente, nemmeno la risposta dell'archivio. È il telefono affaticato, o Android che ferma l'app subito dopo il tocco. */
+  const poiChiude = async (tabella: string, prepara: (p: Pagina) => Promise<void>, gesto: (p: Pagina) => Promise<void>): Promise<Scheda> => {
+    const q = await scheda(v, { c: s.c }); await prepara(q.p);
+    await q.p.evaluate((nome) => { const vero = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a: Parameters<typeof vero>) { const r = vero.apply(this, a); if (this.name === nome) queueMicrotask(() => { console.debug('ha scritto'); const t = performance.now(); while (performance.now() - t < 8000); }); return r; }; }, tabella);
+    const scritto = q.p.waitForEvent('console', (m) => m.text() === 'ha scritto'); void gesto(q.p).catch(() => { /* la pagina si chiude prima di rispondere */ }); await scritto; await q.p.close({ runBeforeUnload: false }); return scheda(v, { c: s.c });
+  }, alVolo = async (p: Pagina, riga: string): Promise<void> => { await bott('Comincia qualcosa di nuovo', p).click(); await dentro(p).getByRole('button', { name: /^Una riga al volo/ }).click(); await dentro(p).getByRole('textbox').fill(riga); }, salva = (p: Pagina): Promise<void> => bott('Scrivi nel diario', p).click();
+
+  it('un’impostazione resta', async () => { const q = await poiChiude('valori', (p) => vai(p, '/impostazioni'), (p) => bott('Alto contrasto', p).click()); assert.equal(await q.p.evaluate(() => document.documentElement.dataset.aspetto), 'contrasto'); pulita(q); await q.p.close(); });
+  it('il titolo di un progetto resta', async () => { const q = await poiChiude('progetti', async (p) => { await vai(p, '/editor'); await p.locator('.foglio').first().click(); await p.waitForSelector('.tela-pagina'); await p.waitForTimeout(400); }, (p) => p.getByLabel('Titolo del progetto').fill('Appena in tempo')); await vai(q.p, '/editor'); await q.p.locator('.stampa', { hasText: 'Appena in tempo' }).waitFor(); pulita(q); await q.p.close(); });
+  it('una riga aggiunta alla pagina di oggi resta, sotto quella di prima', async () => { const q = await poiChiude('diario', async (p) => { await alVolo(p, 'La prima riga'); await salva(p); await dentro(p).waitFor({ state: 'detached' }); await alVolo(p, 'Scritta all’ultimo'); }, salva); const oggi = (await tabella<{ fogli: { testo: string }[] }>(q.p, 'diario')).find((x) => x.fogli[0]!.testo.startsWith('La prima riga')); assert.equal(oggi?.fogli[0]!.testo, 'La prima riga\n\nScritta all’ultimo'); pulita(q); await q.p.close(); });
 });
 
 /** Porta indietro di tre giorni la data delle immagini: la pulizia rispetta quelle appena arrivate, e una prova dura pochi secondi. */

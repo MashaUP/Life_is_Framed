@@ -2,6 +2,18 @@
 
 Le versioni sono `x.y.z`: la prima cifra cambia se i dati vanno convertiti, la seconda con le funzioni nuove, la terza con le correzioni.
 
+## 1.6.1 — 30 dicembre 2026
+
+Una correzione sola, senza funzioni nuove: per questo cambia la terza cifra. Progetti, backup e preferenze restano come sono.
+
+**Corretto**
+- *L'ultima cosa fatta un attimo prima di chiudere l'app, o di ricaricare la pagina, poteva andare persa*: un'impostazione, il titolo di un progetto, una riga di diario. Sullo schermo era già cambiata, ma il browser la tiene per buona solo quando la pagina ha letto la risposta dell'archivio. La Home, appena aperta, rilegge gran parte dell'archivio e quella risposta restava in fila: se la pagina spariva prima, la modifica veniva buttata. Ora la conferma parte insieme alla modifica, per tutto ciò che l'app salva.
+
+**Prove**
+- Se n'è accorta su GitHub la prova delle novità: chiuse con un tocco, dopo il ricarico erano di nuovo lì. Con l'archivio occupato, qui la 1.6.0 perde quel tocco 17 volte su 24 e questa versione mai.
+- Tre prove nuove chiudono la pagina subito dopo aver cambiato un'impostazione, un titolo e una pagina di diario. Sulla 1.6.0 pubblicata falliscono tutte e tre.
+- La prova dei filmati poteva fallire a caso su un computer lento: rileggeva una GIF e lasciava aperto un fotogramma. Ora lo chiude. L'app lo faceva già.
+
 ## 1.6.0 — 29 dicembre 2026
 
 Lavorare più in fretta, soprattutto con le dita: ci sono le 120 idee dell'elenco di dicembre, la pagina per scaricare l'APK dal sito e quella per aggiornarlo dall'app. Resta da fare la prova su un telefono vero. Progetti, backup e preferenze di prima si aprono senza conversioni: per questo cambia la seconda cifra.

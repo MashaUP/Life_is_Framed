@@ -1,7 +1,8 @@
 {
-  "version": "1.6.0",
-  "date": "2026-12-29",
+  "version": "1.6.1",
+  "date": "2026-12-30",
   "notes": [
+    "Corretto nella 1.6.1: l'ultima cosa fatta un attimo prima di chiudere l'app, o di ricaricare la pagina, non si perde più",
     "Gli avvisi si buttano via con il dito. Più eliminazioni di fila fanno un avviso solo, con «Annulla tutto», e ciò che elimini resta trenta giorni in Impostazioni › Eliminati",
     "Sulla scena: due dita annullano, tre ripetono, due tocchi avvicinano, tenere premuto apre il menu. Tieni premuto «Annulla» e trascina: la scena si riavvolge. L'elenco è in Impostazioni › Con le dita",
     "Eliminare non chiede più conferma quando si può tornare indietro. In basso, sul telefono, c'è il «+» al posto dello Studio, che si apre da lì e dalla Home",
@@ -12,11 +13,11 @@
     "Storie a tocchi e a tempo di musica, cornice digitale, storia interattiva in un file, foglio di adesivi, sfida in due",
     "Il diario si può chiudere con un codice, o con l'impronta nell'app Android",
     "App Android: la versione nuova si scarica e si installa da Impostazioni › Aggiornamenti. In più scorciatoie, widget, promemoria e file .lifeframed. Dal sito l'APK si scarica dalla pagina «L'app per Android»",
-    "Corretto: dopo aver trascinato in fretta, il primo tocco su un pulsante non si perde più",
-    "Corretto: eliminando più progetti di fila «Annulla» li rimette tutti, e una scheda scelta non diventa più minuscola"
+    "Corretto: dopo aver trascinato in fretta il primo tocco vale, «Annulla» rimette tutti i progetti eliminati di fila, e una scheda scelta non diventa più minuscola"
   ],
   "translations": {
     "en": [
+      "Fixed in 1.6.1: the last thing you do just before closing the app, or reloading the page, is no longer lost",
       "Notices can be flicked away with a finger. Several deletions in a row make a single notice with “Undo everything”, and what you delete stays for thirty days in Settings › Deleted",
       "On the scene: two fingers undo, three redo, a double tap zooms in, holding opens the menu. Hold “Undo” and drag: the scene rewinds. The full list is in Settings › Touch",
       "Deleting no longer asks for confirmation when you can go back. On phones the bottom bar has a “+” where Studio used to be; Studio opens from there and from Home",
@@ -27,10 +28,10 @@
       "Stories you tap through and stories in time with the music, digital frame, interactive story in one file, sticker sheet, a challenge for two",
       "The diary can be locked with a code, or with your fingerprint in the Android app",
       "Android app: the new version downloads and installs from Settings › Updates. Plus shortcuts, widget, reminder and .lifeframed files. On the website, get the APK from the “The Android app” page",
-      "Fixed: after a quick drag, the first tap on a button is no longer lost",
-      "Fixed: when you delete several projects in a row, “Undo” brings them all back, and a selected card no longer turns tiny"
+      "Fixed: after a quick drag the first tap counts, “Undo” brings back every project deleted in a row, and a selected card no longer turns tiny"
     ],
     "fr": [
+      "Corrigé dans la 1.6.1 : la dernière chose faite juste avant de fermer l’app, ou de recharger la page, ne se perd plus",
       "Les messages s’écartent d’un geste du doigt. Plusieurs suppressions de suite font un seul message, avec « Tout annuler », et ce que tu supprimes reste trente jours dans Réglages › Supprimés",
       "Sur la scène : deux doigts annulent, trois rétablissent, un double appui rapproche, un appui long ouvre le menu. Garde « Annuler » appuyé et glisse : la scène se rembobine. La liste est dans Réglages › Tactile",
       "Supprimer ne demande plus de confirmation quand on peut revenir en arrière. Sur téléphone, un « + » remplace Studio dans la barre du bas ; Studio s’ouvre de là et depuis l’Accueil",
@@ -41,10 +42,10 @@
       "Histoires à parcourir du doigt et au rythme de la musique, cadre numérique, histoire interactive dans un fichier, planche d’autocollants, défi à deux",
       "Le journal peut se fermer avec un code, ou avec l’empreinte dans l’application Android",
       "Application Android : la nouvelle version se télécharge et s’installe depuis Réglages › Mises à jour. En plus : raccourcis, widget, rappel et fichiers .lifeframed. Sur le site, l’APK est à la page « L’app pour Android »",
-      "Corrigé : après un glissement rapide, le premier appui sur un bouton ne se perd plus",
-      "Corrigé : en supprimant plusieurs projets de suite, « Annuler » les remet tous, et une carte sélectionnée ne devient plus minuscule"
+      "Corrigé : après un glissement rapide le premier appui compte, « Annuler » remet tous les projets supprimés de suite, et une carte sélectionnée ne devient plus minuscule"
     ],
     "de": [
+      "Behoben in 1.6.1: Was du kurz vor dem Schließen der App oder dem Neuladen der Seite tust, geht nicht mehr verloren",
       "Meldungen lassen sich mit dem Finger wegwischen. Mehrmals löschen ergibt nur eine Meldung mit „Alles rückgängig“, und Gelöschtes bleibt dreißig Tage unter Einstellungen › Gelöscht",
       "Auf der Szene: Zwei Finger machen rückgängig, drei wiederholen, Doppeltippen vergrößert, Halten öffnet das Menü. „Rückgängig“ halten und ziehen spult die Szene zurück. Alles steht unter Einstellungen › Touch",
       "Löschen fragt nicht mehr nach, wenn man es zurückholen kann. Auf dem Handy sitzt unten das „+“ statt des Studios; das Studio öffnet sich von dort und von der Startseite",
@@ -55,10 +56,10 @@
       "Geschichten zum Antippen und im Takt der Musik, digitaler Bilderrahmen, interaktive Geschichte in einer Datei, Stickerbogen, Herausforderung zu zweit",
       "Das Tagebuch lässt sich mit einem Code schließen, in der Android-App auch mit dem Fingerabdruck",
       "Android-App: Die neue Version lädst und installierst du unter Einstellungen › Updates. Dazu Kurzbefehle, Widget, Erinnerung und .lifeframed-Dateien. Auf der Website gibt es die APK auf der Seite „Die App für Android“",
-      "Behoben: Nach schnellem Ziehen geht das erste Tippen auf eine Taste nicht mehr verloren",
-      "Behoben: Wer mehrere Projekte nacheinander löscht, holt mit „Rückgängig“ alle zurück, und eine ausgewählte Karte wird nicht mehr winzig"
+      "Behoben: Nach schnellem Ziehen zählt das erste Tippen, „Rückgängig“ holt alle nacheinander gelöschten Projekte zurück, und eine ausgewählte Karte wird nicht mehr winzig"
     ],
     "es": [
+      "Corregido en la 1.6.1: lo último que haces justo antes de cerrar la app, o de recargar la página, ya no se pierde",
       "Los avisos se apartan con el dedo. Varias eliminaciones seguidas hacen un solo aviso, con «Deshacer todo», y lo que eliminas se queda treinta días en Ajustes › Eliminados",
       "Sobre la escena: dos dedos deshacen, tres rehacen, dos toques acercan, mantener pulsado abre el menú. Mantén «Deshacer» y arrastra: la escena se rebobina. La lista está en Ajustes › Táctil",
       "Eliminar ya no pide confirmación cuando se puede volver atrás. En el teléfono, abajo está el «+» en lugar de Estudio, que se abre desde ahí y desde Inicio",
@@ -69,8 +70,7 @@
       "Historias a toques y al ritmo de la música, marco digital, historia interactiva en un archivo, hoja de pegatinas, reto entre dos",
       "El diario se puede cerrar con un código, o con la huella en la app de Android",
       "App de Android: la versión nueva se descarga y se instala desde Ajustes › Actualizaciones. Además, accesos directos, widget, recordatorio y archivos .lifeframed. En la web, el APK está en la página «La app para Android»",
-      "Corregido: después de arrastrar deprisa, el primer toque en un botón ya no se pierde",
-      "Corregido: al eliminar varios proyectos seguidos, «Deshacer» los recupera todos, y una ficha seleccionada ya no se vuelve minúscula"
+      "Corregido: después de arrastrar deprisa el primer toque cuenta, «Deshacer» recupera todos los proyectos eliminados seguidos, y una ficha seleccionada ya no se vuelve minúscula"
     ]
   }
 }
