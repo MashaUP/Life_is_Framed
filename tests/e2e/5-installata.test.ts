@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, describe, it } from 'node:test';
-import { avvia, finche, FOTO, importa, pulita, scarica, scheda, stato, sulla, trova, vai, WWW, type Prova, type Scheda } from './aiuti.ts';
+import { after, afterEach, before, describe, it } from 'node:test';
+import { avvia, finche, FOTO, importa, pulita, scarica, scheda, seCade, stato, sulla, trova, vai, WWW, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova, s: Scheda, copia = '';
 const P = (): Scheda['p'] => s.p, bott = (n: string | RegExp): ReturnType<Scheda['p']['getByRole']> => P().getByRole('button', { name: n, exact: typeof n === 'string' });
 const swPronto = (): Promise<boolean> => P().evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); return !!r?.active && !r.installing; });
 
 describe('installata e senza rete', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { copia = mkdtempSync(join(tmpdir(), 'lif-www-')); cpSync(WWW, copia, { recursive: true }); v = await avvia(copia); s = await scheda(v, { sw: true }); });
   after(async () => { await s.c.close(); await v.chiudi(); rmSync(copia, { recursive: true, force: true }); });
 

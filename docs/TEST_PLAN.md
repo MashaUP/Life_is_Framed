@@ -9,13 +9,28 @@ npm run test:e2e      # tutte le prove nel browser, circa 45 minuti su due proce
 node --test tests/e2e/1-editor.test.ts          # una sola
 node tests/a-caso.ts editor 7 400               # 400 azioni a caso nell'editor; «app» per il resto, «telefono» in fondo per lo schermo piccolo
 BROWSER=firefox node --test tests/e2e/1-editor.test.ts   # altro browser: firefox, webkit, edge
+LENTO=1 node --test tests/e2e/1-editor.test.ts  # su un computer affaticato apposta
 ```
 
 Serve un Chromium: quello di sistema, Chrome, oppure `npx playwright-core install chromium`. Le prove nel browser usano il sito finito, servito sotto `/Life_is_Framed/` come su GitHub Pages, e passano dall'interfaccia: clic, trascinamenti, tasti, file scelti e scaricati. La rete verso l'esterno è bloccata.
 
-## Risultati della 1.6.1
+### Una prova non scommette sul tempo
 
-Ultima esecuzione completa: 30 dicembre 2026, Linux, Chromium senza finestra. **1036 prove superate su 1036.** 645 di unità e 391 nel browser, queste in 19 minuti: tre gruppi alla volta su quattro processori, e le prestazioni da sole alla fine. Nel giro è fallita una prova di `15-montaggio`, per colpa sua e non dell'app: lasciava aperto un fotogramma, e dopo dieci secondi il browser può segnalarlo come errore. Corretta, il gruppo è stato rifatto. Dopo è cambiato solo l'elenco delle parole che l'assistente non corregge, che si rigenera dai documenti: rifatte le prove di unità e i gruppi 12, 14 e 19.
+I server di GitHub sono lenti in modo irregolare: ciò che qui prende un fotogramma lì può prendere mezzo secondo. Una prova che «di solito ce la fa» prima o poi cade, e su quasi quattrocento prove basta che ne cada una. Per questo gli attrezzi comuni, in [aiuti.ts](../tests/e2e/aiuti.ts), aspettano la pagina e non l'orologio:
+
+- `p.waitForTimeout(300)`, dopo il tempo chiesto, aspetta anche che la pagina abbia finito: archivio, animazioni, disegno.
+- `foglio()` e `centro()` misurano solo ciò che sta fermo, e `disegnata()` aspetta che la scena sia ridisegnata. L'editor sa subito dov'è la foto, ma la disegna al fotogramma dopo.
+- Le dita di `dita()` hanno un orologio loro: un colpetto dura 50 millesimi anche se il computer si ferma a metà. I tasti del controller finto restano giù finché l'app li ha visti.
+- `finche()` riprova finché è vero; un confronto secco vale solo per ciò che è già successo.
+- `seCade()` chiude ciò che una prova fallita ha lasciato aperto, e scrive dov'era arrivata. Nel registro resta la causa, non una fila di conseguenze.
+- Dove c'è il caso, come nei granelli di «Polvere», la soglia si sceglie misurando molte disposizioni.
+- Oggi non è sempre lo stesso giorno: i ricordi del backup di prova finiscono a dicembre 2026, e ciò che si apre sul mese di oggi può essere vuoto.
+
+Prima di consegnare una prova nuova la si fa girare anche con `LENTO=1`: blocca la pagina ogni tanto, ritarda i fotogrammi, rallenta l'archivio. Se cade solo così, è fragile lei o è l'app che perde qualcosa quando il telefono è occupato. `7-prestazioni` è l'eccezione: misura i tempi, e rallentata non ha senso.
+
+## Risultati della 1.6.2
+
+Ultima esecuzione completa: 30 dicembre 2026, Linux, Chromium senza finestra. **1039 prove superate su 1039.** 645 di unità e 394 nel browser, queste in 19 minuti: quattro parti insieme su quattro processori, con lo stesso comando di GitHub. Tutti i gruppi tranne le prestazioni sono stati rifatti in condizioni peggiori, correggendo finché non è caduto più niente: con un processore solo per gruppo e l'orologio avanti al 1° gennaio 2027, e su un computer affaticato apposta (`LENTO=1`) con l'orologio avanti a luglio 2027. Le prove di unità sono passate anche il 31 dicembre, il 1° e il 31 gennaio, il 1° marzo e il 29 febbraio, sempre con l'orologio spostato.
 
 | Gruppo | Superate | Che cosa copre |
 | --- | ---: | --- |
@@ -44,7 +59,7 @@ Ultima esecuzione completa: 30 dicembre 2026, Linux, Chromium senza finestra. **
 | `22-disegni-vivi` | 9 / 9 | Ogni cornice cambia davvero la pagina, istantanea accanto, tasti spenti, linee dentro la sagoma, PNG propri con e senza sfondo, disegni vivi, luce che cambia, anteprima e video di una scena sola |
 | `23-collezione` | 13 / 13 | Le quattro viste, i gruppi, le viste di prima ritrovate, il catalogo in ordine, cinque larghezze di schermo; copertine scelte, trascinate, incollate, abbinate dal nome, annullate; un indirizzo web al posto dell'immagine |
 | `24-togliere-e-cerchiare` | 7 / 7 | Ogni effetto messo e tolto con lo stesso tocco, uno per uno; cestini e «Togli tutti»; cornici, atmosfere e contorni ripremuti; cerchiare una cosa col mouse, con Q e col dito; la freccia dai tasti, spostata e tolta; «Fine del capitolo» in ogni modalità, spunta e x toccate sulla scena e riaperte; le tre scelte una alla volta nel filmato; tasto e icona insieme |
-| `25-difetti` | 10 / 10 | I dieci difetti trovati nella 1.5.0. Sulla versione pubblicata falliscono tutti e dieci |
+| `25-difetti` | 13 / 13 | I dieci difetti trovati nella 1.5.0 e i tre della 1.6.1: righe della ricerca che si spostano, colpetti persi mentre il telefono disegna, due dita intorno a un elemento piccolo. Sulle versioni pubblicate falliscono tutti |
 | `26-gesti` | 30 / 30 | I 28 gesti, uno per uno, con più dita, tenute ferme e trascinate. Un gesto nuovo senza la sua prova ferma il giro |
 | `27-produrre` | 23 / 23 | Una riga al volo, prossima foto, stessa scena con altre foto, effetti su tutte le scene, «Il mio stile», due strade, passi registrati, consigli, più formati, storia in un file aperta e sfogliata, «Com'è nata»; quanti tocchi servono per sette cose comuni |
 | `28-ritrovare` | 17 / 17 | Eliminati di recente dopo la chiusura e dopo trenta giorni, cartelle, cerca ovunque, scelta multipla, elenco ritrovato com'era, barra che si nasconde, calendario, diario chiuso con un codice e che cosa nasconde, contrasto dei testi nei tre temi e scritte al 150% su ogni pagina, telefono stretto, finestre che non si spostano con gli avvisi, novità mostrate una volta sola, pagina dell'APK |
@@ -71,7 +86,13 @@ Misurate su due processori e senza scheda grafica: un computer normale fa meglio
 
 ### Controlli fatti a parte
 
-Sulla 1.6.1:
+Sulla 1.6.2:
+
+- I sedici fallimenti visti su GitHub con la 1.6.1, rifatti qui. Ritardando un solo fotogramma cadono le stesse tredici prove dei gesti, con gli stessi numeri fino all'ultima cifra. Rallentando l'archivio cadono insieme le due di `28-ritrovare`.
+- Gli stessi sbagli rifatti apposta con le prove di adesso: ne cade una per gruppo, più quella che conta i gesti, e le altre vanno avanti.
+- «Polvere» misurata su 120 disposizioni: cambia dall'1,42 al 2,05% della foto. Gli altri venti effetti, su 40, restano tutti sopra il 2,6%.
+
+Sulla 1.6.1, e non ripetuti:
 
 - Una scelta fatta con l'archivio occupato e la pagina ricaricata subito: la 1.6.0 pubblicata la perde 17 volte su 24, questa nessuna.
 - La prova delle novità, fallita su GitHub con la 1.6.0, qui passa anche su quella versione se il computer è libero. Per vedere il difetto servono le tre prove nuove di `4-dati`: sulla 1.6.0 falliscono tutte.
@@ -116,14 +137,14 @@ Sulle versioni prima, e non ripetuti:
 
 | Che cosa | Perché |
 | --- | --- |
-| **L'APK della 1.6.1** | Qui l'SDK di Android non c'è: lo costruisce GitHub a ogni push. Se quello della 1.6.0, con cinque classi Java nuove, è riuscito, da qui non si legge |
+| **L'APK della 1.6.2** | Qui l'SDK di Android non c'è: lo costruisce GitHub a ogni push. Se quello della 1.6.0, con cinque classi Java nuove, è riuscito, da qui non si legge |
 | **L'app su un telefono Android** | Non è ancora stata installata. Vale per aggiornamento, widget, promemoria, sblocco, scorciatoie, file ricevuti, fotocamera, vibrazione |
 | **L'APK nell'ultima release** | GitHub ha risposto «troppe richieste»: non è stato controllato che ci sia davvero. La pagina «Scarica» e gli aggiornamenti prendono quello |
 | **Un telefono vero**, anche nel browser | I gesti sono dita simulate: due, tre, ferme, trascinate. Non provati la velocità, i gesti di Android vicino ai bordi, la tastiera vera, la fotocamera, la memoria poca davvero |
 | **Un controller vero** | Provato uno finto, da PlayStation |
 | **Il telefono inclinato** (Profondità) | Serve il sensore |
 | **Firefox, Edge, Safari, Brave** | Non disponibili lì. C'è il lavoro «Altri browser» su GitHub |
-| **Due lavori di GitHub** | Release (con l'annuncio su Discord) e Altri browser non sono ancora partiti. Quello con le prove nel browser è riuscito il 28 dicembre 2026, con la 1.5.0; con la 1.6.0 è fallita la prova delle novità, corretta nella 1.6.1 |
+| **Due lavori di GitHub** | Release (con l'annuncio su Discord) e Altri browser non sono ancora partiti. Quello con le prove nel browser è riuscito il 28 dicembre 2026, con la 1.5.0; con la 1.6.0 è fallita la prova delle novità, corretta nella 1.6.1; con la 1.6.1 ne sono fallite sedici, corrette nella 1.6.2. La divisione in quattro lavori è nuova: qui è provato il comando, non il lavoro su GitHub |
 | **Motori di testo veri** | Chrome, Ollama e il server sono provati con risposte finte |
 | **Un microfono vero** | Provato quello finto di Chromium |
 | **Video MP4 con audio AAC** | Il Chromium delle prove non comprime in AAC: lì l'MP4 esce con audio Opus. Chrome ed Edge di solito lo sanno fare |

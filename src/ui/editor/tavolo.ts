@@ -81,6 +81,8 @@ export class Tavolo {
   readonly matita: Matita;
   readonly ritaglio: Ritaglio;
   private ultimoTocco = { quando: 0, x: 0, y: 0 };
+  /** Quando il dito si è mosso davvero, non quando il programma ci è arrivato: mentre il telefono disegna passa anche mezzo secondo, e un colpetto sembrerebbe una pressione. */
+  private ora = 0;
   /** Millisecondi dell'ultimo disegno completo: finisce nel report delle prestazioni. */
   tempo = 0;
   /** I comandi che seguono la selezione (duplica, elimina): li disegna l'editor, qui si dice solo dove. */
@@ -291,10 +293,10 @@ export class Tavolo {
 
   private giu = (e: PointerEvent): void => {
     if ((e.target as HTMLElement).closest('button, input, .sopra-palco')) return;
-    const s = this.suPalco(e); this.puntatori.set(e.pointerId, s); this.puntatore = { q: this.aPagina(s), s, dentro: true, tipo: e.pointerType };
+    this.ora = e.timeStamp; const s = this.suPalco(e); this.puntatori.set(e.pointerId, s); this.puntatore = { q: this.aPagina(s), s, dentro: true, tipo: e.pointerType };
     try { this.palco.setPointerCapture(e.pointerId); } catch { /* puntatore già rilasciato */ }
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
-    clearTimeout(this.attesaPressione); cancelAnimationFrame(this.volo); const quante = this.puntatori.size, ora = performance.now(); // chi tocca mentre l'inquadratura si sposta ha la precedenza
+    clearTimeout(this.attesaPressione); cancelAnimationFrame(this.volo); const quante = this.puntatori.size, { ora } = this; // chi tocca mentre l'inquadratura si sposta ha la precedenza
     if (quante === 1) { this.conManiglia = false; this.tenuto = null; this.zitto = false; } if (quante === 1) this.colpo = { t: ora, dita: 1, da: new Map([[e.pointerId, s]]), mosso: false }; else { this.colpo.dita = Math.max(this.colpo.dita, quante); this.colpo.da.set(e.pointerId, s); if (quante === 2) this.colpo.t = ora; }
     if (quante === 2) { this.gesto?.annulla?.(); this.gesto = null; this.lascia(); this.iniziaPizzico(); return; }
     if (quante > 2) return;
@@ -319,7 +321,7 @@ export class Tavolo {
   };
   private su = (e: PointerEvent): void => {
     if (!this.puntatori.delete(e.pointerId)) return;
-    clearTimeout(this.attesaPressione); const c = this.colpo, breve = performance.now() - c.t < COLPETTO;
+    this.ora = e.timeStamp; clearTimeout(this.attesaPressione); const c = this.colpo, breve = this.ora - c.t < COLPETTO;
     // Un colpetto di due dita annulla, di tre ripete: breve, e senza muoversi. Se no è un ingrandimento
     if (!this.puntatori.size && c.dita > 1) { this.pizzico = null; this.misura1 = null; if (this.ed.stato.gesto) this.ed.imposta({ gesto: false }); if (breve && !c.mosso && preferenze().gesti.dita) { if (c.dita === 2) this.ed.annulla(); else if (c.dita === 3) this.ed.ripeti(); } this.aggiorna(); return; }
     if (this.tenuto) { this.lascia(); this.gesto = null; return; }
@@ -352,7 +354,7 @@ export class Tavolo {
   };
   /** Un tocco solo, breve e fermo. Due di fila, vicini, valgono come un doppio clic. */
   private tocco(s: Punto): void {
-    const t = performance.now(), u = this.ultimoTocco, due = t - u.quando < DOPPIO && Math.hypot(s.x - u.x, s.y - u.y) < 40; this.ultimoTocco = due ? { quando: 0, x: 0, y: 0 } : { quando: t, x: s.x, y: s.y }; if (!due || this.ed.stato.sceglie) return; this.zitto = true;
+    const t = this.ora, u = this.ultimoTocco, due = t - u.quando < DOPPIO && Math.hypot(s.x - u.x, s.y - u.y) < 40; this.ultimoTocco = due ? { quando: 0, x: 0, y: 0 } : { quando: t, x: s.x, y: s.y }; if (!due || this.ed.stato.sceglie) return; this.zitto = true;
     const q = this.aPagina(s), x = this.sotto1(q, 14); if ((!x || (x.tipo === 'foto' && x.principale)) && preferenze().gesti.ingrandisci) { this.avvicina(s); return; } if (x) this.apriSotto(x, q);
   }
   private via = (e: PointerEvent): void => { this.puntatori.delete(e.pointerId); clearTimeout(this.attesaPressione); this.lascia(); this.colpo.mosso = true; this.misura1 = null; this.conManiglia = false; if (this.ed.stato.cestino !== 'no') this.ed.imposta({ cestino: 'no' }); this.gesto?.annulla?.(); this.gesto = null; this.agganci = []; this.scelta = null; if (this.puntatori.size < 2) this.pizzico = null; if (this.ed.stato.gesto) this.ed.imposta({ gesto: false }); this.aggiorna(); };
@@ -457,22 +459,22 @@ export class Tavolo {
       return this.sposta(q, () => { if (sceglie) { if (gia) ed.tocca(id, true); } else if (gia && ed.stato.scelti.length > 1 && !piu) ed.tocca(id, false); else if (gia && this.segnoSotto(q) >= 0) this.spunta(id, q); else if (gia && dita) this.pescaSotto(id, q); });
     }
     // Su un soggetto, su un elemento bloccato o sul vuoto: trascinando si apre un riquadro di selezione, toccando si sceglie.
-    const prima = piu ? ed.stato.scelti : [];
+    const era = ed.stato.scelti, prima = piu ? era : []; // «annulla» rimette la scelta com'era: arriva anche quando si appoggia il secondo dito, e chi pizzica un elemento piccolo ha le dita accanto, non sopra
     return { muovi: () => { const a = this.puntatore.q, r = { x: Math.min(q.x, a.x), y: Math.min(q.y, a.y), w: Math.abs(a.x - q.x), h: Math.abs(a.y - q.y) }; if (r.w + r.h < 8 / ed.stato.vista.zoom) return; this.scelta = r; const p = ed.pagina, dentro = p.elementi.filter((y) => y.visibile && !y.bloccato && y.tipo !== 'soggetto' && y.tipo !== 'overlay' && siToccano(r, sullaPagina(y, p))).map((y) => y.id); ed.scegli([...new Set([...prima, ...dentro])]); },
-      fine: () => { if (!this.scelta) { if (x) { if (dita && !piu && giaScelto(x)) this.pescaSotto(x.id, q); else ed.tocca(x.id, piu); } else if (!piu) ed.scegli([]); } this.scelta = null; }, annulla: () => { this.scelta = null; ed.scegli(prima); } };
+      fine: () => { if (!this.scelta) { if (x) { if (dita && !piu && giaScelto(x)) this.pescaSotto(x.id, q); else ed.tocca(x.id, piu); } else if (!piu) ed.scegli([]); } this.scelta = null; }, annulla: () => { this.scelta = null; ed.scegli(era); } };
   }
   /** Dove sta, in ciò che è già scelto, un segno che si cambia con un tocco: la spunta o la x di una scelta, la casella di un biglietto. */
   private segnoSotto(q: Punto): number { const e = this.ed.scelto, aria = (this.puntatore.tipo === 'touch' ? 14 : 5) / this.ed.stato.vista.zoom; return e?.bloccato ? -1 : e?.tipo === 'scelta' ? esitoSotto(e, q, aria) : e?.tipo === 'nota' && e.caselle ? casellaSotto(e, q, aria) : -1; }
   private spuntato = 0;
   /** Un tocco su un segno lo cambia sul posto. Un doppio clic vale come uno, se no tornerebbe com'era. */
   private spunta(id: Id, q: Punto): void {
-    const { ed } = this, i = this.segnoSotto(q), e = ed.scelto, ora = performance.now(); if (i < 0 || !e || e.id !== id || ora - this.spuntato < 420) return; this.spuntato = ora;
+    const { ed } = this, i = this.segnoSotto(q), e = ed.scelto, { ora } = this; if (i < 0 || !e || e.id !== id || ora - this.spuntato < 420) return; this.spuntato = ora;
     if (e.tipo === 'scelta') ed.cambia<ElScelta>(e.opzioni[i]!.esito === 'si' ? 'Dalla spunta alla x' : 'Dalla x alla spunta', (s) => ({ ...s, opzioni: s.opzioni.map((o, j) => (j === i ? { ...o, esito: o.esito === 'si' ? 'no' : 'si' } : o)) }), null, [id]);
     else ed.cambia<ElNota>('Spunta la casella', (n) => ({ ...n, testo: n.testo.split('\n').map((r, j) => (j === i ? r.replace(/^(\s*\[)( |x|X)(\])/, (_, a: string, b: string, c: string) => `${a}${b === ' ' ? 'x' : ' '}${c}`) : r)).join('\n') }), null, [id]);
   }
   /** Un secondo tocco, non ravvicinato, su ciò che è già scelto prende quello che c'è sotto; arrivati in fondo si ricomincia da sopra. Con il mouse lo fa Alt. */
   private pescaSotto(id: Id, q: Punto): void {
-    if (performance.now() - this.ultimoTocco.quando < ANCORA) return; const p = this.ed.pagina, aria = 14 / this.ed.stato.vista.zoom, tutti = [...p.elementi].reverse().filter((y) => y.visibile && toccato(y, p, q, aria, perEditor.maschera)), l = tutti.filter((y) => !y.bloccato && y.tipo !== 'overlay'), i = l.findIndex((y) => y.id === id), n = l[(i + 1) % Math.max(1, l.length)];
+    if (this.ora - this.ultimoTocco.quando < ANCORA) return; const p = this.ed.pagina, aria = 14 / this.ed.stato.vista.zoom, tutti = [...p.elementi].reverse().filter((y) => y.visibile && toccato(y, p, q, aria, perEditor.maschera)), l = tutti.filter((y) => !y.bloccato && y.tipo !== 'overlay'), i = l.findIndex((y) => y.id === id), n = l[(i + 1) % Math.max(1, l.length)];
     if (n && n.id !== id) { this.ed.tocca(n.id, false, true); this.ed.di(`Scelto: ${n.nome}`); }
   }
 

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { Locator } from 'playwright-core';
-import { avvia, FOTO, importa, pulita, scheda, type Prova, type Scheda } from './aiuti.ts';
+import { avvia, disegnata, FOTO, importa, pulita, scheda, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova, s: Scheda;
 const P = (): Scheda['p'] => s.p, pannello = (): Locator => P().locator('aside.pannello');
@@ -13,7 +13,7 @@ const PEZZI: readonly [cassetto: string, nome: string][] = [['Testo', 'Scritto a
 
 const passo = (): Promise<number> => P().evaluate(() => (window as unknown as { __lif: { ed: { stato: { passo: number } } } }).__lif.ed.stato.passo);
 /** Impronta di ciò che si vede sul foglio, dopo che si è ridisegnato. */
-const vista = (): Promise<string> => P().evaluate(() => new Promise<string>((si) => { requestAnimationFrame(() => requestAnimationFrame(() => { const t = document.querySelector<HTMLCanvasElement>('.tela-pagina')!, u = new Uint32Array(t.getContext('2d')!.getImageData(0, 0, t.width, t.height).data.buffer); let h = 0; for (let i = 0; i < u.length; i++) h = (Math.imul(h, 31) + u[i]!) | 0; si(`${h}`); })); }));
+const vista = async (): Promise<string> => { await disegnata(P()); return P().evaluate(() => { const t = document.querySelector<HTMLCanvasElement>('.tela-pagina')!, u = new Uint32Array(t.getContext('2d')!.getImageData(0, 0, t.width, t.height).data.buffer); let h = 0; for (let i = 0; i < u.length; i++) h = (Math.imul(h, 31) + u[i]!) | 0; return `${h}`; }); };
 const annullaFino = async (n: number): Promise<void> => { for (let i = 0; i < 90 && (await passo()) > n; i++) await P().keyboard.press('Control+z'); };
 const apriSezioni = async (): Promise<void> => { for (let i = 0; i < 14; i++) { const b = pannello().locator('.blocco > header > button[aria-expanded=false]').first(); if (!(await b.count())) return; await b.click(); } };
 const chi = (l: Locator): Promise<string> => l.evaluate((e) => `${(e.closest('.blocco')?.querySelector('header')?.textContent ?? '').trim()} › ${e.getAttribute('aria-label') ?? (e.closest('.cursore, label, .campo')?.textContent ?? '').trim().slice(0, 50)}`);

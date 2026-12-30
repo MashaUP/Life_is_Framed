@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
 import { creaZip, leggiZip } from '../../src/dati/zip.ts';
-import { avvia, PIENO, finche, FOTO, importa, pulita, RADICE, ripristina, scarica, scegliFile, scheda, stato, sulla, tabella, trova, vai, type Prova, type Scheda } from './aiuti.ts';
+import { avvia, PIENO, finche, FOTO, importa, pulita, RADICE, ripristina, scarica, scegliFile, scheda, seCade, stato, sulla, tabella, trova, vai, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova, s: Scheda, copia = '';
 const P = (): Scheda['p'] => s.p, bott = (n: string | RegExp, p = P()): ReturnType<Scheda['p']['getByRole']> => p.getByRole('button', { name: n, exact: typeof n === 'string' }), dentro = (p = P()): ReturnType<Scheda['p']['locator']> => p.locator('dialog[open]');
@@ -15,6 +15,7 @@ let prima: Record<string, unknown[]> = {};
 const apriFile = async (p: Scheda['p'], b: ReturnType<Scheda['p']['getByRole']>, f: Parameters<typeof scegliFile>[2]): Promise<void> => { await scegliFile(p, b, f); };
 
 describe('dati al sicuro', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v); });
   after(async () => { await s.c.close(); await v.chiudi(); });
 
@@ -66,6 +67,7 @@ describe('dati al sicuro', { concurrency: false }, () => {
 
 // L'ultima cosa fatta un attimo prima di chiudere. Sulla 1.6.0 pubblicata si perdono tutte e tre: WWW=<la sua cartella www> node --test --test-name-pattern="chiusa un attimo dopo" tests/e2e/4-dati.test.ts
 describe('chiusa un attimo dopo', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v); await ripristina(P()); });
   after(async () => { await s.c.close(); await v.chiudi(); });
   type Pagina = Scheda['p'];
@@ -86,6 +88,7 @@ const invecchia = (p = P()): Promise<void> => p.evaluate(() => new Promise<void>
 const immagini = (p = P()): Promise<string[]> => p.evaluate(() => new Promise<string[]>((si) => { const r = indexedDB.open('life-is-framed'); r.onsuccess = () => { const q = r.result.transaction('risorse').objectStore('risorse').getAllKeys(); q.onsuccess = () => si((q.result as string[]).filter((k) => !k.startsWith('miniatura')).sort()); }; }));
 
 describe('ripensarci', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v); await importa(P(), FOTO('gatto')); await sulla(P(), [0.1, 0.05], [0.95, 0.95]); await finche(() => stato(P()), (x) => x.salvataggio === 'salvato' && trova(x, 'soggetto').some((e) => e.maschera), 'soggetto salvato', 25_000); });
   after(async () => { await s.c.close(); await v.chiudi(); });
   const azione = async (x: string): Promise<void> => { await P().locator('.stampa').first().getByRole('button', { name: /^Azioni su «/ }).click(); await P().getByRole('menuitem', { name: x }).click(); };
@@ -115,6 +118,7 @@ describe('ripensarci', { concurrency: false }, () => {
 });
 
 describe('libreria e impostazioni', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v); });
   after(async () => { await s.c.close(); await v.chiudi(); });
 

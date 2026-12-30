@@ -64,9 +64,16 @@ jobs:
         uses: actions/deploy-pages@v5
 
   # Le stesse prove che si fanno sul computer, con il Chrome già installato sui server di GitHub.
+  # I gruppi non dipendono l'uno dall'altro: divisi in quattro lavori che partono insieme finiscono prima, lontano dal limite. Se uno cade, gli altri vanno avanti.
+  # Quattro e non tre: i due gruppi più lunghi, 6 e 13, capitano così in lavori diversi. Li divide «--test-shard», per nome: un gruppo nuovo entra da solo.
   browser:
+    name: browser (${{ matrix.parte }} di 4)
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -76,4 +83,4 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - name: Prove nel browser
-        run: npm run test:e2e
+        run: node --test --test-shard=${{ matrix.parte }}/4 --test-concurrency=1 --test-reporter=spec "tests/e2e/**/*.test.ts"

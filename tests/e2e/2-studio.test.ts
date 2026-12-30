@@ -1,9 +1,9 @@
 // Studio: modelli, dialoghi, scelte, più soggetti, esplorazione, storie a più scene, storyboard, PDF, ZIP, video, stile, versioni.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
 import { leggiZip } from '../../src/dati/zip.ts';
-import { avvia, finche, foglio, FOTO, importa, pulita, scarica, scegliFile, scheda, stato, sulla, trascina, trova, vai, type Prova, type Scheda, type Stato } from './aiuti.ts';
+import { avvia, finche, foglio, FOTO, importa, pulita, scarica, scegliFile, scheda, seCade, stato, sulla, trascina, trova, vai, type Prova, type Scheda, type Stato } from './aiuti.ts';
 
 let v: Prova, s: Scheda;
 const P = (): Scheda['p'] => s.p, st = (): Promise<Stato> => stato(P()), bott = (n: string | RegExp): ReturnType<Scheda['p']['getByRole']> => P().getByRole('button', { name: n, exact: typeof n === 'string' }), dentro = (): ReturnType<Scheda['p']['locator']> => P().locator('dialog[open]');
@@ -17,6 +17,7 @@ const esporta = async (scheda: string): Promise<void> => { await bott('Esporta')
 const salva = (): Promise<{ nome: string; percorso: string }> => scarica(P(), () => dentro().locator('footer').getByRole('button', { name: 'Esporta' }).click());
 
 describe('studio', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v); });
   after(async () => { await s.c.close(); await v.chiudi(); });
 

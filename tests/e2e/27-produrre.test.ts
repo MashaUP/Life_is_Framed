@@ -1,10 +1,10 @@
 // Lavorare in fretta: il «+», la coda di foto, le cose che si ripetono, i file nuovi, i passi registrati. In fondo il conto dei tocchi per ciò che si fa di più.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
 import type { Locator, Page } from 'playwright-core';
 import { leggiZip } from '../../src/dati/zip.ts';
-import { avvia, finche, FOTO, importa, pulita, ripristina, scarica, scegliFile, scheda, stato, sulla, tabella, trova, vai, type Prova, type Scheda } from './aiuti.ts';
+import { avvia, finche, FOTO, importa, pulita, ripristina, scarica, scegliFile, scheda, seCade, stato, sulla, tabella, trova, vai, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova; before(async () => { v = await avvia(); }); after(async () => { await v.chiudi(); });
 const dentro = (p: Page): Locator => p.locator('dialog[open]'), altro = async (p: Page, voce: string | RegExp): Promise<void> => { await p.locator('.barra').getByRole('button', { name: 'Altro', exact: true }).click(); await p.getByRole('menuitem', { name: voce }).click(); };
@@ -28,7 +28,7 @@ describe('il «+» e la coda', { concurrency: false }, () => {
 });
 
 describe('la stessa cosa altre volte', { concurrency: false }, () => {
-  let s: Scheda; const P = (): Page => s.p; before(async () => { s = await scheda(v, { w: 1366, h: 900 }); await importa(P(), FOTO('gatto')); await soggetto(P()); }); after(async () => { await s.c.close(); });
+  let s: Scheda; const P = (): Page => s.p; afterEach(seCade(P)); before(async () => { s = await scheda(v, { w: 1366, h: 900 }); await importa(P(), FOTO('gatto')); await soggetto(P()); }); after(async () => { await s.c.close(); });
   it('con il riconoscimento acceso, gli adesivi adatti alla foto stanno in cima al loro cassetto', async () => { const qui = await P().evaluate(() => location.hash.slice(1)); await finche(() => stato(P()), (x) => x.salvataggio === 'salvato', 'salvato'); await vai(P(), '/impostazioni'); await P().getByRole('switch', { name: /^Riconosci soggetti e cose/ }).check(); await vai(P(), qui); await P().waitForSelector('.tela-pagina'); await P().waitForTimeout(500); await cassetto(P(), 'Adesivi'); const q = P().locator('.per-questa-foto'); await q.getByRole('heading', { name: 'Per questa foto' }).waitFor(); await finche(() => q.getByRole('button', { name: /^Aggiungi «/ }).count(), (n) => n >= 2, 'proposti', 40_000); assert.equal(await P().locator('.cassetto .gruppo-pezzi').first().evaluate((e) => e.classList.contains('per-questa-foto')), true, 'sono i primi'); });
   it('stessa scena, altre foto: due scene in più con la stessa luce, testi compresi e senza soggetti', async () => {
     await cassetto(P(), 'Atmosfera'); await P().locator('.cassetto .preset button', { hasText: 'Autunno' }).click(); const luce = await regolazioni(P()); await altro(P(), 'Stessa scena, altre foto'); await scegliFile(P(), dentro(P()).getByRole('button', { name: 'Scegli le foto' }), ['caffe', 'macchina'].map(FOTO)); await dentro(P()).getByRole('button', { name: 'Crea 2 scene' }).click(); await finche(() => stato(P()), (x) => x.pagine === 3, 'tre scene');
@@ -55,7 +55,7 @@ describe('i consigli della barra', () => {
 });
 
 describe('file nuovi', { concurrency: false }, () => {
-  let s: Scheda; const P = (): Page => s.p; before(async () => { s = await scheda(v, { w: 1366, h: 900 }); await ripristina(P()); }); after(async () => { await s.c.close(); });
+  let s: Scheda; const P = (): Page => s.p; afterEach(seCade(P)); before(async () => { s = await scheda(v, { w: 1366, h: 900 }); await ripristina(P()); }); after(async () => { await s.c.close(); });
   const apri = async (id: string, cosa: string): Promise<Locator> => { await vai(P(), `/progetto/${id}`); await P().waitForSelector('.tela-pagina'); await P().waitForTimeout(600); await P().getByRole('button', { name: /^Esporta/ }).first().click(); const w = dentro(P()); await w.waitFor(); await w.getByRole('button', { name: cosa, exact: true }).click(); return w; }, fai = (w: Locator): ReturnType<typeof scarica> => scarica(P(), () => w.locator('footer').getByRole('button', { name: 'Esporta', exact: true }).click());
   const misura = async (dati: Buffer, tipo = 'image/png'): Promise<{ w: number; h: number }> => P().evaluate(async ([b, t]) => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b!), (c) => c.charCodeAt(0))], { type: t! })); return { w: i.width, h: i.height }; }, [dati.toString('base64'), tipo]);
   it('più formati insieme: un file per ciascuno, con la forma promessa', async () => {
@@ -75,7 +75,7 @@ describe('file nuovi', { concurrency: false }, () => {
 
 describe('quanti tocchi servono', { concurrency: false }, () => {
   // Ogni riga: che cosa si fa, e il massimo di tocchi. Sulla 1.5.0 erano di più: eliminare ne chiedeva due per progetto, le Impostazioni stavano 2400 pixel più in basso, il progetto da riprendere pure.
-  let s: Scheda, tocchi = 0; const P = (): Page => s.p, tap = async (l: Locator): Promise<void> => { tocchi++; await l.tap(); }, entro = (max: number, che: string): void => { assert.ok(tocchi <= max, `${che}: ${tocchi} tocchi, al massimo ${max}`); };
+  afterEach(seCade(() => s.p)); let s: Scheda, tocchi = 0; const P = (): Page => s.p, tap = async (l: Locator): Promise<void> => { tocchi++; await l.tap(); }, entro = (max: number, che: string): void => { assert.ok(tocchi <= max, `${che}: ${tocchi} tocchi, al massimo ${max}`); };
   before(async () => { s = await scheda(v, { w: 412, h: 892, tocco: true }); await ripristina(P()); }); after(async () => { await s.c.close(); });
   const fila = (che: string, max: number, f: () => Promise<void>): void => { it(`${che}: ${max} tocchi`, async () => { tocchi = 0; await f(); entro(max, che); }); };
   fila('riprendere l’ultimo progetto', 1, async () => { await vai(P(), '/progetto/p-incontro'); await P().waitForSelector('.tela-pagina'); await P().waitForTimeout(400); await vai(P(), '/'); const b = P().getByRole('link', { name: /^Riprendi «/ }); await b.waitFor(); assert.ok((await b.boundingBox())!.y < 600, 'si vede senza scorrere'); await tap(b); await P().waitForSelector('.tela-pagina'); });

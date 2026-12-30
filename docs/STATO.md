@@ -1,6 +1,6 @@
 # Stato delle funzioni
 
-Versione 1.6.1, 30 dicembre 2026. «Completa» vuol dire realizzata e provata nel browser (Chromium), dall'interfaccia. Su un telefono vero non è ancora stato provato niente: vale soprattutto per i gesti, che nelle prove sono dita simulate. I risultati sono in [TEST_PLAN.md](TEST_PLAN.md).
+Versione 1.6.2, 30 dicembre 2026. «Completa» vuol dire realizzata e provata nel browser (Chromium), dall'interfaccia. Su un telefono vero non è ancora stato provato niente: vale soprattutto per i gesti, che nelle prove sono dita simulate. I risultati sono in [TEST_PLAN.md](TEST_PLAN.md).
 
 ## Completo
 

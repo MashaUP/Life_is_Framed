@@ -35,10 +35,49 @@ export async function avvia(cartella = WWW, /** Opzioni in più per Chromium, pe
 }
 
 export interface Scheda { c: BrowserContext; p: Page; errori: string[] }
+/**
+ * Con LENTO=1 le stesse prove girano su un computer affaticato: la pagina ogni tanto si blocca, i fotogrammi arrivano tardi, l'archivio risponde piano. LENTO=2 è il doppio.
+ * Una prova che cade solo così scommette sul tempo, e prima o poi cade anche sui server di GitHub: si corregge la prova, o l'app se il difetto è suo.
+ */
+const LENTO = Number(process.env.LENTO ?? 0);
+function affatica(quanto: number): void {
+  // L'orologio e l'attesa veri: una prova può metterne di finti
+  const ora = performance.now.bind(performance), aspetta = window.setTimeout.bind(window), capita = (q: number): boolean => Math.random() < q, giro = (): void => { if (capita(0.25)) { const fine = ora() + 20 + Math.random() * 300 * quanto; while (ora() < fine) { /* occupato */ } } aspetta(giro, Math.random() * 500); }; aspetta(giro, 50);
+  // Un fotogramma in ritardo è in ritardo per tutti: chi disegna e chi guarda restano nell'ordine in cui si sono messi in fila
+  const vera = window.requestAnimationFrame.bind(window), fila = new Map<number, FrameRequestCallback>(); let n = 0, chiesto = false;
+  const quadro = (q: number): void => { chiesto = false; const fino = n; for (const [id, f] of fila) { if (id > fino) break; fila.delete(id); try { f(q); } catch (e) { reportError(e); } } }, chiedi = (): void => { vera(quadro); };
+  window.requestAnimationFrame = (f) => { fila.set(++n, f); if (!chiesto) { chiesto = true; if (capita(0.1)) aspetta(chiedi, Math.random() * 250 * quanto); else chiedi(); } return n; };
+  window.cancelAnimationFrame = (id) => { fila.delete(id); };
+  for (const nome of ['getAll', 'get'] as const) { const legge = IDBObjectStore.prototype[nome] as (...a: unknown[]) => IDBRequest; (IDBObjectStore.prototype as unknown as Record<string, unknown>)[nome] = function (this: IDBObjectStore, ...a: unknown[]): IDBRequest { if (capita(0.6)) for (let i = 0, k = Math.random() * 300 * quanto; i < k; i++) this.count(); return legge.apply(this, a); }; }
+}
+interface Lavori { /** Letture e scritture dell'archivio non ancora finite. */ archivio: number }
+/** Il tavolo dell'editor segna qui il fotogramma che ha chiesto: finché c'è, ciò che si vede è la scena di prima. */
+interface Appiglio { ed?: { tavolo: { rAF: number } | null } }
+const pausa = (ms: number): Promise<void> => new Promise((si) => { setTimeout(si, ms); });
+/** Aspetta che la pagina abbia finito ciò che ha già cominciato: l'archivio, i pezzi di programma in arrivo, le animazioni brevi, il disegno. Su un computer veloce sono tre fotogrammi, su uno lento quanto serve. */
+export async function quiete(p: Page, max = 6000): Promise<void> {
+  const fatto = p.evaluate(async (max) => {
+    const da = performance.now(), w = window as unknown as { __lavori?: Lavori; __lif?: Appiglio }, disegnato = (): Promise<void> => new Promise((si) => { const t = setTimeout(si, 300); requestAnimationFrame(() => { clearTimeout(t); setTimeout(si); }); });
+    for (let fermi = 0; fermi < 3 && performance.now() - da < max;) {
+      await disegnato(); const breve = performance.now() - da < 1500 && document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(Number(a.effect?.getComputedTiming().endTime)));
+      fermi = w.__lavori?.archivio || w.__lif?.ed?.tavolo?.rAF || breve || document.querySelector('#contenuto > .attesa') ? 0 : fermi + 1;
+    }
+  }, max).catch(() => { /* la pagina si sta ricaricando: chi l'ha chiesto aspetta da sé */ });
+  await Promise.race([fatto, pausa(max + 1500)]); // con l'orologio finto di una prova i fotogrammi possono non arrivare mai
+}
+/** Aspetta che la scena sullo schermo sia quella dell'editor: due fotogrammi di fila senza niente da ridisegnare. Da usare prima di guardare la tela. */
+export const disegnata = (p: Page): Promise<void> => p.evaluate(async () => { const da = performance.now(); for (let fermi = 0; fermi < 2;) { await new Promise<void>((si) => { requestAnimationFrame(() => setTimeout(si)); }); fermi = (window as unknown as { __lif?: Appiglio }).__lif?.ed?.tavolo?.rAF ? 0 : fermi + 1; if (performance.now() - da > 8000) throw new Error('la scena non finisce di disegnarsi'); } });
+/** Una pausa fissa è una scommessa su quanto è veloce il computer: su quelli di GitHub ogni tanto si perdeva. Passato il tempo chiesto si aspetta anche che la pagina abbia finito. Sotto i 100 ms è il ritmo di un gesto, e resta com'è. */
+function conCalma(p: Page): void { const vera = p.waitForTimeout.bind(p); p.waitForTimeout = async (ms) => { await vera(ms); if (ms >= 100) await quiete(p); }; }
 export async function scheda(v: Prova, o: { w?: number; h?: number; tocco?: boolean; c?: BrowserContext; sw?: boolean; /** Lingua del dispositivo, per esempio «de-DE». */ lingua?: string } = {}): Promise<Scheda> {
   const c = o.c ?? await v.browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, hasTouch: !!o.tocco, ...(MOTORE === 'firefox' ? {} : { isMobile: !!o.tocco }), deviceScaleFactor: o.tocco ? 2 : 1, locale: o.lingua ?? 'it-IT', acceptDownloads: true, serviceWorkers: o.sw ? 'allow' : 'block', ...(MOTORE === 'chromium' || MOTORE === 'edge' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {}) });
+  await c.addInitScript(() => {
+    const l: Lavori = ((window as unknown as { __lavori: Lavori }).__lavori = { archivio: 0 }), vera = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (this: IDBDatabase, ...a: Parameters<IDBDatabase['transaction']>): IDBTransaction { const t = vera.apply(this, a), fine = (): void => { l.archivio--; }; l.archivio++; t.addEventListener('complete', fine); t.addEventListener('abort', fine); return t; };
+  });
+  if (LENTO) await c.addInitScript(affatica, LENTO);
   const p = await c.newPage(), errori: string[] = [];
-  p.setDefaultTimeout(15_000);
+  p.setDefaultTimeout(15_000); conCalma(p);
   // La rete verso l'esterno non serve alle prove: si blocca e si tiene il conto
   await c.route((u) => !u.href.startsWith(v.base) && /^https?:/.test(u.protocol), (r) => { v.fuori.push(r.request().url()); return r.abort(); });
   p.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|ERR_INTERNET_DISCONNECTED/.test(m.text())) errori.push(m.text()); }); p.on('pageerror', (e) => errori.push(`${e.message}\n${(e.stack ?? '').split('\n').slice(1, 4).join('\n')}`));
@@ -46,29 +85,45 @@ export async function scheda(v: Prova, o: { w?: number; h?: number; tocco?: bool
   return { c, p, errori };
 }
 /** Apre un'area e aspetta che ci sia davvero: ogni area è un pezzo di programma a parte, e la prima volta si scarica. */
-export const vai = async (p: Page, dove: string): Promise<void> => { await p.evaluate((d) => { location.hash = d; }, dove); await p.waitForTimeout(250); await p.locator('#contenuto > .attesa').waitFor({ state: 'detached' }); };
+export const vai = async (p: Page, dove: string): Promise<void> => { await p.evaluate((d) => new Promise<void>((si) => { if (location.hash === `#${d}`) { si(); return; } addEventListener('hashchange', () => si(), { once: true }); location.hash = d; }), dove); await p.waitForTimeout(250); await p.locator('#contenuto > .attesa').waitFor({ state: 'detached' }); };
 export async function scegliFile(p: Page, bottone: Locator, file: string | string[] | { name: string; mimeType: string; buffer: Buffer } | { name: string; mimeType: string; buffer: Buffer }[]): Promise<void> { const [fc] = await Promise.all([p.waitForEvent('filechooser'), bottone.click()]); await fc.setFiles(file as string[]); }
 /** Importa una foto dalla Home e aspetta l'editor. */
 export async function importa(p: Page, file: string | string[] | { name: string; mimeType: string; buffer: Buffer }): Promise<void> { await scegliFile(p, p.getByRole('button', { name: 'Importa una foto', exact: true }).first(), file as string); await p.waitForSelector('.tela-pagina', { timeout: 30_000 }); await p.waitForTimeout(500); }
 
 export interface Riquadro { x: number; y: number; w: number; h: number }
-export const foglio = (p: Page): Promise<Riquadro> => p.evaluate(() => { const r = document.querySelector('.tela-pagina')!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+/** Dove sta la foto sullo schermo. L'editor sa subito la misura nuova, ma la disegna al fotogramma dopo: chi misura in mezzo trova il posto vecchio, e mette le dita lì. Si aspetta che lo schermo sia d'accordo con l'editor, e fermo. */
+export const foglio = (p: Page): Promise<Riquadro> => p.evaluate(async () => {
+  const misura = (): Riquadro => { const r = document.querySelector('.tela-pagina')!.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, vicini = (a: number, b: number): boolean => Math.abs(a - b) < 1.5, da = performance.now(); let prima = misura();
+  for (;;) {
+    await new Promise<void>((si) => { requestAnimationFrame(() => setTimeout(si)); }); const r = misura(), palco = document.querySelector('.tela-pagina')!.closest('.palco')?.getBoundingClientRect(), ed = palco && (window as unknown as { __lif?: { ed?: { pagina: { w: number }; stato: { vista: { zoom: number; x: number; y: number } } } } }).__lif?.ed, v = ed?.stato.vista;
+    if (vicini(r.x, prima.x) && vicini(r.y, prima.y) && vicini(r.w, prima.w) && (!v || (vicini(r.x - palco!.x, v.x) && vicini(r.y - palco!.y, v.y) && vicini(r.w, ed!.pagina.w * v.zoom)))) return r;
+    if (performance.now() - da > 8000) throw new Error(`la foto non sta ferma: sullo schermo ${JSON.stringify(r)}, nell'editor ${JSON.stringify(v)}`); prima = r;
+  }
+});
 export async function trascina(p: Page, a: [number, number], b: [number, number], passi = 12): Promise<void> { await p.mouse.move(...a); await p.mouse.down(); for (let i = 1; i <= passi; i++) await p.mouse.move(a[0] + ((b[0] - a[0]) * i) / passi, a[1] + ((b[1] - a[1]) * i) / passi); await p.mouse.up(); }
 type Posto = [number, number];
 /** Dita vere: più di una insieme, tenute ferme, trascinate, con il tempo che passa. Playwright sa fare solo un tocco alla volta, quindi si parla con il motore di Chromium; negli altri browser queste prove si saltano. */
-export interface Dita { colpo: (...dove: Posto[]) => Promise<void>; tieni: (dove: Posto, ms?: number, intanto?: () => Promise<void>) => Promise<void>; /** Trascina un dito; «intanto» gira prima di alzarlo. «ms» è quanto dura ogni passo: pochi = un colpo veloce. */ trascina: (da: Posto, a: Posto, o?: { passi?: number; ms?: number; prima?: number; intanto?: () => Promise<void> }) => Promise<void>; /** Due dita: distanza e angolo prima e dopo. */ pizzico: (centro: Posto, da: number, a: number, gradi?: number) => Promise<void> }
+export interface Dita { colpo: (...dove: Posto[]) => Promise<void>; /** Due tocchi di fila nello stesso punto. */ doppio: (dove: Posto) => Promise<void>; tieni: (dove: Posto, ms?: number, intanto?: () => Promise<void>) => Promise<void>; /** Trascina un dito; «intanto» gira prima di alzarlo. «ms» è quanto dura ogni passo: pochi = un colpo veloce. */ trascina: (da: Posto, a: Posto, o?: { passi?: number; ms?: number; prima?: number; intanto?: () => Promise<void> }) => Promise<void>; /** Due dita: distanza e angolo prima e dopo. */ pizzico: (centro: Posto, da: number, a: number, gradi?: number) => Promise<void> }
 export const CON_LE_DITA = MOTORE === 'chromium' || MOTORE === 'edge';
+/** Il dito ha il suo orologio: ogni mossa porta scritta l'ora in cui è fatta, e la pagina misura con quella. Se il computer di prova si ferma mezzo secondo a metà di un colpetto, resta un colpetto. */
 export async function dita(p: Page): Promise<Dita> {
-  const s = await p.context().newCDPSession(p), manda = async (type: 'touchStart' | 'touchMove' | 'touchEnd', l: readonly Posto[]): Promise<void> => { await s.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y], id) => ({ x, y, id })) }); }, aspetta = (ms: number): Promise<void> => p.waitForTimeout(ms);
+  let ora = 0; const s = await p.context().newCDPSession(p), manda = async (type: 'touchStart' | 'touchMove' | 'touchEnd', l: readonly Posto[]): Promise<void> => { await s.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y], id) => ({ x, y, id })), timestamp: ora / 1000 }); };
+  const adesso = (): void => { ora = Math.max(ora + 1, Date.now()); }, passa = async (ms: number): Promise<void> => { ora += ms; await pausa(Math.max(0, ora - Date.now())); };
+  // Una pressione lunga la conta la pagina, da quando sente il dito: si aspetta che abbia avuto il tempo di accorgersene
+  const fermo = async (ms: number): Promise<void> => { await pausa(ms); await p.evaluate(() => new Promise<void>((si) => { setTimeout(si); })); adesso(); };
   return {
-    colpo: async (...dove) => { await manda('touchStart', dove); await aspetta(50); await manda('touchEnd', []); },
-    tieni: async (dove, ms = 700, intanto) => { await manda('touchStart', [dove]); await aspetta(ms); try { await intanto?.(); } finally { await manda('touchEnd', []); } },
-    trascina: async (da, a, o = {}) => { const n = o.passi ?? 10; await manda('touchStart', [da]); await aspetta(o.prima ?? 20); for (let i = 1; i <= n; i++) { await manda('touchMove', [[da[0] + ((a[0] - da[0]) * i) / n, da[1] + ((a[1] - da[1]) * i) / n]]); await aspetta(o.ms ?? 16); } try { await o.intanto?.(); } finally { await manda('touchEnd', []); } },
-    pizzico: async ([x, y], da, a, gradi = 0) => { const due = (d: number, g: number): Posto[] => { const r = (g * Math.PI) / 180; return [[x - (Math.cos(r) * d) / 2, y - (Math.sin(r) * d) / 2], [x + (Math.cos(r) * d) / 2, y + (Math.sin(r) * d) / 2]]; }; await manda('touchStart', due(da, 0)); await aspetta(30); for (let i = 1; i <= 12; i++) { await manda('touchMove', due(da + ((a - da) * i) / 12, (gradi * i) / 12)); await aspetta(16); } await manda('touchEnd', []); },
+    colpo: async (...dove) => { adesso(); await manda('touchStart', dove); await passa(50); await manda('touchEnd', []); },
+    doppio: async (dove) => { adesso(); await manda('touchStart', [dove]); await passa(50); await manda('touchEnd', []); await passa(90); await manda('touchStart', [dove]); await passa(50); await manda('touchEnd', []); },
+    tieni: async (dove, ms = 700, intanto) => { adesso(); await manda('touchStart', [dove]); await fermo(ms); try { await intanto?.(); } finally { adesso(); await manda('touchEnd', []); } },
+    trascina: async (da, a, o = {}) => { const n = o.passi ?? 10; adesso(); await manda('touchStart', [da]); await (o.prima ? fermo(o.prima) : passa(20)); for (let i = 1; i <= n; i++) { await manda('touchMove', [[da[0] + ((a[0] - da[0]) * i) / n, da[1] + ((a[1] - da[1]) * i) / n]]); await passa(o.ms ?? 16); } try { if (o.intanto) { await o.intanto(); adesso(); } } finally { await manda('touchEnd', []); } },
+    pizzico: async ([x, y], da, a, gradi = 0) => { const due = (d: number, g: number): Posto[] => { const r = (g * Math.PI) / 180; return [[x - (Math.cos(r) * d) / 2, y - (Math.sin(r) * d) / 2], [x + (Math.cos(r) * d) / 2, y + (Math.sin(r) * d) / 2]]; }; adesso(); await manda('touchStart', due(da, 0)); await passa(30); for (let i = 1; i <= 12; i++) { await manda('touchMove', due(da + ((a - da) * i) / 12, (gradi * i) / 12)); await passa(16); } await manda('touchEnd', []); },
   };
 }
-/** Il centro di qualcosa sullo schermo. */
-export const centro = async (l: Locator): Promise<Posto> => { const r = await l.boundingBox(); assert.ok(r, 'non si vede'); return [r.x + r.width / 2, r.y + r.height / 2]; };
+/** Il centro di qualcosa sullo schermo, quando ha smesso di muoversi: un pannello che si apre ci mette qualche fotogramma. */
+export const centro = async (l: Locator): Promise<Posto> => {
+  const r = await l.evaluate(async (e) => { const misura = (): Riquadro => { const q = e.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height }; }, da = performance.now(); for (let prima = misura(); ;) { await new Promise<void>((si) => { requestAnimationFrame(() => setTimeout(si)); }); const q = misura(); if ((Math.abs(q.x - prima.x) < 0.5 && Math.abs(q.y - prima.y) < 0.5 && q.w === prima.w && q.h === prima.h) || performance.now() - da > 3000) return q; prima = q; } });
+  assert.ok(r.w && r.h, 'non si vede'); return [r.x + r.w / 2, r.y + r.h / 2];
+};
 /** Trascina tra due punti della foto, dati in frazioni. */
 export async function sulla(p: Page, a: [number, number], b: [number, number]): Promise<void> { const r = await foglio(p); await trascina(p, [r.x + r.w * a[0], r.y + r.h * a[1]], [r.x + r.w * b[0], r.y + r.h * b[1]]); }
 
@@ -82,6 +137,17 @@ export async function mascheraSalvata(p: Page, id: string): Promise<Maschera> {
   const b64 = await finche(() => p.evaluate((k) => new Promise<string>((si) => { const r = indexedDB.open('life-is-framed'); r.onsuccess = () => { const q = r.result.transaction('risorse').objectStore('risorse').get(k); q.onsuccess = () => { void (async () => { if (!q.result) { si(''); return; } const b = new Uint8Array(await (q.result as { blob: Blob }).blob.arrayBuffer()); let t = ''; for (const x of b) t += String.fromCharCode(x); si(btoa(t)); })(); }; }; }), id), (x) => x !== '', 'maschera nell’archivio');
   return espandi(new Uint8Array(Buffer.from(b64, 'base64')));
 }
+/** Chiude tutto ciò che sta sopra la pagina: menu, finestre, pannelli, scelte in corso. */
+export async function sgombra(p: Page): Promise<void> {
+  for (let i = 0; i < 4 && await p.locator('.menu, dialog[open]').count(); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(200); }
+  for (const l of [p.locator('.foglio-ai').getByRole('button', { name: 'Chiudi' }), p.locator('.foglio-basso .fatto'), p.locator('.barra-regola').getByRole('button', { name: 'Fatto' }), p.locator('.barra-scelta').getByRole('button', { name: 'Fatto' })]) if (await l.count()) await l.first().click();
+}
+/** Per le prove che si passano la stessa pagina, in «afterEach»: se una cade, scrive dov'era e chiude ciò che ha lasciato aperto. Quella dopo parte pulita, e nel registro resta la causa invece di una fila di conseguenze. */
+export const seCade = (quale: () => Page) => async (t: unknown): Promise<void> => {
+  const { passed, name } = t as { passed?: boolean; name?: string }; if (passed !== false) return; let p: Page; try { p = quale(); } catch { return; /* la pagina non è mai nata */ }
+  console.log(`«${name}»: ${await p.evaluate(() => `${location.hash || '#/'}, aperti: ${[...document.querySelectorAll('.menu, dialog[open], .foglio-ai, .foglio-basso, .barra-regola, .barra-scelta, .avviso')].map((e) => `${e.classList[0] ?? e.tagName.toLowerCase()} «${(e.textContent ?? '').trim().slice(0, 40)}»`).join(', ') || 'niente'}`).catch((e: unknown) => (e as Error).message)}`);
+  await sgombra(p).catch(() => { /* la prova dopo dirà che cosa manca */ });
+};
 export async function finche<T>(f: () => Promise<T>, ok: (v: T) => boolean, che: string, ms = 12_000): Promise<T> { const t = Date.now(); for (;;) { const v = await f(); if (ok(v)) return v; if (Date.now() - t > ms) assert.fail(`${che}: non è successo entro ${ms / 1000} s (ultimo valore: ${JSON.stringify(v)?.slice(0, 300)})`); await new Promise((r) => setTimeout(r, 120)); } }
 export async function scarica(p: Page, f: () => Promise<unknown>): Promise<{ nome: string; percorso: string; d: Download }> { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 90_000 }), f()]); return { nome: d.suggestedFilename(), percorso: (await d.path())!, d }; }
 /** Un backup completo fatto con la 1.0.0: progetti di ogni tipo, diario, luoghi, collezione, una foto con la sua selezione. Non si rigenera: deve riaprirsi con ogni versione futura. */

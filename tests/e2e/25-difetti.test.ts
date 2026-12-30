@@ -1,4 +1,4 @@
-// I difetti trovati usando la 1.5.0 da telefono, uno per uno. Ognuna di queste prove fallisce sulla 1.5.0 pubblicata: WWW=<la sua cartella www> node --test tests/e2e/25-difetti.test.ts
+// I difetti trovati usando l'app, uno per uno. Ognuna di queste prove fallisce sulla versione pubblicata che lo aveva (1.5.0 o 1.6.1): WWW=<la sua cartella www> node --test tests/e2e/25-difetti.test.ts
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type { Locator, Page } from 'playwright-core';
@@ -67,5 +67,39 @@ describe('i difetti della 1.5.0', { concurrency: false }, () => {
 
   it('una scheda scelta resta grande com’era, anche dopo aver aperto l’editor', async () => {
     const s = await scheda(v, { w: 1280, h: 800 }), { p } = s; await importa(p, FOTO('gatto')); await sulla(p, [0.1, 0.05], [0.95, 0.95]); await finche(() => stato(p), (x) => trova(x, 'soggetto').length === 1 && x.salvataggio === 'salvato', 'pronto', 25_000); await vai(p, '/editor'); const scheda1 = p.locator('.stampa').first(); await scheda1.waitFor(); await p.getByRole('button', { name: 'Seleziona', exact: true }).click(); await p.waitForTimeout(200); const prima = await vista(scheda1); await scheda1.click(); await p.waitForTimeout(300); const dopo = await vista(scheda1); assert.ok(Math.abs(dopo.w - prima.w) < 4 && dopo.h > prima.h * 0.8, `da ${Math.round(prima.w)}×${Math.round(prima.h)} a ${Math.round(dopo.w)}×${Math.round(dopo.h)}`); pulita(s); await s.c.close();
+  });
+});
+
+describe('i difetti della 1.6.1', { concurrency: false }, () => {
+  before(async () => { v = await avvia(); });
+  after(async () => { await v.chiudi(); });
+  /** Un archivio che ci mette un po' a rispondere: molte foto, o un telefono affaticato. Prima di ogni lettura se ne fanno altre a vuoto. */
+  const archivioLento = (p: Page): Promise<void> => p.evaluate(() => { for (const nome of ['getAll', 'openCursor'] as const) { const legge = IDBObjectStore.prototype[nome] as (...a: unknown[]) => IDBRequest; (IDBObjectStore.prototype as unknown as Record<string, unknown>)[nome] = function (this: IDBObjectStore, ...a: unknown[]): IDBRequest { for (let i = 0; i < 1200; i++) this.count(); return legge.apply(this, a); }; } });
+  const righe = (p: Page): Locator => p.getByRole('listbox', { name: 'Risultati' }).getByRole('option'), lente = (p: Page): Promise<void> => p.getByRole('button', { name: 'Cerca ovunque' }).tap();
+
+  it('nella ricerca nessuna riga si sposta mentre l’archivio si legge: chi tocca apre ciò che ha toccato', async () => {
+    const s = await telefono(), { p } = s; await vai(p, '/'); await archivioLento(p); await lente(p); await p.evaluate(() => {
+      const w = window as unknown as { __elenchi: string[][] }; w.__elenchi = []; const guarda = (): void => { if (!(document.querySelector('.comando input') as HTMLInputElement | null)?.value) return; const l = [...document.querySelectorAll('#voci-comando > li')].map((e) => e.textContent ?? ''); if (l.join() !== w.__elenchi.at(-1)?.join()) w.__elenchi.push(l); }; new MutationObserver(guarda).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await p.locator('dialog[open]').getByRole('combobox').fill('molo'); await righe(p).filter({ hasText: 'Fino in fondo al molo' }).waitFor(); await righe(p).filter({ hasText: 'Chiedi all’assistente: «molo»' }).waitFor(); await p.waitForTimeout(500);
+    const elenchi = await p.evaluate(() => (window as unknown as { __elenchi: string[][] }).__elenchi), tutto = elenchi.at(-1)!; assert.ok(tutto.length > 2, tutto.join()); for (const l of elenchi) assert.deepEqual(l, tutto.slice(0, l.length), 'l’elenco cresce solo in fondo'); await p.keyboard.press('Escape');
+    // Invio premuto senza aspettare: si apre il primo risultato vero, non l'assistente
+    await vai(p, '/collezione'); await lente(p); await p.locator('dialog[open]').getByRole('combobox').fill('molo'); await p.keyboard.press('Enter'); await finche(() => p.evaluate(() => location.hash), (h) => h.startsWith('#/diario/pagine/'), 'la pagina di diario'); assert.equal(await p.locator('.foglio-ai').count(), 0); pulita(s); await s.c.close();
+  });
+
+  it('un colpetto di due dita e due tocchi di fila valgono anche mentre il telefono è occupato a disegnare', { skip: !CON_LE_DITA }, async () => {
+    const s = await telefono(), { p } = s; await vai(p, '/'); await importa(p, FOTO('procione')); if (await p.locator('.foglio-basso .fatto').count()) await p.locator('.foglio-basso .fatto').tap(); const d = await dita(p), dentro = (): Promise<{ zoom: number; testi: number }> => p.evaluate(() => { const { ed } = (window as unknown as { __lif: { ed: { stato: { vista: { zoom: number } }; pagina: { elementi: { tipo: string }[] } } } }).__lif; return { zoom: ed.stato.vista.zoom, testi: ed.pagina.elementi.filter((e) => e.tipo === 'testo').length }; });
+    /** Al prossimo evento la pagina si ferma per mezzo secondo, come quando ridisegna una scena pesante. */
+    const occupata = (quando: string): Promise<void> => p.evaluate((quando) => { addEventListener(quando, () => setTimeout(() => { const fine = performance.now() + 500; while (performance.now() < fine) { /* disegna */ } }), { once: true, capture: true }); }, quando);
+    await p.locator('.cassettiera').getByRole('button', { name: 'Testo', exact: true }).tap(); await p.locator('.foglio-basso').getByRole('button', { name: 'Aggiungi «Testo»', exact: true }).tap(); await finche(dentro, (x) => x.testi === 1, 'testo messo'); if (await p.locator('.foglio-basso .fatto').count()) await p.locator('.foglio-basso .fatto').tap(); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    const r = await foglio(p); await occupata('pointerdown'); await d.colpo([r.x + r.w * 0.2, r.y + r.h * 0.15], [r.x + r.w * 0.8, r.y + r.h * 0.15]); await finche(dentro, (x) => x.testi === 0, 'due dita annullano', 4000);
+    const { zoom } = await dentro(); await p.waitForTimeout(500); await occupata('pointerup'); await d.doppio([r.x + r.w * 0.12, r.y + r.h * 0.14]); await finche(dentro, (x) => x.zoom > zoom * 2, 'due tocchi avvicinano', 4000); pulita(s); await s.c.close();
+  });
+
+  it('due dita intorno a un elemento piccolo ingrandiscono lui, non la scena', { skip: !CON_LE_DITA }, async () => {
+    const s = await telefono(), { p } = s; await vai(p, '/'); await importa(p, FOTO('procione')); if (await p.locator('.foglio-basso .fatto').count()) await p.locator('.foglio-basso .fatto').tap(); const d = await dita(p); await p.locator('.cassettiera').getByRole('button', { name: 'Testo', exact: true }).tap(); await p.locator('.foglio-basso').getByRole('button', { name: 'Aggiungi «Testo»', exact: true }).tap(); await finche(() => stato(p), (x) => trova(x, 'testo').length === 1, 'testo messo'); if (await p.locator('.foglio-basso .fatto').count()) await p.locator('.foglio-basso .fatto').tap(); await p.waitForTimeout(400);
+    // Rimpicciolito con due dita, com'è naturale: resta scelto, largo meno di quanto stanno lontane le dita quando lo si riprende
+    const testo = async (): Promise<{ scala: number; x: number; y: number }> => trova(await stato(p), 'testo')[0]! as unknown as { scala: number; x: number; y: number }, scena = (): Promise<{ zoom: number; w: number; h: number; scelti: number }> => p.evaluate(() => { const { ed } = (window as unknown as { __lif: { ed: { stato: { vista: { zoom: number }; scelti: string[] }; pagina: { w: number; h: number } } } }).__lif; return { zoom: ed.stato.vista.zoom, w: ed.pagina.w, h: ed.pagina.h, scelti: ed.stato.scelti.length }; }), mezzo = async (): Promise<[number, number]> => { const r = await foglio(p), t = await testo(), q = await scena(); return [r.x + (r.w * t.x) / q.w, r.y + (r.h * t.y) / q.h]; };
+    assert.equal((await scena()).scelti, 1); await d.pizzico(await mezzo(), 110, 40); const piccolo = await testo(), prima = await scena(); assert.ok(piccolo.scala < 0.6, `scala ${piccolo.scala}`); await d.pizzico(await mezzo(), 90, 180); const dopo = await scena(); assert.ok((await testo()).scala > piccolo.scala * 1.4, `il testo passa da ${piccolo.scala} a ${(await testo()).scala}`); assert.ok(Math.abs(dopo.zoom - prima.zoom) < 0.001, `la scena passa da ${prima.zoom} a ${dopo.zoom}`); assert.equal(dopo.scelti, 1, 'resta scelto'); pulita(s); await s.c.close();
   });
 });

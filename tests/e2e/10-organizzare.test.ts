@@ -1,8 +1,8 @@
 // Mettere in ordine una scena, dall'interfaccia: rifinire una selezione, livelli, gruppi, allineamento, profondità, guide, agganci, cronologia.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, describe, it } from 'node:test';
-import { avvia, finche, foglio, FOTO, importa, mascheraSalvata, pulita, scegliFile, scheda, stato, sulla, trascina, trova, vai, type Prova, type Scheda, type Stato } from './aiuti.ts';
+import { after, afterEach, before, describe, it } from 'node:test';
+import { avvia, finche, foglio, FOTO, importa, mascheraSalvata, pulita, scegliFile, scheda, seCade, stato, sulla, trascina, trova, vai, type Prova, type Scheda, type Stato } from './aiuti.ts';
 
 let v: Prova, s: Scheda;
 const P = (): Scheda['p'] => s.p, st = (): Promise<Stato> => stato(P()), bott = (n: string | RegExp): ReturnType<Scheda['p']['getByRole']> => P().getByRole('button', { name: n, exact: typeof n === 'string' });
@@ -16,6 +16,7 @@ const area = async (id: string): Promise<number> => { const m = await mascheraSa
 const colore = async (x: number, y: number): Promise<number[]> => { await P().waitForTimeout(120); return P().evaluate(([px, py]) => { const c = document.querySelector<HTMLCanvasElement>('.tela-pagina')!, w = (window as unknown as { __lif: { ed: { pagina: { w: number } } } }).__lif.ed.pagina.w, k = c.width / w; return [...c.getContext('2d')!.getImageData(Math.round(px! * k), Math.round(py! * k), 1, 1).data].slice(0, 3); }, [x, y]); };
 
 describe('organizzare una scena', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v, { w: 1440, h: 960 }); await importa(P(), FOTO('gatto')); });
   after(async () => { await s.c.close(); await v.chiudi(); });
 

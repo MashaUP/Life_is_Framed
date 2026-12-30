@@ -1,7 +1,7 @@
 // La scena composta da sola, con le reti neurali vere che girano nel browser: permesso, risultato, correzioni, interruzione, telefono.
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
-import { avvia, finche, FOTO, importa, pulita, scheda, stato, type Prova, type Scheda } from './aiuti.ts';
+import { after, afterEach, before, describe, it } from 'node:test';
+import { avvia, finche, FOTO, importa, pulita, scheda, seCade, stato, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova, s: Scheda;
 const P = (): Scheda['p'] => s.p, crea = (p = P()): ReturnType<Scheda['p']['getByRole']> => p.getByRole('button', { name: 'Crea la scena da sola' }).first(), fine = async (p = P()): Promise<void> => { await p.locator('.occupato').waitFor(); await p.locator('.occupato').waitFor({ state: 'detached', timeout: 90_000 }); };
@@ -9,6 +9,7 @@ type El = { id: string; tipo: string; nome: string; soggetto?: string | null; ma
 const elementi = async (p = P()): Promise<El[]> => (await stato(p)).elementi as El[], soggetti = async (p = P()): Promise<El[]> => (await elementi(p)).filter((e) => e.tipo === 'soggetto');
 
 describe('scena automatica', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v); });
   after(async () => { await v.chiudi(); });
 

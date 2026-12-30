@@ -1,8 +1,8 @@
 // Diario, linea del tempo, luoghi, ricordi di gioco, sfide e Collezione, dall'interfaccia vera.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, describe, it } from 'node:test';
-import { avvia, finche, FOTO, importa, pulita, scarica, scegliFile, scheda, stato, vai, type Prova, type Scheda, type Stato } from './aiuti.ts';
+import { after, afterEach, before, describe, it } from 'node:test';
+import { avvia, finche, FOTO, importa, pulita, scarica, scegliFile, scheda, seCade, stato, vai, type Prova, type Scheda, type Stato } from './aiuti.ts';
 
 let v: Prova, s: Scheda;
 const P = (): Scheda['p'] => s.p, bott = (n: string | RegExp): ReturnType<Scheda['p']['getByRole']> => P().getByRole('button', { name: n, exact: typeof n === 'string' }), dentro = (): ReturnType<Scheda['p']['locator']> => P().locator('dialog[open]');
@@ -11,6 +11,7 @@ const chiuso = (): Promise<void> => dentro().waitFor({ state: 'detached' });
 const righe = (t: string): Promise<Record<string, unknown>[]> => P().evaluate((n) => new Promise((si) => { const r = indexedDB.open('life-is-framed'); r.onsuccess = () => { const q = r.result.transaction(n).objectStore(n).getAll(); q.onsuccess = () => si(JSON.parse(JSON.stringify(q.result))); }; }), t);
 
 describe('diario', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v); });
   after(async () => { await s.c.close(); });
 
@@ -56,6 +57,7 @@ describe('diario', { concurrency: false }, () => {
 });
 
 describe('collezione', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { s = await scheda(v); await vai(P(), '/collezione'); await P().locator('.tessera-gioco').first().waitFor(); });
   after(async () => { await s.c.close(); await v.chiudi(); });
 

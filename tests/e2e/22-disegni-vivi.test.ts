@@ -35,7 +35,8 @@ test('ogni cornice si vede tutta dentro la pagina anche con la foto a pagina pie
 test('ogni effetto si vede sulla foto', async () => {
   const s = await scheda(v), { p } = s; await importa(p, FOTO('procione')); await cassetto(p, 'Effetti'); const nuda = await vista(p), nomi = await p.locator('.pezzi').getByRole('button', { name: /^Aggiungi «/ }).evaluateAll((l) => l.map((x) => x.getAttribute('aria-label')!));
   assert.ok(nomi.length >= 21, `${nomi.length} effetti: ${nomi.join()}`); for (const n of ['Pioggia', 'Lampi', 'Neve']) assert.ok(nomi.some((x) => x.includes(n)), n);
-  for (const n of nomi) { await p.locator('.pezzi').getByRole('button', { name: n, exact: true }).first().click(); const c = await confronta(p, nuda, await vista(p), 12); assert.ok(c.quota > 0.015, `${n} non si vede: cambia solo lo ${(c.quota * 100).toFixed(2)}% della foto`); await p.keyboard.press('Control+z'); await p.waitForTimeout(200); }
+  // Pioggia, neve, polvere e graffi cadono ogni volta in un punto diverso. Il più leggero è «Polvere»: su 120 disposizioni cambia dall'1,42 al 2,05% della foto. L'1% sta sotto a tutte, e resta lontano dallo zero di un effetto che non si disegna
+  for (const n of nomi) { await p.locator('.pezzi').getByRole('button', { name: n, exact: true }).first().click(); const c = await confronta(p, nuda, await vista(p), 12); assert.ok(c.quota > 0.01, `${n} non si vede: cambia solo lo ${(c.quota * 100).toFixed(2)}% della foto`); await p.keyboard.press('Control+z'); await p.waitForTimeout(200); }
   assert.equal(trova(await stato(p), 'overlay').length, 0); pulita(s); await s.c.close();
 });
 

@@ -1,8 +1,8 @@
 // Eliminare si vede e si raggiunge: accanto all'elemento, nei livelli, sulle schede dei progetti, nella linea del tempo. E per un po' si può sempre tornare indietro.
 import assert from 'node:assert/strict';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
 import type { Locator, Page } from 'playwright-core';
-import { avvia, finche, foglio, FOTO, importa, pulita, ripristina, scheda, stato, trova, vai, type Prova, type Scheda } from './aiuti.ts';
+import { avvia, finche, foglio, FOTO, importa, pulita, ripristina, scheda, seCade, stato, trova, vai, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova, s: Scheda;
 const P = (): Page => s.p, bott = (n: string | RegExp): Locator => P().getByRole('button', typeof n === 'string' ? { name: n, exact: true } : { name: n }), annulla = (): Promise<void> => P().locator('.avviso').getByRole('button', { name: 'Annulla' }).last().click();
@@ -10,6 +10,7 @@ before(async () => { v = await avvia(); });
 after(async () => { await v.chiudi(); });
 
 describe('nell’editor', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { s = await scheda(v); await importa(P(), FOTO('caffe')); });
   after(async () => { await s.c.close(); });
   const comandi = (): Locator => P().locator('.volante');
@@ -34,6 +35,7 @@ describe('nell’editor', { concurrency: false }, () => {
 });
 
 describe('progetti e linea del tempo', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { s = await scheda(v); await ripristina(P()); });
   after(async () => { await s.c.close(); });
   const quanti = (): Promise<number> => P().locator('.stampa').count();

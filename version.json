@@ -1,8 +1,8 @@
 {
-  "version": "1.6.1",
+  "version": "1.6.2",
   "date": "2026-12-30",
   "notes": [
-    "Corretto nella 1.6.1: l'ultima cosa fatta un attimo prima di chiudere l'app, o di ricaricare la pagina, non si perde più",
+    "Corretto nella 1.6.2: nella ricerca le righe non scivolano più via da sotto il dito; due dita e due tocchi valgono anche con il telefono occupato; due dita intorno a un elemento piccolo ingrandiscono lui. Dalla 1.6.1: l'ultima cosa fatta prima di chiudere l'app non si perde più",
     "Gli avvisi si buttano via con il dito. Più eliminazioni di fila fanno un avviso solo, con «Annulla tutto», e ciò che elimini resta trenta giorni in Impostazioni › Eliminati",
     "Sulla scena: due dita annullano, tre ripetono, due tocchi avvicinano, tenere premuto apre il menu. Tieni premuto «Annulla» e trascina: la scena si riavvolge. L'elenco è in Impostazioni › Con le dita",
     "Eliminare non chiede più conferma quando si può tornare indietro. In basso, sul telefono, c'è il «+» al posto dello Studio, che si apre da lì e dalla Home",
@@ -17,7 +17,7 @@
   ],
   "translations": {
     "en": [
-      "Fixed in 1.6.1: the last thing you do just before closing the app, or reloading the page, is no longer lost",
+      "Fixed in 1.6.2: search results no longer slide away from under your finger; two fingers and a double tap count even while the phone is busy; two fingers around a small element enlarge it. Since 1.6.1: the last thing you do before closing the app is no longer lost",
       "Notices can be flicked away with a finger. Several deletions in a row make a single notice with “Undo everything”, and what you delete stays for thirty days in Settings › Deleted",
       "On the scene: two fingers undo, three redo, a double tap zooms in, holding opens the menu. Hold “Undo” and drag: the scene rewinds. The full list is in Settings › Touch",
       "Deleting no longer asks for confirmation when you can go back. On phones the bottom bar has a “+” where Studio used to be; Studio opens from there and from Home",
@@ -31,7 +31,7 @@
       "Fixed: after a quick drag the first tap counts, “Undo” brings back every project deleted in a row, and a selected card no longer turns tiny"
     ],
     "fr": [
-      "Corrigé dans la 1.6.1 : la dernière chose faite juste avant de fermer l’app, ou de recharger la page, ne se perd plus",
+      "Corrigé dans la 1.6.2 : dans la recherche, les lignes ne glissent plus sous le doigt ; deux doigts et deux touches comptent même si le téléphone est occupé ; deux doigts autour d’un petit élément l’agrandissent. Depuis la 1.6.1 : la dernière chose faite avant de fermer l’app ne se perd plus",
       "Les messages s’écartent d’un geste du doigt. Plusieurs suppressions de suite font un seul message, avec « Tout annuler », et ce que tu supprimes reste trente jours dans Réglages › Supprimés",
       "Sur la scène : deux doigts annulent, trois rétablissent, un double appui rapproche, un appui long ouvre le menu. Garde « Annuler » appuyé et glisse : la scène se rembobine. La liste est dans Réglages › Tactile",
       "Supprimer ne demande plus de confirmation quand on peut revenir en arrière. Sur téléphone, un « + » remplace Studio dans la barre du bas ; Studio s’ouvre de là et depuis l’Accueil",
@@ -45,7 +45,7 @@
       "Corrigé : après un glissement rapide le premier appui compte, « Annuler » remet tous les projets supprimés de suite, et une carte sélectionnée ne devient plus minuscule"
     ],
     "de": [
-      "Behoben in 1.6.1: Was du kurz vor dem Schließen der App oder dem Neuladen der Seite tust, geht nicht mehr verloren",
+      "Behoben in 1.6.2: In der Suche rutschen die Zeilen nicht mehr unter dem Finger weg; zwei Finger und Doppeltippen zählen auch, wenn das Telefon beschäftigt ist; zwei Finger um ein kleines Element vergrößern dieses. Seit 1.6.1: Das Letzte vor dem Schließen der App geht nicht mehr verloren",
       "Meldungen lassen sich mit dem Finger wegwischen. Mehrmals löschen ergibt nur eine Meldung mit „Alles rückgängig“, und Gelöschtes bleibt dreißig Tage unter Einstellungen › Gelöscht",
       "Auf der Szene: Zwei Finger machen rückgängig, drei wiederholen, Doppeltippen vergrößert, Halten öffnet das Menü. „Rückgängig“ halten und ziehen spult die Szene zurück. Alles steht unter Einstellungen › Touch",
       "Löschen fragt nicht mehr nach, wenn man es zurückholen kann. Auf dem Handy sitzt unten das „+“ statt des Studios; das Studio öffnet sich von dort und von der Startseite",
@@ -59,7 +59,7 @@
       "Behoben: Nach schnellem Ziehen zählt das erste Tippen, „Rückgängig“ holt alle nacheinander gelöschten Projekte zurück, und eine ausgewählte Karte wird nicht mehr winzig"
     ],
     "es": [
-      "Corregido en la 1.6.1: lo último que haces justo antes de cerrar la app, o de recargar la página, ya no se pierde",
+      "Corregido en la 1.6.2: en la búsqueda las filas ya no se escapan de debajo del dedo; dos dedos y dos toques cuentan aunque el teléfono esté ocupado; dos dedos alrededor de un elemento pequeño lo agrandan. Desde la 1.6.1: lo último que haces antes de cerrar la app ya no se pierde",
       "Los avisos se apartan con el dedo. Varias eliminaciones seguidas hacen un solo aviso, con «Deshacer todo», y lo que eliminas se queda treinta días en Ajustes › Eliminados",
       "Sobre la escena: dos dedos deshacen, tres rehacen, dos toques acercan, mantener pulsado abre el menú. Mantén «Deshacer» y arrastra: la escena se rebobina. La lista está en Ajustes › Táctil",
       "Eliminar ya no pide confirmación cuando se puede volver atrás. En el teléfono, abajo está el «+» en lugar de Estudio, que se abre desde ahí y desde Inicio",

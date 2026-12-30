@@ -1,9 +1,9 @@
 // L'editor dall'interfaccia vera: importazione, selezione con tutti gli strumenti, interazioni, modalità, annulla, salvataggio, esportazione.
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
 import { inPunti } from '../../src/maschere/contorni.ts';
-import { avvia, finche, foglio, FOTO, importa, mascheraSalvata, pulita, scarica, scheda, stato, sulla, trascina, trova, type Prova, type Scheda, type Stato } from './aiuti.ts';
+import { avvia, finche, foglio, FOTO, importa, mascheraSalvata, pulita, scarica, scheda, seCade, stato, sulla, trascina, trova, type Prova, type Scheda, type Stato } from './aiuti.ts';
 
 let v: Prova, s: Scheda;
 const P = (): Scheda['p'] => s.p, st = (): Promise<Stato> => stato(P()), bott = (n: string | RegExp): ReturnType<Scheda['p']['getByRole']> => P().getByRole('button', { name: n, exact: typeof n === 'string' });
@@ -13,6 +13,7 @@ const conMaschera = (x: Stato): number => trova(x, 'soggetto').filter((e) => e.m
 const quota = async (): Promise<number> => { const id = mascheraDi(await st()); if (!id) return 0; const m = await mascheraSalvata(P(), id); return m.dati.reduce((a, x) => a + x, 0) / 255 / m.dati.length; };
 
 describe('editor', { concurrency: false }, () => {
+  afterEach(seCade(P));
   before(async () => { v = await avvia(); s = await scheda(v); });
   after(async () => { await s.c.close(); await v.chiudi(); });
 

@@ -2,6 +2,23 @@
 
 Le versioni sono `x.y.z`: la prima cifra cambia se i dati vanno convertiti, la seconda con le funzioni nuove, la terza con le correzioni.
 
+## 1.6.2 — 30 dicembre 2026
+
+Solo correzioni, senza funzioni nuove: per questo cambia la terza cifra. Progetti, backup e preferenze restano come sono.
+
+**Corretto**
+- *Cercando con la lente, una riga poteva spostarsi proprio mentre la si toccava*, e si apriva un'altra cosa: di solito l'assistente. L'app legge l'archivio a pezzi, e ogni pezzo arrivato dopo spingeva in giù le righe già sullo schermo. Per un attimo l'unica riga era «Chiedi all'assistente». Ora l'elenco cresce solo in fondo: ciò che si vede resta dov'è. Premendo Invio senza aspettare si apre il primo risultato vero.
+- *Sulla scena, un colpetto di due dita o due tocchi di fila potevano non valere se il telefono era occupato a disegnare.* L'app contava il tempo da quando riusciva a leggere il dito, non da quando il dito si era mosso: un colpetto le sembrava una pressione. Ora usa l'ora vera del tocco.
+- *Due dita intorno a un elemento piccolo ingrandivano la scena invece di lui*, che per di più non restava scelto. La prima delle due dita cade per forza accanto all'elemento, e contava come un tocco fuori. Ora, quando arriva la seconda, la scelta torna com'era.
+
+**Prove**
+- Su GitHub ne erano fallite sedici, per tre cause sole. La prima è la riga che si sposta nella ricerca, corretta qui sopra: il tocco finiva sull'assistente, e il suo pannello copriva la pagina alla prova dopo. Le altre due erano sbagli delle prove. Una misurava la foto un attimo prima che fosse ridisegnata, metteva le dita nel posto vecchio e ne trascinava con sé altre dodici. L'altra chiedeva all'effetto «Polvere» di cambiare almeno l'1,5% della foto: i granelli cadono a caso, e una volta su quindici ne cambiano un po' meno.
+- Le prove non scommettono più sul tempo. Prima di guardare o di toccare aspettano che la pagina abbia finito, e le dita di prova hanno un orologio loro. Se una prova cade, le altre ripartono da una pagina pulita.
+- Tre prove nuove, una per ogni correzione: sulla 1.6.1 pubblicata falliscono tutte e tre.
+- Con `LENTO=1` le stesse prove girano su un computer affaticato apposta, e quelle fragili si vedono prima di arrivare su GitHub. Ne sono uscite altre due, che finora non erano cadute: i comandi delle proprietà e il controller. Corrette anche quelle.
+- La prova del calendario sarebbe caduta ogni giorno dal 1° gennaio 2027: il calendario si apre sul mese di oggi, e i ricordi di prova finiscono a dicembre 2026. Ora passa in qualunque mese, e prova anche «Vai a…» da un mese vuoto. L'app funzionava.
+- Su GitHub le prove nel browser sono divise in quattro lavori che partono insieme: finiscono prima, e restano lontane dal limite di tempo.
+
 ## 1.6.1 — 30 dicembre 2026
 
 Una correzione sola, senza funzioni nuove: per questo cambia la terza cifra. Progetti, backup e preferenze restano come sono.

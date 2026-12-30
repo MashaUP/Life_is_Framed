@@ -55,14 +55,15 @@ Definiti una volta sola in `src/stile/base.css`: nei fogli di stile si usano sol
 
 ## Con le dita
 
-I gesti stanno in `src/ui/gesti.ts`, con le misure uguali per tutta l'app, e sono elencati in `src/modelli/gesti.ts`. Chi ne aggiunge uno segue quattro regole:
+I gesti stanno in `src/ui/gesti.ts`, con le misure uguali per tutta l'app, e sono elencati in `src/modelli/gesti.ts`. Chi ne aggiunge uno segue cinque regole:
 
 - **Ogni gesto ha un pulsante che fa la stessa cosa.** Nell'elenco il campo `invece` è obbligatorio: chi non può trascinare o tenere premuto non perde niente.
 - **Nessun gesto fa qualcosa che non si può annullare.** Una riga che scorre scopre «Elimina», non elimina.
 - **Si può spegnere**, e la pressione lunga dura quanto si vuole.
+- **Si misura con l'ora del dito** (`event.timeStamp`), non con quella in cui il programma lo legge: mentre il telefono disegna passa anche mezzo secondo, e un colpetto sembrerebbe una pressione.
 - **Ha la sua prova** in [26-gesti](../tests/e2e/26-gesti.test.ts), con dita vere: senza, il giro si ferma.
 
-Vicino ai bordi dello schermo comanda Android. Dove il dito scorre una lista, un gesto parte solo di lato.
+Vicino ai bordi dello schermo comanda Android. Dove il dito scorre una lista, un gesto parte solo di lato. Nella ricerca l'elenco si riempie mentre si legge l'archivio, e cresce solo in fondo: niente si sposta sotto il dito.
 
 Sul telefono i pannelli sono uno solo (`src/ui/Foglio.tsx`): tre altezze, una maniglia, «Indietro» che prima abbassa e poi chiude. Gli avvisi hanno un posto loro nella pagina e non coprono mai un comando; sopra una finestra al centro stanno in fondo allo schermo, così arrivando e sparendo non spostano i suoi pulsanti. Sui telefoni stretti l'azione principale di una pagina viene per prima e la ricerca ha sempre posto per scrivere. Le cose che si fanno di più hanno un numero massimo di tocchi, contato da una prova: riprendere l'ultimo progetto uno, scrivere nel diario di oggi tre, eliminarne tre e ripensarci quattro.
 

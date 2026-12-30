@@ -1,10 +1,10 @@
 // Ritrovare e tenere in ordine: il cestino, le cartelle, la ricerca ovunque, il calendario, il diario chiuso, la scelta multipla, i colori, le scritte grandi, la barra che si nasconde.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, describe, it } from 'node:test';
 import type { Locator, Page } from 'playwright-core';
 import { leggiZip } from '../../src/dati/zip.ts';
-import { avvia, CON_LE_DITA, dita, finche, FOTO, guai, PAGINE, pulita, ripristina, scarica, scegliFile, scheda, tabella, vai, type Prova, type Scheda } from './aiuti.ts';
+import { avvia, CON_LE_DITA, dita, finche, FOTO, guai, PAGINE, pulita, quiete, ripristina, scarica, scegliFile, scheda, seCade, tabella, vai, type Prova, type Scheda } from './aiuti.ts';
 
 let v: Prova; before(async () => { v = await avvia(); }); after(async () => { await v.chiudi(); });
 const dentro = (p: Page): Locator => p.locator('dialog[open]'), quante = async (p: Page, t: string): Promise<number> => (await tabella(p, t)).length, menu = async (p: Page, di: string, voce: string): Promise<void> => { await p.getByRole('button', { name: `Azioni su «${di}»` }).first().click(); await p.getByRole('menuitem', { name: voce, exact: true }).click(); };
@@ -13,7 +13,7 @@ const dentro = (p: Page): Locator => p.locator('dialog[open]'), quante = async (
 const senzaAvvisi = async (p: Page): Promise<void> => { const l = p.locator('.avviso').getByRole('button', { name: 'Chiudi' }); await finche(async () => { if (await l.count()) await l.first().click({ timeout: 2000 }).catch(() => {}); return p.locator('.avviso').count(); }, (n) => n === 0, 'avvisi chiusi'); };
 
 describe('eliminati di recente', { concurrency: false }, () => {
-  let s: Scheda; const P = (): Page => s.p; before(async () => { s = await scheda(v, { w: 1366, h: 900 }); await ripristina(P()); }); after(async () => { await s.c.close(); });
+  let s: Scheda; const P = (): Page => s.p; afterEach(seCade(P)); before(async () => { s = await scheda(v, { w: 1366, h: 900 }); await ripristina(P()); }); after(async () => { await s.c.close(); });
   it('un gioco eliminato si ritrova anche dopo aver chiuso l’app, con le sue copie e i ricordi di nuovo legati', async () => {
     const g = (await tabella<{ id: string; giocoId: string }>(P(), 'copie'))[0]!.giocoId, titolo = (await tabella<{ id: string; titolo: string }>(P(), 'giochi')).find((x) => x.id === g)!.titolo, copie = (await tabella<{ giocoId: string }>(P(), 'copie')).filter((x) => x.giocoId === g).length, legati = (await tabella<{ giocoId: string | null }>(P(), 'ricordiGioco')).filter((x) => x.giocoId === g).length;
     await vai(P(), '/collezione'); await menu(P(), titolo, 'Elimina'); await finche(async () => (await tabella<{ giocoId: string }>(P(), 'copie')).filter((x) => x.giocoId === g).length, (n) => n === 0, 'copie via'); await P().reload(); await vai(P(), '/impostazioni/eliminati'); const riga = P().locator('li', { hasText: titolo }); await riga.getByRole('button', { name: 'Rimetti' }).click(); await finche(async () => (await tabella<{ giocoId: string }>(P(), 'copie')).filter((x) => x.giocoId === g).length, (n) => n === copie, 'copie tornate');
@@ -29,7 +29,7 @@ describe('eliminati di recente', { concurrency: false }, () => {
 });
 
 describe('cartelle, ricerca, scelta multipla', { concurrency: false }, () => {
-  let s: Scheda; const P = (): Page => s.p; before(async () => { s = await scheda(v, { w: 412, h: 892, tocco: true }); await ripristina(P()); }); after(async () => { await s.c.close(); });
+  let s: Scheda; const P = (): Page => s.p; afterEach(seCade(P)); before(async () => { s = await scheda(v, { w: 412, h: 892, tocco: true }); await ripristina(P()); }); after(async () => { await s.c.close(); });
   it('una cartella: si crea, si riempie scegliendo più progetti, si apre, si scioglie senza perdere niente', async () => {
     await vai(P(), '/editor'); await P().locator('.stampa').first().waitFor(); const n = await P().locator('.stampa').count(); await P().getByRole('button', { name: 'Seleziona', exact: true }).tap(); for (const i of [0, 1]) await P().locator('.stampa .foglio').nth(i).tap(); await P().locator('.barra-scelta').getByRole('button', { name: 'Cartella…' }).tap(); await dentro(P()).getByRole('button', { name: 'Una cartella nuova…' }).tap(); await dentro(P()).last().locator('input').fill('Estate'); await dentro(P()).last().getByRole('button', { name: /^(Crea|Salva|Avanti|Ok|Metti)/ }).tap();
     const c = P().getByRole('button', { name: 'Apri la cartella «Estate»' }); await c.waitFor(); assert.equal(await P().locator('.stampa').count(), n - 2); await c.tap(); await finche(() => P().locator('.stampa').count(), (x) => x === 2, 'due dentro'); await P().getByRole('button', { name: 'Azioni sulla cartella «Estate»' }).tap(); await P().getByRole('menuitem', { name: 'Sciogli la cartella' }).tap(); const si = dentro(P()).getByRole('button', { name: /Sciogli/ }); if (await si.count()) await si.tap(); await finche(() => P().locator('.stampa').count(), (x) => x === n, 'tutti di nuovo fuori');
@@ -50,9 +50,12 @@ describe('cartelle, ricerca, scelta multipla', { concurrency: false }, () => {
 });
 
 describe('diario', { concurrency: false }, () => {
-  let s: Scheda; const P = (): Page => s.p; before(async () => { s = await scheda(v, { w: 412, h: 892, tocco: true }); await ripristina(P()); }); after(async () => { await s.c.close(); });
+  let s: Scheda; const P = (): Page => s.p; afterEach(seCade(P)); before(async () => { s = await scheda(v, { w: 412, h: 892, tocco: true }); await ripristina(P()); }); after(async () => { await s.c.close(); });
   it('il calendario mostra i giorni pieni, e da un giorno vuoto si aggiunge un ricordo con quella data', async () => {
-    await vai(P(), '/diario/linea'); await P().getByRole('button', { name: 'Calendario' }).tap(); const c = P().locator('.calendario'); await c.waitFor(); await finche(() => c.locator('.con-foto, .con-voci').count(), (n) => n > 0, 'giorni pieni'); const pieno = c.locator('td button:is(.con-foto, .con-voci)').first(); assert.match(await pieno.getAttribute('aria-label') ?? '', /20\d\d: ./, 'si sente che cosa c’è');
+    await vai(P(), '/diario/linea'); await P().getByRole('button', { name: 'Calendario' }).tap(); const c = P().locator('.calendario'), pieno = c.locator('td button:is(.con-foto, .con-voci)').first(), porta = c.getByRole('button', { name: /^Vai a / }).first(); await c.waitFor(); await quiete(P());
+    // Si apre sul mese di oggi, e i ricordi del backup finiscono a dicembre 2026: da gennaio quel mese è vuoto, e si passa da «Vai a…»
+    if (await porta.count()) await porta.tap(); await finche(() => pieno.count(), (n) => n > 0, 'giorni pieni'); assert.match(await pieno.getAttribute('aria-label') ?? '', /20\d\d: ./, 'si sente che cosa c’è');
+    const mese = await c.locator('h2').textContent(); for (let i = 0; i < 12 && await pieno.count(); i++) { await c.getByRole('button', { name: 'Mese successivo' }).tap(); await P().waitForTimeout(150); } await c.getByText('In questo mese non c’è ancora niente.').waitFor(); await c.getByRole('button', { name: `Vai a ${mese}` }).tap(); await finche(() => pieno.count(), (n) => n > 0, 'dal mese vuoto si torna a quello pieno');
     await c.locator('td button:not(.con-foto, .con-voci)').first().tap(); await P().getByRole('button', { name: 'Aggiungi un ricordo di questo giorno' }).tap(); await dentro(P()).getByLabel('Titolo', { exact: true }).fill('Dal calendario'); await dentro(P()).getByRole('button', { name: 'Salva' }).tap(); await dentro(P()).waitFor({ state: 'detached' }); const r = (await tabella<{ titolo: string; data: string }>(P(), 'ricordi')).find((x) => x.titolo === 'Dal calendario')!; assert.match(r.data, /^\d{4}-\d{2}-\d{2}$/);
   });
   it('chiuso con un codice: dentro non si guarda, fuori non esce niente, e con quello giusto si riapre', async () => {
